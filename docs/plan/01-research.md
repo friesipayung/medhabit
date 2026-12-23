@@ -4,6 +4,9 @@ Tanggal: 2026-12-22. Semua fakta platform di bawah dicek ke sumber primer atau s
 yang diunduh ke module cache (`go get github.com/wailsapp/wails/v3@v3.0.0`). Yang belum dicek
 ditandai **perlu spike**.
 
+Riset pasar Indonesia (kebiasaan pengobatan, caregiver, UI/UX, laporan dokter) dipisah ke
+`05-riset-pasar-indonesia.md` (2026-12-23).
+
 ## 1. Fakta platform
 
 ### Wails

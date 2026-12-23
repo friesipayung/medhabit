@@ -35,9 +35,10 @@
 │ chi HTTP API ── auth (identities, sessions, providers) ── sync ── caregiver  │
 │       │ admin (users, catalog, audit, stats) ── catalog ── care alerts       │
 │       ▼                                                                      │
-│ PostgreSQL 18: users, identities, sessions, devices, medications, logs,     │
-│ dose_events, stock_transactions, settings, catalog_*, care_links,            │
-│ care_alerts, audit_log, sync_changes, sync_mutations, user_sync_state       │
+│ PostgreSQL 18: users, identities, sessions, devices, patients, medications, │
+│ logs, dose_events, stock_transactions, patient_notes, settings, catalog_*,   │
+│ care_links, care_alerts, audit_log, sync_changes, sync_mutations,           │
+│ user_sync_state                                                              │
 └──────────────▲──────────────────────────────────────────────────────────────┘
                │ cookie httpOnly
        ┌───────┴────────────┐
@@ -94,7 +95,8 @@ meng-generate bindings dari `apps/mobile`; server tidak terpengaruh.
 | Lapisan | Tanggung jawab | Tidak boleh |
 |---|---|---|
 | `internal/store` | SQLite schema/migrasi, repo; transaksi lokal; outbox ditulis se-transaksi dengan perubahan data | memanggil HTTP atau Android API |
-| `pkg/domain` | jadwal → occurrence, occurrence key, adherence, saldo stok, ID deterministik | IO, waktu sistem langsung (terima `now`, `loc`) |
+| `pkg/domain` | jadwal → occurrence, occurrence key, adherence, saldo stok, ID deterministik, `report` (struktur laporan dokter) | IO, waktu sistem langsung (terima `now`, `loc`) |
+| `internal/report` | render PDF A4 + font tertanam dari struktur report; simpan di cache; dipanggil `ReportService` | mengubah angka/hitungan (pakai domain) |
 | `internal/sync` | kompres outbox, push, pull, apply change, deteksi konflik, cursor | aturan bisnis jadwal (pakai domain) |
 | `internal/notify` | bangun rencana alarm 30 hari, kirim ke bridge Android, baca file action, catch-up missed | mengikat alarm ke server |
 | `internal/session` | login/refresh/logout, token di secure storage, HTTP client ke server | menyimpan token di plaintext/SQLite |
@@ -105,8 +107,9 @@ DB path: `Android.StoragePath()/medhabit.db` di Android; `~/.medhabit/medhabit.d
 desktop dev; override env `MEDHABIT_DB` untuk test. SQLite mode WAL, `foreign_keys=ON`,
 `busy_timeout`, `secure_delete=ON`. Satu koneksi writer (mutex/serialized) + pool read.
 
-Waktu: semua perhitungan tanggal memakai `time.Location` user (`settings.timezone`, default
-`Asia/Jakarta`). `slot_date` = tanggal lokal pemilik; `scheduled_tz` disimpan per slot.
+Waktu: semua perhitungan tanggal memakai `time.Location` pasien (`patients.timezone`; untuk
+profil diri default mengikuti `settings.timezone` akun, default `Asia/Jakarta`). `slot_date` =
+tanggal lokal pasien; `scheduled_tz` disimpan per slot.
 
 ### 4.2 Service yang diekspos ke Svelte
 
@@ -115,15 +118,22 @@ Nama & signature kira-kira (final saat Fase 3; binding Wails menerima struct di 
 | Service | Method |
 |---|---|
 | `AuthService` | `Status()`, `Providers()`, `Login(email, password)`, `Register(displayName, email, password)`, `StartLocal()`, `Logout()`, `ChangePassword(old,new)` |
-| `ProfileService` | `Get()`, `Update(input)` (nama, timezone), `GetSettings()`, `UpdateSettings(input)` |
-| `MedicationService` | `List(includeArchived)`, `Get(id)`, `Save(input)` (create/update + schedule), `Archive(id)`, `Restore(id)`, `Delete(id)` |
-| `DoseService` | `Today(date)`, `MarkTaken(slot)`, `MarkSkipped(slot, reason)`, `Correct(logID, input)`, `Logs(from,to)`, `Adherence(from,to)`, `MissedCatchUp()`, `ExportCSV(from,to)` |
-| `StockService` | `Summary(medID)`, `Restock(medID, qty)`, `Adjust(medID, delta, reason)` |
+| `ProfileService` | `Get()`, `Update(input)` (nama, timezone akun), `GetSettings()`, `UpdateSettings(input)` |
+| `PatientService` | `List()`, `Get(patientID)`, `CreateManaged(input)` (nama, relasi, tgl lahir, jenis kelamin, timezone), `Update(patientID, input)`, `Archive(patientID)` (hanya profil terkelola) |
+| `MedicationService` | `List(patientID, includeArchived)`, `Get(patientID,id)`, `Save(patientID,input)`, `Archive(patientID,id)`, `Restore(patientID,id)`, `Delete(patientID,id)` |
+| `DoseService` | `Today(patientID,date)`, `MarkTaken(patientID,slot)`, `MarkSkipped(patientID,slot,reason)`, `Correct(patientID,logID,input)`, `Logs(patientID,from,to)`, `Adherence(patientID,from,to)`, `MissedCatchUp()`, `ExportCSV(patientID,from,to)` |
+| `StockService` | `Summary(patientID,medID)`, `Restock(patientID,medID,qty)`, `Adjust(patientID,medID,delta,reason)` |
+| `NoteService` | `List(patientID,from,to)`, `Save(patientID,input)`, `Delete(patientID,id)` |
+| `ReportService` | `Preview(patientID,from,to,options)`, `ExportPDF(patientID,from,to,options)`, `ReportData(patientID,from,to,options)` |
 | `CatalogService` | `Search(query)`, `GetPreset(id)`, `SavePrivate(input)`, `ListPrivate()` |
-| `CaregiverService` | `Links()`, `CreateInvite(email, role, relation)`, `AcceptInvite(code)`, `UpdateRole(id, role)`, `Revoke(id)`, `Patients()`, `PatientOverview(patientID)`, `PatientMedications(patientID)`, `PatientLogs(patientID, from, to)`, `CareLog(input)`, `CareSaveMedication(input)`, `Alerts()` |
+| `CaregiverService` | `Links()`, `CreateInvite(patientID,role,relation,email?)`, `AcceptInvite(code)`, `UpdateRole(linkID,role)`, `Revoke(linkID)`, `Patients()`, `PatientOverview(patientID)`, `PatientMedications(patientID)`, `PatientLogs(patientID,from,to)`, `PatientNotes(patientID,from,to)`, `SaveCareNote(patientID,input)`, `CareLog(patientID,input)`, `CareSaveMedication(patientID,input)`, `Alerts()`, `PatientReportData(patientID,from,to,options)` |
 | `SyncService` | `Status()` (mode, cursor, last sync, pending, last error), `SyncNow()`, `Conflicts()`, `DismissConflict(id)` |
 | `NotificationService` | `Status()` (izin notif, exact alarm, plan count, next alarm), `Rebuild()`, `Test()`, `OpenSettings()` |
-| `AppService` | `Info()`, `Platform()`, `ShareExport(file)` |
+| `AppService` | `Info()`, `Platform()`, `ShareExport(file)`, `OpenExternal(url)` |
+
+`patientID` selalu eksplisit di service data; frontend menyimpan profil aktif sendiri. Profil diri
+(`id = user id`) dan profil terkelola memakai bentuk data yang sama. Catatan pribadi obat
+(`notes`, `notes_reminder`) tidak pernah keluar ke caregiver; `patient_notes` dibagi terbatas.
 
 Semua method mengembalikan struct yang bisa di-JSON (binding Wails .js + JSDoc). Frontend tidak
 memanggil SQLite/HTTP langsung.
@@ -143,11 +153,14 @@ UI → Wails service → tx SQLite:
 
 ### 4.4 Mode lokal (tanpa akun)
 
-- `StartLocal()` membuat `local_profile` (owner_id UUIDv7, mode=`local`). Semua data ber-`owner_id`
-  itu; `sync_state.mode='local'`; layar caregiver terkunci dengan penjelasan.
+- `StartLocal()` membuat akun lokal (`owner_id` UUIDv7) + baris `patients` diri (`id=owner_id`,
+  `is_self=true`), `sync_state.mode='local'`. Profil terkelola (anak/lansia) boleh dibuat dan
+  dipakai offline; layar caregiver remote terkunci dengan penjelasan.
 - Saat `Register`/`Login` pertama: server memberi `user_id`; transaksi lokal mengganti `owner_id`
-  semua tabel ke `user_id`, mode=`connected`, lalu outbox diisi `upsert` base_rev=0 untuk semua
-  entity (server tidak memakai owner_id dari payload, selalu dari sesi). UUID entity dipertahankan.
+  semua tabel ke `user_id`, `patients.account_id` dan profil diri (`id` serta `patient_id` data
+  diri) ke `user_id`; profil terkelola mempertahankan UUID-nya. Mode=`connected`, lalu outbox
+  diisi `upsert` base_rev=0 (parent `patient` sebelum data klinis) untuk semua entity. Server tidak
+  memakai `owner_id` dari payload, selalu dari sesi. UUID entity lain dipertahankan.
 - `Logout`: hanya bila semua outbox kosong atau user mengonfirmasi taruh data lokal di "profil
   lokal"? Aturan v1: logout menolak bila pending; setelah sync bersih, data lokal dihapus/diarsipkan
   dan app kembali ke layar welcome. (Perlu keputusan UX di Fase 3.)
@@ -160,7 +173,8 @@ Paket & tanggung jawab:
 |---|---|
 | `internal/auth` | password (Argon2id), JWT access, refresh opaque + rotasi + reuse detection, `Provider` registry, route `/auth/*`, `/me` |
 | `internal/sync` | `push` (idempotent, validasi, apply per entity, change log), `pull`, changes feed, conflict result |
-| `internal/care` | invite, link, izin per request (`viewer/helper/manager`), dashboard pasien via domain, tulis atas nama pasien, `care_alerts` |
+| `internal/patient` | profil pasien (diri/terkelola), catatan pasien, `report-data` JSON lewat `pkg/domain/report`, izin kepemilikan akun |
+| `internal/care` | invite/link per `patient_id`, izin per request (`viewer/helper/manager`), dashboard pasien via domain, tulis atas nama pasien, `care_alerts`, report-data berizin |
 | `internal/catalog` | preset publik, cache feed untuk client |
 | `internal/admin` | user list/aktivasi, kurasi preset (status transition), stats agregat, audit |
 | `internal/transport/http` | chi router, middleware auth (bearer/cookie), rate limit, request ID, envelope error |
@@ -189,6 +203,8 @@ Detail payload di `docs/api/api-v3.md` bagian 3.
 |---|---|---|
 | `medication` (agregate termasuk schedule + times) | mutable, `rev` | `base_rev` tidak cocok → conflict, server menang |
 | `catalog_item` (katalog pribadi) | mutable, `rev` | sama |
+| `patients` (profil pasien; termasuk terkelola) | mutable, `rev` | sama |
+| `patient_note` (catatan keluhan/efek samping/pertanyaan) | mutable, `rev` | sama |
 | `settings` | mutable, `rev`, id = user_id | sama |
 | `medication_log` | append-only (+ koreksi = supersede) | id sama = duplicate; occurrence aktif lain = duplicate existing |
 | `dose_event` (`missed`, `dose_shift`) | append-only | id sama = duplicate |
@@ -275,14 +291,18 @@ terkirim → dua-duanya dibuang. `create` lalu `upsert` → satu insert.
 
 ### 6.6 Caregiver menulis ke data pasien
 
-- `helper`: `POST /care/patients/{id}/logs` → dilayani langsung server (bukan sync pasien). Server
-  menulis `medication_log` (`source='caregiver'`, `recorded_by`) + change log → perangkat pasien
-  menariknya via pull.
-- `manager`: `POST/PATCH /care/patients/{id}/medications`, `/stock/...` → server `rev++` + change.
+- `helper`: `POST /care/patients/{id}/logs` dan `POST/PATCH /care/patients/{id}/notes` → dilayani
+  langsung server (bukan sync pasien). Server menulis baris dengan `source='caregiver'`,
+  `recorded_by`, `patient_id` + change log untuk akun pemilik pasien; perangkat pasien menariknya
+  via pull.
+- `manager`: `POST/PATCH /care/patients/{id}/medications`, `/stock/...`, `/notes` → server `rev++`
+  + change.
 - Konflik: log pasien & caregiver untuk slot sama → partial unique occurrence index; pemenang =
   yang lebih dulu diterima server; yang kedua mendapat duplicate existing.
-- Semua izin dicek per request dari `care_links` status=accepted; role dipakai pada handler, bukan
-  UI.
+- Semua izin dicek per request dari `care_links` status=accepted dan `patient_id`; role dipakai
+  pada handler, bukan UI. Non-caregiver mendapat 404 (bukan 403) agar tidak membocorkan pasien.
+- Caregiver tidak bisa mengubah `patients` (profil) atau mengundang caregiver; itu hak akun
+  pengelola pasien.
 
 ## 7. Auth dan kesiapan OIDC
 
@@ -333,23 +353,54 @@ users(id, display_name, timezone, role, admin_scope, is_active, ...)
 - Yang harus ada di v1 supaya ini murah: tabel `identities`, registry provider, endpoint providers,
   kolom `provider` di identity + UI login dinamis. Tidak ada dependensi OIDC yang perlu di-import.
 
-## 8. Caregiver
+## 8. Pasien, caregiver, dan laporan
 
-| Role | Baca | Tulis log | Tulis obat/stok | Lihat resep/catatan pribadi/audit |
-|---|---|---|---|---|
-| viewer | ya (ringkasan, obat, log; tanpa catatan pribadi) | tidak | tidak | tidak |
-| helper | ya | ya (taken/late/skipped/koreksi) | tidak | tidak |
-| manager | ya | ya | ya (tambah/ubah/arsip obat, jam, restock/koreksi stok) | tidak |
+### 8.1 Profil pasien
 
-- Undangan: `POST /care/invites` buat `care_link` status `pending` + token acak; kode 8 karakter
-  dikembalikan ke pengundang untuk dibagikan (email ditunda; kolom `invite_email` tetap ada).
-  Undangan juga bisa dikirim lewat email kalau mailer diaktifkan nanti.
+- Satu akun memiliki **satu profil diri** (`patients.is_self=true`, `id=user_id`) dan **0..n profil
+  terkelola** (anak, orang tua, anggota keluarga lain) dengan `id=UUIDv7`, `account_id=akun
+  pengelola`. Semua data klinis membawa `patient_id`.
+- Akun pengelola profil terkelola adalah caregiver utama secara implisit (tanpa baris
+  `care_links`); ia bisa mengundang akun lain (mis. pasangan/saudara) sebagai viewer/helper/manager.
+- Remote caregiver (akun lain) ditautkan ke `patient_id` lewat `care_links`. Satu pasien bisa
+  punya beberapa caregiver. Relasi (`child`, `parent`, `spouse`, `sibling`, `friend`, `cadre`,
+  `other`) disimpan di `care_links.relation` dan tampil di UI/laporan.
+- Akun pengelola bisa mengarsipkan profil terkelola (soft delete); profil diri tidak bisa.
+
+### 8.2 Izin
+
+| Role | Baca | Tulis log | Tulis `patient_notes` | Tulis obat/stok | Catatan pribadi obat/audit |
+|---|---|---|---|---|---|
+| viewer | ya (ringkasan, obat, log, notes) | tidak | tidak | tidak | tidak |
+| helper | ya | ya (taken/late/skipped/koreksi) | ya | tidak | tidak |
+| manager | ya | ya | ya | ya (tambah/ubah/arsip obat, jam, restock/koreksi stok) | tidak |
+
+- `medications.notes` dan `notes_reminder` tidak pernah masuk respons caregiver (`projection` di
+  server). `patient_notes` adalah catatan yang memang untuk dibagikan.
+- Undangan: `POST /care/invites {patient_id, relation, role}` membuat `care_link` status `pending`
+  + token acak; kode 8 karakter dikembalikan ke pengundang untuk dibagikan (email ditunda; kolom
+  `invite_email` tetap ada). Di UI ada tombol "Bagikan via WhatsApp" berisi teks kode.
 - Penerima: login dengan email yang cocok atau memasukkan kode di mobile (`AcceptInvite`).
-- Semua endpoint caregiver memverifikasi link `accepted` tiap request.
+- Semua endpoint caregiver memverifikasi link `accepted` dan `patient_id` tiap request.
 - Dashboard caregiver di mobile: daftar pasien → ringkasan 7/30 hari → obat & status hari ini →
-  timeline log. Dihitung server dengan `pkg/domain` dari data pasien yang sudah tersinkron.
+  timeline log → catatan → laporan. Dihitung server dengan `pkg/domain` dari data pasien yang
+  sudah tersinkron. Remote caregiver online; pasien terkelola di akun sendiri tetap offline-first.
 - Alert: server mengevaluasi `dose_event missed` berturut-turut (default 3) setelah pull/apply, lalu
   membuat `care_alerts` untuk caregiver (in-app). Email/push menyusul; admin melihat job/retry nanti.
+
+### 8.3 Laporan dokter
+
+- `ReportService` (pemilik akun, lokal) dan `GET /care/patients/{id}/report-data` (caregiver)
+  memakai builder murni `pkg/domain/report`; renderer PDF hanya di app. Spesifikasi isi:
+  `docs/design/laporan-dokter.md`.
+- Pembuatan wajib lewat preview + aksi eksplisit; laporan tidak diunggah/dikirim otomatis.
+- Viewer boleh melihat/menyimpan report-data; helper/manager sama; catatan pribadi obat dikecualikan
+  untuk semua caregiver. `patient_notes` disertakan hanya dengan opsi yang dipilih pengunduh.
+
+### 8.4 Batas tanggung jawab
+
+- Caregiver tidak dapat mengelola profil, mengundang caregiver, mengubah akun, atau melihat audit.
+- MedHabit tidak memberi diagnosis/interaksi/penyesuaian dosis; laporan adalah catatan mandiri.
 
 ## 9. Notifikasi lokal (Android)
 
@@ -419,19 +470,28 @@ ingat; rebuild saat resume menggeser horizon.
 - Layout shell: header ringkas + bottom nav 4 item; breakpoint lebar (tablet/desktop dev) pindah ke
   sidebar (TRD J1). Target sentuh ≥ 44px, kontras WCAG AA, safe-area inset dari
   `application.Screens`/CSS env.
-- Halaman (paralel dengan wireframe v2 di `pantau-obat/design/user`):
+- Halaman (wireframe HTML interaktif satu file per halaman di `docs/design/wireframes/`):
   - `welcome` (pilih akun / mulai tanpa akun / login / register)
   - `login`, `register` (provider-driven, email+password v1)
-  - `hari-ini` (today: slot -> taken/skip/snooze, progres hari, alert missed)
+  - `hari-ini` (today per profil aktif: slot -> taken/skip/snooze, progres hari, alert missed,
+    banner pending sync)
+  - `pasien` (pemilih/daftar profil; kelola profil diri + terkelola: nama, relasi, tgl lahir,
+    jenis kelamin, timezone)
   - `obat` (list, filter, arsip), `obat/[id]` (detail + riwayat + stok), `obat/baru` / edit
     (form bertahap: info → pola frekuensi → jam → stok; template/preset)
   - `riwayat` (kalender/timeline + bagan mingguan, koreksi log)
-  - `laporan` (adherence 7/30 hari, obat paling terlewat, export CSV) — bisa jadi bagian riwayat
-  - `caregiver` (links, invite, accept code, patients, patient overview, care log)
-  - `pengaturan` (profil, timezone, notifikasi izin/exact alarm, sync status, logout, mode lokal)
+  - `catatan` (keluhan / efek samping / pertanyaan; siapa penulis)
+  - `laporan` (adherence 7/30, obat paling terlewat, export CSV, preview + **Laporan untuk
+    dokter** PDF)
+  - `pendamping` (tautan, undangan kode + bagikan WA, terima kode, daftar pasien, ringkasan,
+    log/obat/catatan pasien sesuai izin, alerts, report-data)
+  - `pengaturan` (profil akun, timezone, teks besar, izin notifikasi/exact alarm, sync status,
+    logout, mode lokal)
 - State: store Svelte 5 (`$state`/`$derived`) + subscribe event Wails `data:changed`,
   `sync:state`. Tanpa data fetching langsung ke server dari Svelte.
 - Offline: banner "Offline — perubahan menunggu" + jumlah pending; tidak memblokir aksi.
+- Aksesibilitas & bahasa mengikuti `docs/design/prinsip-ui-ux-indonesia.md`: teks dasar ≥16 px,
+  tombol ≥48 dp, mode teks besar, status pakai ikon+teks+warna, istilah Indonesia.
 - i18n: `id-ID` saja, tapi semua teks lewat objek kamus (siap tambah locale). Format waktu pakai
   locale `id-ID` + timezone user.
 - Desain: token shadcn-ish dari wireframe v2 (aksen teal, oklch), komponen di `src/lib/ui`
@@ -456,8 +516,12 @@ ingat; rebuild saat resume menggeser horizon.
 - Token tidak di localStorage; secure storage Android (EncryptedSharedPreferences) untuk refresh.
 - Admin tidak bisa membaca isi obat pasien lewat `/admin/*` (hanya agregat + user metadata); audit
   mencatat semua aksi admin.
-- Caregiver: tiap request cek link + role; field `notes` pribadi pasien & audit log tidak pernah
-  keluar ke caregiver (projection di server).
+- Caregiver: tiap request cek link + role; `medications.notes`/`notes_reminder` privat dan audit
+  log tidak pernah keluar ke caregiver (projection di server). `patient_notes` dibagi sesuai izin.
+- Laporan dokter: dibuat lokal setelah preview + aksi eksplisit pengguna; tidak ada unggah/kirim
+  otomatis; pendamping tidak bisa menyertakan catatan pribadi obat. Data kesehatan adalah data
+  pribadi sensitif (UU No. 27/2022 tentang Pelindungan Data Pribadi) — minta persetujuan eksplisit
+  sebelum berbagi berkas.
 - DB SQLite lokal tidak dienkripsi di v1 (sandbox OS + `secure_delete`); catat sebagai risiko, opsi
   SQLCipher/field encryption nanti.
 - `allowBackup` Android: set `false` (data kesehatan) — ubah manifest template.
@@ -496,5 +560,7 @@ ingat; rebuild saat resume menggeser horizon.
 
 ## 15. Di luar v1
 
-Foto resep, FCM/push, email/telegram, ringkasan harian, impor katalog KFA/BPOM, PWA/web app pasien
-(selain app), iOS, enkripsi SQLite, multi-bahasa, sync realtime.
+Integrasi SATUSEHAT/FHIR/RME RS, API portal RS, MAR rawat inap, foto resep, FCM/push,
+email/telegram, ringkasan harian, impor katalog KFA/BPOM, PWA/web app pasien (selain app), iOS,
+enkripsi SQLite, multi-bahasa, sync realtime. Kandidat v1.1: mode Ramadan (jadwal alternatif
+sementara), backup lokal, PDF server-side. Lihat Q8/Q9 di `docs/plan/README.md`.

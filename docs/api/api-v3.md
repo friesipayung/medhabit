@@ -17,7 +17,7 @@ Kode error: `VALIDATION`, `UNAUTHENTICATED`, `FORBIDDEN`, `NOT_FOUND`, `CONFLICT
 
 | Method | Path | Auth | Isi |
 |---|---|---|---|
-| POST | `/auth/register` | — | `{display_name, email, password}` → 201 `{user, access_token, refresh_token, expires_in}` |
+| POST | `/auth/register` | — | `{display_name, email, password}` → 201 `{user, access_token, refresh_token, expires_in}`; server membuat profil diri (`patients`) sekaligus |
 | POST | `/auth/login` | — | `{email, password, device:{id,name,platform}}` → `{user, access_token, refresh_token, expires_in}` |
 | POST | `/auth/refresh` | — | `{refresh_token}` → token baru (rotasi); 401 bila reuse/kedaluwarsa |
 | POST | `/auth/logout` | bearer/refresh | `{refresh_token}` → 204 |
@@ -31,6 +31,26 @@ Aturan: password minimal 8 karakter; email divalidasi & disimpan citext; login g
 Rate limit: login 5/menit/IP, register 3/jam/email, API umum 120/menit/user.
 `auth/providers` v1: `[{"id":"password","type":"password","name":"Email & kata sandi"}]`.
 Provider OIDC nanti menambah entri `{"id":"oidc:<x>","type":"oidc","start_url":"/api/v1/auth/oidc/<x>/start"}`.
+
+### 2.1 Profil pasien (`patient_id`)
+
+Setiap akun punya satu profil diri (`id == user.id`, `is_self=true`, `relation='self'`) dan
+boleh punya profil terkelola (anak/orang tua/keluarga lain) yang dikelola akun yang sama.
+
+| Method | Path | Auth | Isi |
+|---|---|---|---|
+| GET | `/patients` | bearer | daftar profil yang dikelola (diri + terkelola), termasuk `is_self`, `relation`, `timezone` |
+| POST | `/patients` | bearer | `{display_name, birth_date?, sex?, relation, timezone?}` → profil terkelola baru (`id` UUIDv7) |
+| GET | `/patients/{id}` | pemilik | detail profil (diri atau terkelola) |
+| PATCH | `/patients/{id}` | pemilik | `{display_name?, birth_date?, sex?, timezone?}` (404 bila bukan milik akun) |
+| DELETE | `/patients/{id}` | pemilik | arsipkan profil terkelola; 400 `VALIDATION` bila profil diri |
+
+- `patient_id` wajib dikirim pada semua mutasi data klinis (obat, log, stok, catatan). Server
+  menolak `patient_id` yang bukan milik akun (atau bukan pasien yang ditautkan caregiver untuk
+  jalur `/care`).
+- Relasi yang diizinkan: `self`, `child`, `parent`, `spouse`, `sibling`, `friend`, `cadre`,
+  `other`. `relation` profil diri selalu `self`.
+- Profil terkelola boleh dipakai tanpa login pasien; akun pengelola adalah caregiver utama.
 
 ## 3. Sync
 
@@ -48,7 +68,7 @@ Provider OIDC nanti menambah entri `{"id":"oidc:<x>","type":"oidc","start_url":"
     "entity_id": "0190...",
     "base_rev": 2,
     "client_at": "2026-12-22T09:00:00+07:00",
-    "payload": { "name": "Amoxicillin", "dose_value": 500, "dose_unit": "mg",
+    "payload": { "patient_id": "0190...", "name": "Amoxicillin", "dose_value": 500, "dose_unit": "mg",
                  "route": "oral", "start_date": "2026-12-20", "start_time": "00:00",
                  "schedule": { "pattern": "daily", "times_per_day": 3,
                    "schedule_timezone": "Asia/Jakarta", "tolerance_minutes": 60,
@@ -62,8 +82,8 @@ Provider OIDC nanti menambah entri `{"id":"oidc:<x>","type":"oidc","start_url":"
 ```
 
 `op`:
-- `upsert` — mutable entity (medication, catalog_item, settings). Insert bila `base_rev=0` dan
-  belum ada; update bila `base_rev = rev` sekarang.
+- `upsert` — mutable entity (patient, patient_note, medication, catalog_item, settings). Insert bila
+  `base_rev=0` dan belum ada; update bila `base_rev = rev` sekarang.
 - `delete` — soft delete, syarat rev sama.
 - `append` — log, dose_event, stock_tx (id unik; sudah ada → duplicate).
 - `supersede` — khusus `medication_log` koreksi: payload berisi log baru dengan `supersedes_id`;
@@ -84,7 +104,9 @@ Response 200:
 
 - `applied` | `conflict` | `duplicate` | `error`.
 - Replay mutation id yang sama → hasil tersimpan, tanpa apply ulang.
-- Payload tidak memuat `owner_id`; server selalu memakai user dari token.
+- Payload tidak memuat `owner_id`; server selalu memakai user dari token. Data klinis wajib
+  memuat `patient_id`; profil diri tidak boleh dihapus lewat sync. `patient` hanya boleh diubah
+  pemilik akun (caregiver push ditolak `FORBIDDEN`).
 
 ### 3.2 Pull
 
@@ -112,19 +134,26 @@ Response 200:
 
 Lihat `03-data-model.md`. Contoh payload entity:
 
-`medication` — semua kolom medications (03 §3.2) termasuk `schedule`. `rev` dan timestamp diisi
-server, client tidak mengirim `rev`/`created_at`/`updated_at`/`deleted_at` (kecuali delete
-mengirim `base_rev`).
+`patient` — `{display_name, birth_date?, sex?, relation, timezone, is_self}`; `id` profil diri =
+user id. Profil diri dibuat server saat register; client hanya perlu push untuk profil terkelola
+dan perubahan profil.
 
-`medication_log` (append) — `{medication_id, schedule_time_id?, slot_date, scheduled_hour,
+`patient_note` — `{patient_id, note_date, kind, text, source?, recorded_by?, created_at}`; id baru
+UUIDv7; `kind` ∈ symptom|side_effect|question|other. Dapat dibaca caregiver accepted.
+
+`medication` — semua kolom medications (03 §3.2) termasuk `patient_id` dan `schedule`. `rev` dan
+timestamp diisi server, client tidak mengirim `rev`/`created_at`/`updated_at`/`deleted_at`
+(kecuali delete mengirim `base_rev`).
+
+`medication_log` (append) — `{patient_id, medication_id, schedule_time_id?, slot_date, scheduled_hour,
 scheduled_minute, scheduled_tz, scheduled_at?, status, taken_at?, skipped_reason?, note?,
 source?, recorded_by?, created_at}`. ID = mutation entity_id. Server mengisi `owner_id`,
 `created_at` jika kosong. Untuk `supersede`, `payload.supersedes_id` wajib.
 
-`dose_event` (append) — `{medication_id, schedule_time_id?, slot_date, kind, event_key, payload}`.
+`dose_event` (append) — `{patient_id, medication_id, schedule_time_id?, slot_date, kind, event_key, payload}`.
 ID deterministik (`uuidv5`) bila dibuat client.
 
-`stock_tx` (append) — `{medication_id, kind, delta, reason?, occurred_at}`. Server menolak (error
+`stock_tx` (append) — `{patient_id, medication_id, kind, delta, reason?, occurred_at}`. Server menolak (error
 non-retryable `VALIDATION`) bila saldo jadi negatif.
 
 `catalog_item` — mirip medication tanpa log; `{name, generic_name, dose_value, dose_unit, route,
@@ -144,18 +173,22 @@ payload}`. `entity_id` = user id; server memaksa id = user id.
 
 | Method | Path | Izin | Isi |
 |---|---|---|---|
-| POST | `/care/invites` | pasien (semua user) | `{email?, relation, role}` → `{id, code, expires_at}` |
+| POST | `/care/invites` | akun pengelola pasien | `{patient_id, email?, relation, role}` → `{id, code, expires_at}` |
 | GET | `/care/invites` | semua | undangan keluar (pasien) + masuk (calon caregiver) |
 | POST | `/care/invites/{code}/accept` | calon caregiver | → link accepted |
 | POST | `/care/invites/{code}/reject` | calon caregiver | → rejected |
 | GET | `/care/links` | semua | links milik/terkait user |
-| PATCH | `/care/links/{id}` | pasien | `{role}` (viewer/helper/manager) |
-| DELETE | `/care/links/{id}` | pasien | revoke |
+| PATCH | `/care/links/{id}` | akun pengelola pasien | `{role}` (viewer/helper/manager) |
+| DELETE | `/care/links/{id}` | akun pengelola pasien | revoke |
 | GET | `/care/patients` | caregiver | daftar pasien (ringkasan 7/30 hari) |
 | GET | `/care/patients/{id}/overview?range=7d|30d` | caregiver | adherence + status hari ini |
-| GET | `/care/patients/{id}/medications` | caregiver | daftar obat (tanpa notes pribadi? — notes disembunyikan) |
+| GET | `/care/patients/{id}/medications` | caregiver | daftar obat (`notes`/`notes_reminder` privat disembunyikan) |
 | GET | `/care/patients/{id}/logs?from&to` | caregiver | timeline log |
-| POST | `/care/patients/{id}/logs` | helper, manager | `{medication_id, schedule_time_id?, slot_date, hour?, minute?, status, taken_at?, skipped_reason?, note?, supersedes_id?}` |
+| POST | `/care/patients/{id}/logs` | helper, manager | `{medication_id, schedule_time_id?, slot_date, hour?, minute?, status, taken_at?, skipped_reason?, note?, supersedes_id?}`; server mengisi `source='caregiver'`, `recorded_by` |
+| GET | `/care/patients/{id}/notes?from&to` | viewer, helper, manager | `patient_notes` pasien |
+| POST | `/care/patients/{id}/notes` | helper, manager | `{note_date, kind, text}` → catatan (source=caregiver) |
+| PATCH | `/care/patients/{id}/notes/{noteId}` | helper, manager | ubah teks/kind + `base_rev` |
+| GET | `/care/patients/{id}/report-data?from&to&include_notes=` | viewer, helper, manager | struktur laporan (lihat `docs/design/laporan-dokter.md`); catatan pribadi obat tidak pernah disertakan |
 | POST | `/care/patients/{id}/medications` | manager | payload medication (sama sync) → rev++ + change |
 | PATCH | `/care/patients/{id}/medications/{medId}` | manager | payload medication + `base_rev` |
 | POST | `/care/patients/{id}/stock` | manager | `{medication_id, kind: restock|adjust|expire, delta, reason}` |
@@ -163,8 +196,12 @@ payload}`. `entity_id` = user id; server memaksa id = user id.
 | POST | `/care/alerts/{id}/read` | caregiver | mark read |
 
 Matriks izin final di test; viewer → 403 untuk semua tulis; non-caregiver → 404 (bukan 403, agar
-tidak membocorkan keberadaan pasien). `notes` dan `notes_reminder` pasien tidak dikembalikan ke
-caregiver pada endpoint `/care/patients/{id}/medications` (projection).
+tidak membocorkan keberadaan pasien). `medications.notes` dan `notes_reminder` pasien tidak
+dikembalikan ke caregiver pada endpoint `/care/patients/{id}/medications` dan tidak masuk
+report-data (projection). `patient_notes` boleh dibaca semua role; hanya helper/manager yang boleh
+menulis. Akun pengelola profil terkelola tidak memerlukan `care_links` untuk mengakses pasiennya
+sendiri. Undangan menghasilkan kode 8 karakter yang dibagikan manual (mis. WhatsApp); email
+opsional dan ditunda di v1.
 
 ## 5. Katalog
 

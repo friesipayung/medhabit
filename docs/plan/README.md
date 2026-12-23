@@ -16,7 +16,9 @@ Repo lama: `/home/friendly/Project/pantau-obat` @ `4f714fe` (dipakai sebagai sum
 | OIDC | Belum di v1. Tabel `identities` + `GET /auth/providers` + interface `auth.Provider` disiapkan |
 | Reminder | AlarmManager lokal via patch Java host Android (tidak bergantung server) |
 | Sync | Local-first: outbox push + per-user `seq` pull, LWW `rev` untuk data mutable, append-only untuk log/event/stok |
-| Kode bersama | Satu Go module; `pkg/domain` dipakai client dan server (jadwal, occurrence, adherence, stok) |
+| Kode bersama | Satu Go module; `pkg/domain` dipakai client dan server (jadwal, occurrence, adherence, stok, report) |
+| Pengguna | Pasien mandiri, pasien terkelola (anak/lansia di HP pendamping), caregiver remote, dokter (penerima laporan) |
+| Laporan dokter | PDF A4 lokal dari data pasien/pendamping; tanpa unggah otomatis; bukan rekam medis resmi |
 
 ## Dokumen
 
@@ -25,9 +27,12 @@ Repo lama: `/home/friendly/Project/pantau-obat` @ `4f714fe` (dipakai sebagai sum
 | 01 | [01-research.md](01-research.md) | Fakta terverifikasi, batasan platform, inventory spec lama, spike yang harus dilakukan |
 | 02 | [02-architecture.md](02-architecture.md) | Komponen, struktur repo, arsitektur client/server, sync, auth/OIDC, notifikasi, caregiver, admin |
 | 03 | [03-data-model.md](03-data-model.md) | Tabel server, SQLite client, change log, occurrence key, enum |
-| 04 | [04-implementation-plan.md](04-implementation-plan.md) | Fase 0–8, tugas, file, verifikasi, kriteria keluar |
+| 04 | [04-implementation-plan.md](04-implementation-plan.md) | Fase 0–8 (termasuk 4B laporan dokter), tugas, file, verifikasi |
+| 05 | [05-riset-pasar-indonesia.md](05-riset-pasar-indonesia.md) | Riset pasar Indonesia: kebiasaan pengobatan, caregiver, UI/UX, laporan dokter |
+| — | [../design/prinsip-ui-ux-indonesia.md](../design/prinsip-ui-ux-indonesia.md) | Aturan UI/UX Indonesia yang mengikat wireframe/implementasi |
+| — | [../design/laporan-dokter.md](../design/laporan-dokter.md) | Spesifikasi isi, data, privasi, dan ekspor laporan dokter |
 | — | [../api/api-v3.md](../api/api-v3.md) | Endpoint + bentuk payload sync |
-| — | [../adr/](../adr/) | ADR-001 stack, 002 sync, 003 auth/OIDC, 004 reminder Android, 005 jadwal agregat |
+| — | [../adr/](../adr/) | ADR-001 stack, 002 sync, 003 auth/OIDC, 004 reminder Android, 005 jadwal agregat, 006 profil pasien, 007 laporan dokter |
 
 ## Keputusan yang sudah diambil
 
@@ -46,6 +51,13 @@ Repo lama: `/home/friendly/Project/pantau-obat` @ `4f714fe` (dipakai sebagai sum
 7. **Stok = turunan** (sum `stock_transactions`), bukan kolom saldo yang bisa divergen.
 8. **Mode lokal tanpa akun** didukung; data bisa diklaim ke akun saat register/login (lihat sync).
 9. **Admin** pakai akun yang sama, `role=admin` + `admin_scope`, hanya lewat seed CLI. Sesi web cookie.
+10. **Profil pasien terkelola** (`patients`): satu akun punya profil diri (`id=user_id`) + 0..n
+    profil anak/lansia; data klinis memakai `patient_id`; caregiver remote ditautkan ke
+    `patient_id`; `patient_notes` dibagi, `medications.notes` tetap privat. (ADR-006)
+11. **Laporan dokter** = PDF A4 lokal dari `pkg/domain/report`; preview + aksi eksplisit; PDF
+    dibagikan lewat share sheet; tidak ada integrasi SATUSEHAT/FHIR di v1. (ADR-007)
+12. **UI/UX Indonesia**: teks besar, bahasa lokal, mode lokal tanpa akun, status tidak hanya
+    warna; undangan caregiver lewat kode yang dibagikan via WhatsApp. (prinsip UI/UX)
 
 ## Pertanyaan terbuka (tidak memblokir Fase 0–1)
 
@@ -58,6 +70,8 @@ Repo lama: `/home/friendly/Project/pantau-obat` @ `4f714fe` (dipakai sebagai sum
 | Q5 | Email caregiver/password reset di v1? | Tunda; invite pakai kode/link yang dibagikan manual |
 | Q6 | Server push (FCM) / ringkasan harian? | Tunda v0.2; tidak menghalangi reminder lokal |
 | Q7 | Target Android minimum | minSdk 26, targetSdk 36 (Play 2026); verifikasi template v3.0.0 |
+| Q8 | Mode Ramadan (jadwal alternatif sementara sahur/berbuka) masuk v1? | Tunda v1.1; v1 cukup edit jadwal manual; jangan auto-ubah dosis |
+| Q9 | Identitas & catatan privat di laporan dokter | Nama + tgl lahir/jenis kelamin opsional; No. RM kosong; `medications.notes` hanya jika pemilik mencentang; caregiver tidak pernah |
 
 ## Yang tidak dikerjakan pada fase rencana ini
 

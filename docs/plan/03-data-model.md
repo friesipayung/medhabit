@@ -17,11 +17,13 @@ Encoding JSON: **snake_case** di API, sync, dan binding Wails.
 | `time_label` | `morning`, `afternoon`, `evening`, `dawn`, `other` |
 | `log_status` | `taken`, `late`, `skipped` (snooze bukan log) |
 | `log_source` | `self`, `caregiver` |
+| `sex` | `male`, `female`, `unknown` |
+| `note_kind` | `symptom`, `side_effect`, `question`, `other` |
 | `dose_event_kind` | `missed`, `dose_shift` |
 | `stock_kind` | `dose`, `restock`, `adjust`, `expire` |
 | `preset_status` | `draft`, `published`, `archived` |
 | `sync_op` | `upsert`, `delete`, `append`, `supersede` |
-| `sync_entity` | `medication`, `medication_log`, `dose_event`, `stock_tx`, `catalog_item`, `settings`, `care_link`, `care_alert` |
+| `sync_entity` | `patient`, `patient_note`, `medication`, `medication_log`, `dose_event`, `stock_tx`, `catalog_item`, `settings`, `care_link`, `care_alert` |
 
 ## 2. Agregate `medication` + `schedule`
 
@@ -66,7 +68,10 @@ Aturan validasi (`pkg/domain`):
 
 ## 3. Tabel server (PostgreSQL 18)
 
-Kolom `owner_id` selalu dari sesi, tidak pernah dari payload.
+`owner_id` = akun pemilik data, selalu dari sesi, tidak pernah dari payload. `patient_id` = subjek
+pasien; untuk profil diri (`patients.is_self=true`) nilainya sama dengan `users.id`; profil
+terkelola punya UUID sendiri dan `owner_id` tetap akun pengelola. Semua endpoint memfilter
+`patient_id` dan memeriksa hak akses (pemilik akun atau caregiver accepted).
 
 ### 3.1 Identitas & sesi
 
@@ -93,12 +98,22 @@ Index `(user_id, revoked_at)`, `(refresh_hash)`.
 `id uuid pk` (dari client), `user_id`, `name text`, `platform text`, `last_seen_at`, `created_at`.
 UNIQUE `(user_id, id)`.
 
+**patients** (profil pasien; disinkronkan)
+`id uuid pk`, `account_id uuid fk users`, `display_name text`, `birth_date date null`,
+`sex sex null`, `relation text` (`self` | `child` | `parent` | `spouse` | `sibling` | `friend` |
+`cadre` | `other`), `is_self bool default false`, `timezone text default 'Asia/Jakarta'`,
+`rev int not null default 1`, `created_at`, `updated_at`, `deleted_at`.
+UNIQUE parsial `(account_id) WHERE is_self AND deleted_at IS NULL`; satu `is_self` per akun.
+Index `(account_id, deleted_at)`. Untuk profil diri, `id = users.id`, `relation='self'`; untuk
+profil terkelola, `id` baru UUIDv7 dan `account_id` = akun pengelola (caregiver utama). Akun
+pengelola boleh mengarsipkan profil terkelola; profil diri tidak bisa diarsipkan. Saat register, server membuat baris profil diri (`id=user_id`, `is_self=true`, `relation='self'`) dalam transaksi yang sama dengan `users`.
+
 **rate_limit** (opsional kalau in-memory tidak cukup) — tidak wajib v1.
 
 ### 3.2 Data pengguna (disinkronkan)
 
 **medications**
-`id uuid pk`, `owner_id uuid fk`, `name text`, `dose_value numeric(12,3) > 0`, `dose_unit text`,
+`id uuid pk`, `owner_id uuid fk`, `patient_id uuid fk`, `name text`, `dose_value numeric(12,3) > 0`, `dose_unit text`,
 `strength_note text`, `route text`, `dosage_form text`, `meal_relation meal_relation`,
 `as_needed bool`, `must_finish bool`, `start_date date`, `start_time time`, `end_date date null`,
 `notes text`, `notes_reminder text`, `color_tag text`, `qty_per_dose numeric(12,3) default 1`,
@@ -106,12 +121,13 @@ UNIQUE `(user_id, id)`.
 `is_active bool default true`, `schedule jsonb not null`, `rev int not null default 1`,
 `created_by uuid`, `updated_by uuid`,
 `created_at`, `updated_at`, `deleted_at`.
-UNIQUE parsial: `(owner_id, lower(name), dose_value, dose_unit)` WHERE `deleted_at IS NULL`.
-Index `(owner_id, deleted_at)`, `(owner_id, is_active)`.
+UNIQUE parsial: `(patient_id, lower(name), dose_value, dose_unit)` WHERE `deleted_at IS NULL`.
+Index `(patient_id, deleted_at)`, `(patient_id, is_active)`, `(owner_id, patient_id)`.
 CHECK: `schedule` divalidasi di Go (`domain.ValidateSchedule`), bukan CHECK SQL.
+`owner_id` = akun; `patient_id` = pasien (diri atau terkelola).
 
 **medication_logs** (append-only; koreksi = supersede)
-`id uuid pk`, `owner_id`, `medication_id`, `schedule_time_id uuid null` (null = PRN),
+`id uuid pk`, `owner_id`, `patient_id`, `medication_id`, `schedule_time_id uuid null` (null = PRN),
 `slot_date date null`, `scheduled_hour smallint null`, `scheduled_minute smallint null`,
 `scheduled_tz text null`, `scheduled_at timestamptz null`,
 `status log_status`, `taken_at timestamptz null`, `skipped_reason text null`, `note text null`,
@@ -119,31 +135,35 @@ CHECK: `schedule` divalidasi di Go (`domain.ValidateSchedule`), bukan CHECK SQL.
 `created_at`, `updated_at`, `received_at timestamptz default now()`, `deleted_at`.
 UNIQUE parsial: `(medication_id, schedule_time_id, slot_date, scheduled_hour, scheduled_minute)`
 WHERE `deleted_at IS NULL AND schedule_time_id IS NOT NULL` (occurrence key).
-Index `(owner_id, slot_date)`, `(medication_id, taken_at)`.
+Index `(patient_id, slot_date)`, `(medication_id, taken_at)`, `(owner_id, patient_id)`.
+Aturan `source`: `self` hanya bila aktor adalah akun pasien pada profil diri; profil terkelola
+dan caregiver remote selalu `source='caregiver'` dengan `recorded_by` = akun aktor.
 
 Waktu logis klien (`taken_at`, `created_at`) **tidak** ditimpa waktu terima server; `received_at`
 hanya audit kapan server menerima. Aturan sama untuk `dose_events` dan `stock_transactions`
 (tambahkan `received_at timestamptz default now()` di kedua tabel).
 
 **dose_events**
-`id uuid pk`, `owner_id`, `medication_id`, `schedule_time_id null`, `slot_date date`,
+`id uuid pk`, `owner_id`, `patient_id`, `medication_id`, `schedule_time_id null`, `slot_date date`,
 `kind dose_event_kind`, `event_key text`, `payload jsonb`, `created_at`,
 `received_at timestamptz default now()`.
 UNIQUE `(event_key)`. `event_key` contoh: `missed|med|timeid|2026-12-22|07|00`;
 `dose_shift|med|rev|...`.
 
 **stock_transactions**
-`id uuid pk`, `owner_id`, `medication_id`, `kind stock_kind`, `delta numeric(12,3)`,
+`id uuid pk`, `owner_id`, `patient_id`, `medication_id`, `kind stock_kind`, `delta numeric(12,3)`,
 `reason text null`, `occurred_at timestamptz`, `source log_source`, `recorded_by uuid`,
 `created_at`, `received_at timestamptz default now()`.
 Saldo tidak disimpan; `current_qty = SUM(delta)` per medication. Index `(medication_id, occurred_at)`.
 
-**settings** (per user, 1 baris)
+**settings** (per akun, 1 baris; pengaturan notifikasi bersama seluruh profil)
 `id uuid pk` (= user_id), `timezone text`, `quiet_start time null`, `quiet_end time null`,
 `advance_minutes int default 0`, `snooze_minutes jsonb default [5,10,30]`,
 `refill_reminder bool default true`, `payload jsonb`, `rev int`, `updated_at`.
+Timezone pasien untuk jadwal/reminder disimpan di `patients.timezone` (profil diri default sama
+dengan settings akun).
 
-**catalog_items** (katalog pribadi user, disinkronkan)
+**catalog_items** (katalog pribadi akun, disinkronkan; tidak punya `patient_id`)
 `id uuid pk`, `owner_id`, `name text`, `generic_name text`, `dose_value`, `dose_unit`, `route`,
 `dosage_form`, `strength_note`, `default_schedule jsonb null`, `rev int`, `created_at`,
 `updated_at`, `deleted_at`.
@@ -158,20 +178,32 @@ Index `(status, updated_at)`. Search: trigram/ILIKE (v1 cukup `ILIKE`).
 ### 3.3 Caregiver & alert
 
 **care_links**
-`id uuid pk`, `owner_id` (pasien), `caregiver_id uuid null` (null sebelum accept),
-`invite_email citext null`, `relation text`, `role care_role default 'viewer'`,
+`id uuid pk`, `patient_id` (profil pasien, bisa diri atau terkelola), `caregiver_id uuid null`
+(null sebelum accept), `invite_email citext null`, `relation text`, `role care_role default 'viewer'`,
 `status care_status default 'pending'`, `invited_by uuid`, `invite_token_hash text null`,
 `invite_expires_at timestamptz null`, `decided_at null`, `created_at`, `updated_at`, `deleted_at`.
-UNIQUE parsial: satu relasi aktif per pasangan `(owner_id, caregiver_id)` WHERE status='accepted';
-satu undangan pending per `(owner_id, lower(invite_email))`; UNIQUE `invite_token_hash`.
-CHECK `caregiver_id IS NULL OR owner_id <> caregiver_id`.
-Setiap perubahan `care_link` ditulis ke `sync_changes` milik **pasien dan caregiver** (read mirror
-di kedua perangkat).
+UNIQUE parsial: satu relasi aktif per pasangan `(patient_id, caregiver_id)` WHERE
+status='accepted'; satu undangan pending per `(patient_id, lower(invite_email))`;
+UNIQUE `invite_token_hash`.
+CHECK `caregiver_id IS NULL OR caregiver_id <> patients.account_id` (tidak menautkan akun
+pengelola ke profilnya sendiri; akun pengelola sudah caregiver implisit). Akun pengelola profil
+terkelola boleh mengundang akun lain untuk profil itu.
+Setiap perubahan `care_link` ditulis ke `sync_changes` milik **akun pemilik pasien dan akun
+caregiver** (read mirror di kedua perangkat).
 
 **care_alerts**
-`id uuid pk`, `owner_id` (pasien), `care_link_id`, `caregiver_id`, `kind text` (`missed_streak`),
+`id uuid pk`, `patient_id`, `care_link_id`, `caregiver_id`, `kind text` (`missed_streak`),
 `payload jsonb` (jumlah, med ids), `created_at`, `read_at timestamptz null`.
 Index `(caregiver_id, read_at)`.
+
+**patient_notes** (disinkronkan; catatan berbagai untuk pendamping/laporan)
+`id uuid pk`, `owner_id`, `patient_id`, `note_date date`, `kind note_kind`, `text text`,
+`source log_source default 'self'`, `recorded_by uuid`, `rev int not null default 1`,
+`created_at`, `updated_at`, `deleted_at`.
+Index `(patient_id, note_date)`, `(owner_id, patient_id)`.
+Aturan akses: pemilik akun + caregiver accepted boleh membaca; viewer hanya baca; helper/manager
+boleh membuat/mengubah. `medications.notes` dan `notes_reminder` tetap privat (tidak pernah
+dikirim ke caregiver).
 
 ### 3.4 Audit & sync
 
@@ -197,22 +229,23 @@ Untuk idempotensi replay. Index `(created_at)` untuk prune.
 
 ## 4. Tabel SQLite client
 
-Cermin data yang di-sync + tabel lokal. Kolom owner_id disesuaikan saat klaim akun.
+Cermin data yang di-sync + tabel lokal. Saat klaim akun: `owner_id`, `patients.account_id`, dan profil diri (`patients.id` + `patient_id` data diri) di-remap ke `user_id`; UUID profil terkelola dipertahankan.
 
 **meta** — `key text pk`, `value text` (mode, owner_id, device_id, last_catchup_at, last_sync_at).
 
 **settings** — sama seperti server (id=owner_id).
 
-**medications**, **medication_logs**, **dose_events**, **stock_transactions**, **catalog_items** —
-kolom sama seperti server (tanpa constraint FK ketat lintas sync; tetap aktifkan FK lokal), JSON
-`schedule` disimpan TEXT. Tambahan: `local_dirty int default 0` tidak perlu — keberadaan outbox =
-kotor.
+**patients**, **patient_notes**, **medications**, **medication_logs**, **dose_events**,
+**stock_transactions**, **catalog_items** — kolom sama seperti server (tanpa constraint FK ketat
+lintas sync; tetap aktifkan FK lokal), JSON `schedule` disimpan TEXT. `patients.id` diri =
+`owner_id` lokal; profil terkelola UUID tetap. Tambahan: `local_dirty int default 0` tidak perlu —
+keberadaan outbox = kotor.
 
 **catalog_presets_cache** — `id text pk`, `status text`, `row text json`, `updated_at text`.
 Sumber: bundled seed JSON (v1, supaya katalog jalan offline) + feed server.
 
-**care_links_cache** — `id text pk`, `owner_id`, `caregiver_id`, `invite_email`, `relation`, `role`,
-`status`, `created_at`, `updated_at`, `row json`. Read-only mirror; perubahan lewat REST.
+**care_links_cache** — `id text pk`, `patient_id`, `caregiver_id`, `invite_email`, `relation`,
+`role`, `status`, `created_at`, `updated_at`, `row json`. Read-only mirror; perubahan lewat REST.
 
 **care_alerts_cache** — `id text pk`, `kind`, `payload json`, `created_at`, `read_at`.
 
@@ -237,6 +270,10 @@ Sumber: bundled seed JSON (v1, supaya katalog jalan offline) + feed server.
 
 ## 5. Perhitungan (bukan tabel)
 
+- **Profil pasien** — `patient_id` adalah kunci semua query klinis; profil diri = `user_id`.
+- **Report** — `domain.BuildReport(patient, meds, logs, events, notes, stock, range, loc, now)`
+  menghasilkan struktur `report-data` (lihat `docs/design/laporan-dokter.md`); angka memakai
+  `Adherence` yang sama. Tidak ada tabel laporan; PDF dibuat di perangkat.
 - **Occurrence** dihasilkan `domain.Occurrences(schedule, med dates, from, to, loc) []Slot` sebagai
   fungsi murni. Tidak ada tabel slot.
 - **Occurrence key** = `<medication_id>|<schedule_time_id>|<slot_date>|<hour>|<minute>`.
@@ -263,7 +300,7 @@ Sumber: bundled seed JSON (v1, supaya katalog jalan offline) + feed server.
 | Data | Tempat |
 |---|---|
 | `users`, `identities`, `sessions`, `devices` | server; client simpan profil + token |
-| `care_links`, `care_alerts`, katalog preset | server; client cache read-only |
+| `care_links`, `care_alerts`, katalog preset | server; client cache read-only (patients dan patient_notes disinkronkan) |
 | audit, sync_mutations | server |
 | `outbox`, `sync_state`, `dose_reminder_state`, `meta` | client |
 | file action notifikasi | menjadi baris `medication_log`/state setelah diproses |
@@ -273,12 +310,15 @@ Sumber: bundled seed JSON (v1, supaya katalog jalan offline) + feed server.
 Server (goose):
 1. `00001_extensions` — citext, pgcrypto? (UUIDv7 dibuat Go, bukan DB; cukup citext).
 2. `00002_users_identities_sessions`
-3. `00003_catalog_presets`
-4. `00004_medications_settings`
-5. `00005_logs_events_stock`
-6. `00006_catalog_items`
-7. `00007_care_links_alerts`
-8. `00008_audit`
-9. `00009_sync`
+3. `00003_patients` (profil diri dibuat saat register; profil terkelola)
+4. `00004_catalog_presets`
+5. `00005_medications_settings` (`patient_id` di medications)
+6. `00006_logs_events_stock` (`patient_id` di log, event, stok)
+7. `00007_catalog_items`
+8. `00008_patient_notes`
+9. `00009_care_links_alerts` (`patient_id` di care_links/alerts)
+10. `00010_audit`
+11. `00011_sync`
 
 Client (SQLite): satu file `schema_v1.sql` + mekanisme `PRAGMA user_version` / tabel `meta`.
+Migrasi lokal wajib membuat profil diri (`patients` id=owner_id) saat StartLocal/register.
