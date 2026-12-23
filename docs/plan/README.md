@@ -1,0 +1,64 @@
+# Rencana MedHabit — indeks
+
+Tanggal riset: 2026-12-22. Status: **rancangan, belum implementasi**.
+Repo lama: `/home/friendly/Project/pantau-obat` @ `4f714fe` (dipakai sebagai sumber requirement).
+
+## Ringkasan arah
+
+| Area | Keputusan |
+|---|---|
+| Client | Wails v3.0.0 + Svelte 5 / SvelteKit (SPA) + Go 1.27.5, target Android |
+| Backend client | Embeb di app: SQLite (`modernc.org/sqlite`), domain, sync outbox, notifikasi lokal |
+| Backend server | Go 1.27.5 + PostgreSQL 18 + pgx v5 + chi v5; sync, caregiver, admin, auth |
+| Frontend client | Satu SPA mobile-first (360px), bottom nav |
+| Frontend admin | SvelteKit desktop-first, di-embed di binary server |
+| Auth v1 | Email + password, Argon2id, access JWT 15m + refresh opaque 30d |
+| OIDC | Belum di v1. Tabel `identities` + `GET /auth/providers` + interface `auth.Provider` disiapkan |
+| Reminder | AlarmManager lokal via patch Java host Android (tidak bergantung server) |
+| Sync | Local-first: outbox push + per-user `seq` pull, LWW `rev` untuk data mutable, append-only untuk log/event/stok |
+| Kode bersama | Satu Go module; `pkg/domain` dipakai client dan server (jadwal, occurrence, adherence, stok) |
+
+## Dokumen
+
+| # | Dokumen | Isi |
+|---|---|---|
+| 01 | [01-research.md](01-research.md) | Fakta terverifikasi, batasan platform, inventory spec lama, spike yang harus dilakukan |
+| 02 | [02-architecture.md](02-architecture.md) | Komponen, struktur repo, arsitektur client/server, sync, auth/OIDC, notifikasi, caregiver, admin |
+| 03 | [03-data-model.md](03-data-model.md) | Tabel server, SQLite client, change log, occurrence key, enum |
+| 04 | [04-implementation-plan.md](04-implementation-plan.md) | Fase 0–8, tugas, file, verifikasi, kriteria keluar |
+| — | [../api/api-v3.md](../api/api-v3.md) | Endpoint + bentuk payload sync |
+| — | [../adr/](../adr/) | ADR-001 stack, 002 sync, 003 auth/OIDC, 004 reminder Android, 005 jadwal agregat |
+
+## Keputusan yang sudah diambil
+
+1. **Mobile-first dengan Wails v3**, tetap bisa build desktop Linux untuk dev. Wails mobile masih
+   experimental — version pin `v3.0.0`, semua risiko platform di-spike dulu di Fase 0.
+2. **Satu Go module** (`github.com/friesipayung/medhabit`): `pkg/domain` (murni, tanpa IO)
+   dipakai app client dan server. Tidak ada perhitungan jadwal/adherence di TypeScript.
+3. **Offline-first**. SQLite lokal adalah sumber kebenaran UI; server menerima mutasi lewat outbox.
+   Server tetap authoritative untuk identitas, caregiver link, katalog preset, admin.
+4. **Jadwal disimpan sebagai aturan**, per obat sebagai satu agregate (`medications.schedule` JSONB):
+   pola + jam. Bukan baris per hari. Idempotensi log lewat occurrence key.
+5. **Auth provider-agnostic**: `users` (akun aplikasi) dipisah dari `identities` (metode login).
+   OIDC nanti = tambah identity provider, bukan rombak user.
+6. **Reminder langsung dari perangkat**. Server tidak jadwalkan notifikasi dosis di v1.
+   `Android.Notify` Wails tidak punya penjadwalan → patch Java host (AlarmManager + receiver).
+7. **Stok = turunan** (sum `stock_transactions`), bukan kolom saldo yang bisa divergen.
+8. **Mode lokal tanpa akun** didukung; data bisa diklaim ke akun saat register/login (lihat sync).
+9. **Admin** pakai akun yang sama, `role=admin` + `admin_scope`, hanya lewat seed CLI. Sesi web cookie.
+
+## Pertanyaan terbuka (tidak memblokir Fase 0–1)
+
+| # | Pertanyaan | Default usulan |
+|---|---|---|
+| Q1 | Nama produk/app di Android + nama repo GitHub | **diputuskan: `MedHabit`, repo `medhabit` di `friesipayung`** |
+| Q2 | Apakah v1 wajib mode tanpa akun (local-only)? | Ya, murah karena sync sudah idempotent |
+| Q3 | Preset katalog v1: dibundel statis atau server? | Server (admin kurasi), client cache read-only |
+| Q4 | Foto resep (v2 punya) masuk v1? | Tunda v1.1 (butuh storage + izin kamera) |
+| Q5 | Email caregiver/password reset di v1? | Tunda; invite pakai kode/link yang dibagikan manual |
+| Q6 | Server push (FCM) / ringkasan harian? | Tunda v0.2; tidak menghalangi reminder lokal |
+| Q7 | Target Android minimum | minSdk 26, targetSdk 36 (Play 2026); verifikasi template v3.0.0 |
+
+## Yang tidak dikerjakan pada fase rencana ini
+
+Belum ada scaffold, dependensi, migrasi, atau commit. Dokumen ini murni rancangan.
