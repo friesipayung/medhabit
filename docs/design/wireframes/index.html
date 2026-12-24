@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="id" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MedHabit · Wireframe</title>
+<script>(function(){try{var t=localStorage.getItem('medhabit.theme');if(t){document.documentElement.dataset.theme=t;document.documentElement.classList.toggle('dark',t==='dark');}}catch(e){}})();</script>
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body class="hub-page">
+<div class="hub-wrap">
+
+  <header class="hub-head">
+    <span class="brand-mark"><img class="logo-img" src="assets/logo.svg" width="64" height="36" alt="" aria-hidden="true"></span>
+    <div class="hub-head-copy">
+      <h1 class="hub-title">MedHabit · wireframe</h1>
+      <div class="hub-sub">Peta layar v0.1 · 23 Des 2026, 13:05 WIB · Target pengguna Indonesia, lansia/anak dengan pendamping</div>
+    </div>
+    <div class="hub-actions">
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Ganti tema"><span data-theme-knob></span></button>
+    </div>
+  </header>
+
+  <main class="hub-main">
+  <div class="hub-note">
+    <span class="ic" data-ic="info"></span>
+    <div><b>Semua halaman memakai data contoh yang sama di peramban ini.</b> Tanggal dibekukan di Rabu, 23 Desember 2026 pukul 13:05 WIB supaya angka dan riwayat selalu sama. Aksi tambah, catat, koreksi, dan ubah tersimpan di <code>localStorage</code> (kunci <code>medhabit.wireframe.v1</code>).</div>
+  </div>
+
+  <div class="hub-launch">
+    <a class="page-card" href="01-welcome.html">
+      <span class="page-num">01</span>
+      <span class="page-card-copy"><b>Mulai dari sapaan</b><span>Halaman pertama untuk calon pengguna: tanpa akun dulu, atau masuk.</span></span>
+    </a>
+    <a class="page-card" href="02-hari-ini.html">
+      <span class="page-num">02</span>
+      <span class="page-card-copy"><b>Hari ini</b><span>Dosis berikutnya, progres, stok menipis, dan daftar jam minum.</span></span>
+    </a>
+  </div>
+
+  <section class="hub-section">
+    <div class="hub-section-head"><h2>Semua layar</h2><span>11 halaman · satu berkas per layar</span></div>
+    <div class="hub-cards">
+      <a class="page-card" href="01-welcome.html">
+        <span class="page-num">01</span>
+        <span class="page-card-copy"><b>Sapaan</b><span>Mulai tanpa akun, masuk atau daftar. Identitas MedHabit.</span></span>
+      </a>
+      <a class="page-card" href="02-hari-ini.html">
+        <span class="page-num">02</span>
+        <span class="page-card-copy"><b>Hari ini</b><span>Progres hari, dosis berikutnya, Sudah diminum, Lewati, Tunda, PRN.</span></span>
+      </a>
+      <a class="page-card extra" href="03-obat.html">
+        <span class="page-num">03b</span>
+        <span class="page-card-copy"><b>Daftar obat</b><span>Obat aktif dan dihentikan. Jembatan ke detail dan tambah obat.</span></span>
+      </a>
+      <a class="page-card" href="03-obat-tambah.html">
+        <span class="page-num">03</span>
+        <span class="page-card-copy"><b>Tambah obat</b><span>Form empat langkah: nama &amp; dosis, aturan, jam, stok.</span></span>
+      </a>
+      <a class="page-card" href="04-obat-detail.html?id=m-furo">
+        <span class="page-num">04</span>
+        <span class="page-card-copy"><b>Detail obat</b><span>Jadwal, stok &amp; isi ulang, riwayat, ubah atau hentikan.</span></span>
+      </a>
+      <a class="page-card" href="05-riwayat.html">
+        <span class="page-num">05</span>
+        <span class="page-card-copy"><b>Riwayat</b><span>Kepatuhan 7/30 hari, grafik, kejadian terlewat, koreksi catatan.</span></span>
+      </a>
+      <a class="page-card" href="06-catatan.html">
+        <span class="page-num">06</span>
+        <span class="page-card-copy"><b>Catatan</b><span>Keluhan, efek samping, pertanyaan untuk dokter.</span></span>
+      </a>
+      <a class="page-card" href="07-laporan-dokter.html">
+        <span class="page-num">07</span>
+        <span class="page-card-copy"><b>Laporan untuk dokter</b><span>Periode 7/14/30/kustom, pratinjau A4, bagikan PDF.</span></span>
+      </a>
+      <a class="page-card" href="08-pendamping.html">
+        <span class="page-num">08</span>
+        <span class="page-card-copy"><b>Pendamping</b><span>Undangan, kode 8 karakter, izin, daftar pasien yang didampingi.</span></span>
+      </a>
+      <a class="page-card" href="09-pasien.html">
+        <span class="page-num">09</span>
+        <span class="page-card-copy"><b>Profil pasien</b><span>Profil diri dan terkelola: hubungan, umur, jadikan aktif, hapus.</span></span>
+      </a>
+      <a class="page-card" href="10-pengaturan.html">
+        <span class="page-num">10</span>
+        <span class="page-card-copy"><b>Pengaturan</b><span>Teks besar, pengingat, mode lokal, sinkronisasi, privasi.</span></span>
+      </a>
+    </div>
+  </section>
+
+  <div class="hub-columns">
+    <section class="card hub-panel">
+      <h2>Alur yang bisa dicoba</h2>
+      <ul class="hub-list">
+        <li><span class="ic" data-ic="check"></span><div><b>Catat dosis.</b> <span>Dari Hari ini, tekan Sudah diminum pada Metformin (13:00). Progres naik dari 1 dari 3 menjadi 2 dari 3; dosis berikutnya pindah ke Simvastatin 20:00.</span></div></li>
+        <li><span class="ic" data-ic="check"></span><div><b>Tambah obat.</b> <span>Hari ini → Obat → Tambah obat. Coba lanjut tanpa nama untuk melihat validasi; pilih preset 3×, ubah jam, lalu isi stok.</span></div></li>
+        <li><span class="ic" data-ic="check"></span><div><b>Riwayat &amp; koreksi.</b> <span>Riwayat → ganti 7/30 hari → Koreksi pada Furosemide yang terlewat. Persentase dan grafik ikut berubah.</span></div></li>
+        <li><span class="ic" data-ic="check"></span><div><b>Catatan &amp; laporan.</b> <span>Catatan → simpan keluhan → Laporan untuk dokter → ganti periode dan centang catatan keluhan. Perhatikan privasi catatan pribadi obat: hanya pemilik profil yang bisa mencentangnya.</span></div></li>
+        <li><span class="ic" data-ic="check"></span><div><b>Pendamping.</b> <span>Undang pendamping → pilih izin → buat kode. Ubah izin Andi, atau terima undangan Ibu Tini dan lihat izin yang dijelaskan sebelum menerima.</span></div></li>
+        <li><span class="ic" data-ic="check"></span><div><b>Profil.</b> <span>Jadikan aktif, ubah umur/hubungan, tambah atau hapus profil terkelola. Profil diri tidak bisa dihapus.</span></div></li>
+      </ul>
+    </section>
+
+    <section class="card hub-panel">
+      <h2>Batasan wireframe</h2>
+      <ul class="hub-list">
+        <li><span class="ic" data-ic="info"></span><div><b>Belum ada backend.</b> <span>Semua data ada di localStorage peramban ini. Tidak ada akun, server, atau sinkronisasi nyata.</span></div></li>
+        <li><span class="ic" data-ic="info"></span><div><b>Tanggal beku.</b> <span>23 Des 2026, 13:05 WIB. Riwayat 29 hari sebelumnya ikut dibekukan agar statistik konsisten.</span></div></li>
+        <li><span class="ic" data-ic="info"></span><div><b>PDF dan WhatsApp memakai fungsi peramban.</b> <span>Simpan PDF lewat dialog cetak, atau buka WhatsApp dengan ringkasan teks. Tidak ada unggahan ke server.</span></div></li>
+        <li><span class="ic" data-ic="info"></span><div><b>Mode lokal sebagai bawaan.</b> <span>Halaman Pendamping dan Sinkronkan menampilkan undangan contoh dan menunggu akun. Di produk nyata, undangan dan sinkronisasi baru aktif setelah masuk.</span></div></li>
+        <li><span class="ic" data-ic="info"></span><div><b>Bukan rekam medis.</b> <span>Laporan menyebut dirinya catatan mandiri pasien/pendamping dan menyediakan baris No. RM untuk diisi dokter.</span></div></li>
+      </ul>
+    </section>
+  </div>
+  </main>
+
+  <footer class="hub-foot">
+    <span>Data contoh untuk wireframe · MedHabit · 23 Des 2026</span>
+    <span>Dokumen: docs/design/DESIGN.md · docs/design/prinsip-ui-ux-indonesia.md · docs/design/laporan-dokter.md</span>
+  </footer>
+
+</div>
+<script src="assets/icons.js"></script>
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

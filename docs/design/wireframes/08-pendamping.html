@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="id" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pendamping · MedHabit</title>
+<script>(function(){try{var t=localStorage.getItem('medhabit.theme');if(t){document.documentElement.dataset.theme=t;document.documentElement.classList.toggle('dark',t==='dark');}}catch(e){}})();</script>
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body class="wireframe">
+<div class="app">
+  <header class="appbar" id="appbar"></header>
+  <main class="page" id="page"></main>
+  <footer class="app-foot"><b>Data contoh untuk wireframe.</b> Nama dan angka fiktif.</footer>
+  <nav class="bottom-nav" id="bottomnav" aria-label="Navigasi utama"></nav>
+</div>
+
+<script src="assets/icons.js"></script>
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+<script>
+(function () {
+  "use strict";
+  var page = document.getElementById("page");
+  var RELATIONS = ["Saudara", "Anak", "Orang tua", "Suami/Istri", "Teman", "Kader", "Lainnya"];
+  var ROLE_ICON = { viewer: "eye", helper: "square-pen", manager: "settings" };
+
+  function ic(name) { return '<span class="ic" data-ic="' + name + '"></span>'; }
+  function esc(s) { return MHB.esc(s); }
+  function roleIcon(role) { return ROLE_ICON[role] || "shield"; }
+  function roleLine(role) { return '<div class="pend-role">' + ic(roleIcon(role)) + '<span><b>' + esc(MHB.roleLabel(role)) + '</b>: ' + esc(MHB.roleDesc(role)) + '</span></div>'; }
+  function dateText(date) { return date === MHB.today ? "Hari ini" : MHB.formatDateShort(date); }
+
+  function inviteMessage(link, patient) {
+    return "Halo " + link.name + ", saya mengundang Anda sebagai pendamping obat untuk " + patient.name + " di MedHabit.\n\n" +
+      "Buka MedHabit → Pendamping → \"Saya mendampingi\", lalu masukkan kode: " + link.code + "\n\n" +
+      "Izin yang Anda dapat: " + MHB.roleLabel(link.role) + ". " + MHB.roleDesc(link.role) + "\n\n" +
+      "Anda bisa menolak undangan ini. Kode hanya bisa dipakai satu kali.";
+  }
+
+  function openCodeSheet(link, patient, isNew) {
+    var msg = inviteMessage(link, patient);
+    MHB.sheet({
+      title: isNew ? "Undangan siap dikirim" : "Kirim kode undangan",
+      sub: isNew ? "Kode ini hanya untuk " + link.name + ". Belum ada akses sampai diterima." : "Kirim pesan siap pakai lewat WhatsApp. Kode baru berlaku setelah diterima.",
+      body: '<div class="code-box stack"><div class="code-value">' + esc(link.code) + '</div><div class="code-exp">Kode undangan 8 karakter · berlaku sampai diterima</div></div>' +
+        '<div class="wa-preview">' + esc(msg) + '</div>' +
+        '<p class="help">Jangan dibagikan ke grup umum. Bila salah orang, batalkan lalu buat baru.</p>',
+      actions: '<button class="btn btn-primary btn-block" type="button" data-wa>' + ic("chat") + ' Bagikan via WhatsApp</button>' +
+        '<button class="btn btn-secondary btn-block" type="button" data-cancel>Selesai</button>',
+      onMount: function (el, close) {
+        el.querySelector("[data-wa]").addEventListener("click", function () {
+          close();
+          window.open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank", "noopener");
+        });
+        el.querySelector("[data-cancel]").addEventListener("click", close);
+      }
+    });
+  }
+
+  function openInviteSheet(patient) {
+    var selectedRole = "viewer";
+    MHB.sheet({
+      title: "Undang pendamping",
+      sub: patient.name,
+      body: '<div class="field"><label class="label" for="invName">Nama pendamping</label>' +
+          '<input class="input" id="invName" type="text" placeholder="Contoh: Andi" autocomplete="off">' +
+          '<p class="field-error" id="invNameErr" hidden>Nama perlu diisi.</p></div>' +
+        '<div class="field"><label class="label" for="invRel">Hubungan dengan pasien</label>' +
+          '<select class="input" id="invRel">' + RELATIONS.map(function (r, i) { return '<option value="' + r + '"' + (i === 0 ? " selected" : "") + '>' + r + '</option>'; }).join("") + '</select></div>' +
+        '<div class="field"><span class="label">Izin yang diberikan</span><div role="group" aria-label="Izin pendamping">' +
+          ["viewer", "helper", "manager"].map(function (r) {
+            return '<button type="button" class="option-row ' + (selectedRole === r ? "active" : "") + '" data-inv-role="' + r + '" aria-pressed="' + (selectedRole === r) + '">' +
+              '<span class="opt-copy"><b>' + esc(MHB.roleLabel(r)) + '</b><span>' + esc(MHB.roleDesc(r)) + '</span></span>' +
+              '<span class="ic opt-check" data-ic="check"></span></button>';
+          }).join("") + '</div></div>',
+      actions: '<button class="btn btn-primary btn-block" type="button" data-create>' + ic("plus") + ' Buat undangan</button>' +
+        '<button class="btn btn-secondary btn-block" type="button" data-cancel>Batal</button>',
+      onMount: function (el, close) {
+        var nameEl = el.querySelector("#invName");
+        var err = el.querySelector("#invNameErr");
+        el.querySelectorAll("[data-inv-role]").forEach(function (b) {
+          b.addEventListener("click", function () {
+            selectedRole = b.getAttribute("data-inv-role");
+            el.querySelectorAll("[data-inv-role]").forEach(function (x) {
+              x.classList.toggle("active", x === b);
+              x.setAttribute("aria-pressed", x === b ? "true" : "false");
+            });
+          });
+        });
+        nameEl.addEventListener("input", function () { if (nameEl.value.trim()) err.hidden = true; });
+        el.querySelector("[data-cancel]").addEventListener("click", close);
+        el.querySelector("[data-create]").addEventListener("click", function () {
+          var name = nameEl.value.trim();
+          if (!name) { err.hidden = false; nameEl.focus(); return; }
+          var link = MHB.createInvite({
+            name: name,
+            relation: el.querySelector("#invRel").value,
+            role: selectedRole
+          });
+          close();
+          openCodeSheet(link, patient, true);
+        });
+      }
+    });
+  }
+
+  function openRoleSheet(link, patient) {
+    var selectedRole = link.role;
+    MHB.sheet({
+      title: "Ubah izin pendamping",
+      sub: link.name + " · " + link.relation + " · untuk " + patient.name,
+      body: '<div role="group" aria-label="Pilih izin">' +
+        ["viewer", "helper", "manager"].map(function (r) {
+          return '<button type="button" class="option-row ' + (selectedRole === r ? "active" : "") + '" data-pick-role="' + r + '" aria-pressed="' + (selectedRole === r) + '">' +
+            '<span class="opt-copy"><b>' + esc(MHB.roleLabel(r)) + '</b><span>' + esc(MHB.roleDesc(r)) + '</span></span>' +
+            '<span class="ic opt-check" data-ic="check"></span></button>';
+        }).join("") + '</div>' +
+        '<p class="help">Berlaku setelah tersinkron. Catatan pribadi tidak pernah ikut terbagi.</p>',
+      actions: '<button class="btn btn-primary btn-block" type="button" data-save-role>Simpan izin</button>' +
+        '<button class="btn btn-secondary btn-block" type="button" data-cancel>Batal</button>',
+      onMount: function (el, close) {
+        el.querySelectorAll("[data-pick-role]").forEach(function (b) {
+          b.addEventListener("click", function () {
+            selectedRole = b.getAttribute("data-pick-role");
+            el.querySelectorAll("[data-pick-role]").forEach(function (x) {
+              x.classList.toggle("active", x === b);
+              x.setAttribute("aria-pressed", x === b ? "true" : "false");
+            });
+          });
+        });
+        el.querySelector("[data-cancel]").addEventListener("click", close);
+        el.querySelector("[data-save-role]").addEventListener("click", function () {
+          if (selectedRole !== link.role) MHB.updateLinkRole(link.id, selectedRole);
+          close();
+        });
+      }
+    });
+  }
+
+  function inviteCard(inv) {
+    return '<article class="card invite-card">' +
+      '<div class="invite-head"><span class="avatar">' + esc(MHB.initials(inv.name)) + '</span>' +
+        '<div class="grow"><h2>' + esc(inv.name) + '</h2>' +
+        '<p>Diundang oleh ' + esc(inv.owner_name) + ' (' + esc(inv.owner_relation) + '). Hubungan dengan pasien: ' + esc(inv.relation) + '.</p></div></div>' +
+      roleLine(inv.role) +
+      '<div class="stack-sm" style="margin-top:.65rem"><button class="btn btn-primary btn-block" type="button" data-accept="' + esc(inv.id) + '">Terima undangan</button>' +
+      '<button class="btn btn-secondary btn-block" type="button" data-decline="' + esc(inv.id) + '">Tolak</button></div>' +
+    '</article>';
+  }
+
+  function linkCard(link, patient) {
+    var pending = link.status === "pending";
+    var since = pending ? "Diundang " + esc(dateText(link.invited_at)) : "Terhubung sejak " + esc(MHB.formatDateShort(link.accepted_at));
+    var html = '<article class="card pend-card">' +
+      '<div class="pend-top"><span class="avatar">' + esc(MHB.initials(link.name)) + '</span>' +
+        '<div class="grow"><div class="pend-name">' + esc(link.name) + '</div>' +
+        '<div class="pend-rel">' + esc(link.relation) + ' · ' + since + '</div></div>' +
+        '<span class="chip ' + (pending ? "chip-warn" : "chip-ok") + '">' + (pending ? "Belum diterima" : "Terhubung") + '</span></div>' +
+      roleLine(link.role);
+    if (pending) {
+      html += '<div class="code-box stack"><div class="code-value">' + esc(link.code) + '</div>' +
+        '<div class="code-exp">Kode undangan 8 karakter · berlaku sampai diterima</div>' +
+        '<div class="stack-sm" style="margin-top:.65rem">' +
+          '<button class="btn btn-primary btn-block btn-sm" type="button" data-share-code="' + esc(link.id) + '">' + ic("chat") + ' Bagikan via WhatsApp</button>' +
+          '<button class="btn btn-secondary btn-block btn-sm" type="button" data-copy-code="' + esc(link.id) + '">' + ic("copy") + ' Salin kode</button>' +
+        '</div></div>' +
+        '<div class="pend-footer only-action"><button class="link-btn danger-link" type="button" data-revoke="' + esc(link.id) + '">Batalkan</button></div>';
+    } else {
+      html += '<div class="pend-footer"><button class="link-btn" type="button" data-role="' + esc(link.id) + '">Ubah izin</button>' +
+        '<button class="link-btn danger-link" type="button" data-revoke="' + esc(link.id) + '">Cabut akses</button></div>';
+    }
+    return html + '</article>';
+  }
+
+  function canRecordInv(inv) { return inv.role === "helper" || inv.role === "manager"; }
+
+  function recordIncoming(inv) {
+    var total = inv.today_total || 0;
+    var taken = inv.today_taken || 0;
+    if (!total || taken >= total) return;
+    inv.today_taken = taken + 1;
+    MHB.state.sync.pending = (MHB.state.sync.pending || 0) + 1;
+    MHB.saveState();
+    MHB.toast("ok", "Dosis tercatat", inv.name + ": " + inv.today_taken + " dari " + total + " diminum hari ini.");
+    MHB.emit();
+  }
+
+  function confirmRecordIncoming(inv) {
+    var total = inv.today_total || 0;
+    var taken = inv.today_taken || 0;
+    if (!total || taken >= total) {
+      MHB.toast("info", "Dosis sudah lengkap", inv.name + " sudah mencatat " + taken + " dari " + total + " dosis hari ini.");
+      return;
+    }
+    MHB.confirmSheet({
+      title: "Catat minum untuk " + inv.name + "?",
+      sub: "Dosis hari ini akan menjadi " + (taken + 1) + " dari " + total + ".",
+      confirmText: "Catat minum"
+    }, function () { recordIncoming(inv); });
+  }
+
+  function openCareSummary(inv) {
+    var total = inv.today_total || 0;
+    var taken = inv.today_taken || 0;
+    var canRecord = canRecordInv(inv) && total > taken;
+    var sh = MHB.sheet({
+      title: "Ringkasan " + inv.name,
+      sub: inv.relation + " · diundang oleh " + inv.owner_name + " (" + inv.owner_relation + ")",
+      body: '<div class="row row-wrap">' +
+          '<span class="chip chip-info">' + ic("pill") + (total ? taken + ' dari ' + total + ' diminum hari ini' : 'Belum ada dosis hari ini') + '</span>' +
+          (inv.missed_7 ? '<span class="chip chip-warn">' + ic("clock-alert") + inv.missed_7 + ' terlewat 7 hari</span>' : '<span class="chip chip-ok">' + ic("check") + ' Tidak ada terlewat 7 hari</span>') +
+        '</div>' +
+        roleLine(inv.role) +
+        '<div class="field"><span class="label">Obat yang tercatat</span><p class="help">' + esc((inv.med_names || []).join(", ") || "Belum ada obat.") + '</p></div>' +
+        '<p class="help">Catatan pribadi obat tidak ikut dikirim.</p>',
+      actions: (canRecord ? '<button class="btn btn-primary btn-block" type="button" data-record-now>' + ic("check") + ' Catat minum</button>' : '') +
+        '<button class="btn btn-secondary btn-block" type="button" data-cancel>Tutup</button>',
+      onMount: function (el, close) {
+        var record = el.querySelector("[data-record-now]");
+        if (record) record.addEventListener("click", function () { close(); confirmRecordIncoming(inv); });
+        var cancel = el.querySelector("[data-cancel]");
+        if (cancel) cancel.addEventListener("click", close);
+      }
+    });
+    MHB.hydrateIcons(sh.el);
+  }
+
+  function incomingCard(inv) {
+    var canRecord = canRecordInv(inv);
+    var total = inv.today_total || 0;
+    var taken = inv.today_taken || 0;
+    return '<article class="card pend-card">' +
+      '<div class="pend-top"><span class="avatar">' + esc(MHB.initials(inv.name)) + '</span>' +
+        '<div class="grow"><div class="pend-name">' + esc(inv.name) + '</div>' +
+        '<div class="pend-rel">' + esc(inv.relation) + ' · Diundang oleh ' + esc(inv.owner_name) + ' (' + esc(inv.owner_relation) + ')</div></div>' +
+        '<span class="chip chip-muted">' + esc(MHB.roleLabel(inv.role)) + '</span></div>' +
+      roleLine(inv.role) +
+      '<div class="row row-wrap">' +
+        '<span class="chip chip-info">' + ic("pill") + (total ? taken + ' dari ' + total + ' diminum hari ini' : 'Belum ada dosis hari ini') + '</span>' +
+        (inv.missed_7 ? '<span class="chip chip-warn">' + ic("clock-alert") + inv.missed_7 + ' terlewat 7 hari</span>' : '<span class="chip chip-ok">' + ic("check") + ' Tidak ada terlewat 7 hari</span>') +
+      '</div>' +
+      '<div class="pend-rel">' + esc((inv.med_names || []).join(", ")) + '</div>' +
+      '<div class="btn-row">' +
+        (canRecord && total > 0 ? (taken >= total ? '<button class="btn btn-secondary btn-sm" type="button" disabled>' + ic("check") + ' Dosis hari ini lengkap</button>' : '<button class="btn btn-primary btn-sm" type="button" data-care-record="' + esc(inv.id) + '">' + ic("check") + ' Catat minum</button>') : '') +
+        '<button class="btn btn-secondary btn-sm" type="button" data-care-view="' + esc(inv.id) + '">' + ic("eye") + ' Lihat ringkasan</button>' +
+      '</div>' +
+    '</article>';
+  }
+
+  function render() {
+    var p = MHB.activePatient();
+    var links = (MHB.state.links || []).filter(function (l) { return l.patient_id === p.id; });
+    var invites = (MHB.state.incomingInvites || []).slice();
+    var incoming = (MHB.state.incoming || []).slice();
+
+    var html = '<div class="page-head"><div class="title-row"><h1>Pendamping</h1>' +
+      MHB.helpBtn({ title: "Tentang akses pendamping", label: "Info akses pendamping",
+        body: "Pilih izin sesuai yang diperlukan. Perubahan izin berlaku setelah tersinkron, dan akses bisa dicabut kapan saja." }) +
+      '</div><p class="sub">Orang yang boleh melihat dan mencatat</p></div>';
+
+    if (MHB.state.session.mode === "local") {
+      html += '<div class="notice notice-warn">' + ic("wifi") + '<div><b>Mode lokal: belum tersambung</b><p>Undangan dan sinkronisasi aktif setelah Anda masuk ke akun. Isi halaman ini contoh.</p></div></div>';
+    }
+
+    if (invites.length) {
+      html += '<section class="stack-sm"><div class="section-head"><h2>Undangan untuk Anda</h2><span class="count">' + invites.length + ' menunggu</span></div>' +
+        invites.map(inviteCard).join("") + '</section>';
+    }
+
+    html += '<section class="stack-sm"><div class="section-head"><h2>Mendampingi ' + esc(p.name) + '</h2><span class="count">' + links.length + ' orang</span></div>';
+    if (!links.length) {
+      html += '<div class="card empty-state">' + ic("users") + '<p>Belum ada pendamping. Undang orang yang Anda percaya untuk membantu mencatat.</p></div>';
+    } else {
+      html += '<div class="pend-list">' + links.map(function (l) { return linkCard(l, p); }).join("") + '</div>';
+    }
+    html += '<button class="btn btn-secondary btn-block" type="button" id="inviteBtn">' + ic("plus") + ' Undang pendamping</button></section>';
+
+    if (incoming.length) {
+      html += '<section class="stack-sm"><div class="section-head"><h2>Saya mendampingi</h2><span class="count">' + incoming.length + ' pasien</span></div>' +
+        incoming.map(incomingCard).join("") + '</section>';
+    }
+
+    html += '<div class="privacy-note">' + ic("shield") + '<span>Catatan pribadi obat tidak pernah dikirim ke pendamping, termasuk yang membantu mencatat.</span></div>';
+
+    page.innerHTML = html;
+    MHB.hydrateIcons(page);
+
+    page.querySelectorAll("[data-accept]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var inv = (MHB.state.incomingInvites || []).find(function (x) { return x.id === b.getAttribute("data-accept"); });
+        if (!inv) return;
+        MHB.confirmSheet({
+          title: "Terima undangan?",
+          sub: "Anda akan terhubung dengan " + inv.name + " sebagai " + MHB.roleLabel(inv.role) + ". " + MHB.roleDesc(inv.role),
+          confirmText: "Terima undangan",
+          cancelText: "Nanti"
+        }, function () { MHB.acceptIncoming(inv.id); });
+      });
+    });
+    page.querySelectorAll("[data-decline]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var inv = (MHB.state.incomingInvites || []).find(function (x) { return x.id === b.getAttribute("data-decline"); });
+        if (!inv) return;
+        MHB.confirmSheet({
+          title: "Tolak undangan?",
+          sub: inv.name + " tidak akan ditambahkan ke daftar pasien Anda. Pemilik profil bisa mengirim undangan baru.",
+          confirmText: "Tolak undangan",
+          cancelText: "Nanti"
+        }, function () { MHB.declineIncoming(inv.id); });
+      });
+    });
+    page.querySelectorAll("[data-role]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var link = links.find(function (x) { return x.id === b.getAttribute("data-role"); });
+        if (link) openRoleSheet(link, p);
+      });
+    });
+    page.querySelectorAll("[data-revoke]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var link = links.find(function (x) { return x.id === b.getAttribute("data-revoke"); });
+        if (!link) return;
+        var pending = link.status === "pending";
+        MHB.confirmSheet({
+          title: pending ? "Batalkan undangan?" : "Cabut akses?",
+          sub: pending ? "Kode " + link.code + " tidak lagi bisa dipakai oleh " + link.name + "." : link.name + " tidak lagi bisa melihat atau mencatat data " + p.name + ". Catatan yang sudah ada tetap tersimpan.",
+          confirmText: pending ? "Batalkan undangan" : "Cabut akses",
+          cancelText: "Batal",
+          danger: true
+        }, function () { MHB.revokeLink(link.id); });
+      });
+    });
+    page.querySelectorAll("[data-share-code]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var link = links.find(function (x) { return x.id === b.getAttribute("data-share-code"); });
+        if (link) openCodeSheet(link, p, false);
+      });
+    });
+    page.querySelectorAll("[data-copy-code]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var link = links.find(function (x) { return x.id === b.getAttribute("data-copy-code"); });
+        if (!link) return;
+        MHB.copyText(link.code).then(function () {
+          MHB.toast("ok", "Kode disalin", link.code);
+        }).catch(function () {
+          MHB.toast("err", "Gagal menyalin", "Pilih dan salin kode secara manual.");
+        });
+      });
+    });
+    var inviteBtn = document.getElementById("inviteBtn");
+    if (inviteBtn) inviteBtn.addEventListener("click", function () { openInviteSheet(p); });
+    page.querySelectorAll("[data-care-view]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var inv = incoming.find(function (x) { return x.id === b.getAttribute("data-care-view"); });
+        if (inv) openCareSummary(inv);
+      });
+    });
+    page.querySelectorAll("[data-care-record]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var inv = incoming.find(function (x) { return x.id === b.getAttribute("data-care-record"); });
+        if (inv) confirmRecordIncoming(inv);
+      });
+    });
+  }
+
+  MHB.appbar();
+  MHB.renderNav("pendamping");
+  render();
+  MHB.onChange(render);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="id" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Obat · MedHabit</title>
+<script>(function(){try{var t=localStorage.getItem('medhabit.theme');if(t){document.documentElement.dataset.theme=t;document.documentElement.classList.toggle('dark',t==='dark');}}catch(e){}})();</script>
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body class="wireframe">
+<div class="app">
+  <header class="appbar" id="appbar"></header>
+  <main class="page" id="page"></main>
+  <footer class="app-foot"><b>Data contoh untuk wireframe.</b> Nama dan angka fiktif.</footer>
+  <nav class="bottom-nav" id="bottomnav" aria-label="Navigasi utama"></nav>
+</div>
+
+<script src="assets/icons.js"></script>
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+<script>
+(function () {
+  "use strict";
+  var page = document.getElementById("page");
+  var tab = "active";
+
+  function ic(name) { return '<span class="ic" data-ic="' + name + '"></span>'; }
+  function esc(s) { return MHB.esc(s); }
+  function firstTime(m) {
+    if (m.as_needed) return "Sesuai kebutuhan";
+    if (!m.times || !m.times.length) return "Belum ada jam";
+    return m.times.map(function (t) { return t.time; }).join(", ");
+  }
+
+  function medCard(m) {
+    var chips = "";
+    if (!m.active) chips += '<span class="chip chip-muted">' + ic("ban") + 'Dihentikan ' + esc(MHB.formatDateShort(m.ended_at || m.end_date || m.start_date)) + '</span>';
+    else {
+      if (m.must_finish) chips += '<span class="chip chip-primary">' + ic("flag") + 'Habiskan</span>';
+      if (m.as_needed) chips += '<span class="chip chip-muted">Sesuai kebutuhan</span>';
+      if (MHB.isLowStock(m)) chips += '<span class="chip chip-warn">' + ic("alert") + 'Stok menipis</span>';
+    }
+    return '<a class="med-card" href="04-obat-detail.html?id=' + encodeURIComponent(m.id) + '">' +
+      '<span class="med-card-icon">' + ic(m.as_needed ? "pill" : "pill") + '</span>' +
+      '<span class="grow">' +
+        '<span class="med-card-title"><b>' + esc(m.name) + '</b><span class="strength">' + esc(m.strength) + '</span></span>' +
+        '<span class="med-card-meta">' + esc(m.dose_amount + " " + m.dose_unit) + ' · ' + esc(MHB.medicationFrequency(m)) + (m.as_needed ? "" : ' · ' + esc(firstTime(m))) + '</span>' +
+        '<span class="med-card-foot">' + chips + '</span>' +
+      '</span>' +
+      ic("chev-right") +
+    '</a>';
+  }
+
+  function render() {
+    var p = MHB.activePatient();
+    var all = (MHB.state.meds || []).filter(function (m) { return m.patient_id === p.id; });
+    var active = all.filter(function (m) { return m.active; });
+    var stopped = all.filter(function (m) { return !m.active; });
+
+    var html = '<div class="page-head"><h1>Obat</h1><p class="sub">' + active.length + ' obat aktif</p></div>';
+    html += '<a class="btn btn-primary btn-block" href="03-obat-tambah.html">' + ic("plus") + ' Tambah obat</a>';
+
+    html += '<div class="tabs-row"><div class="segmented med-tabs" role="group" aria-label="Daftar obat">' +
+      '<button class="seg-btn ' + (tab === "active" ? "active" : "") + '" type="button" data-tab="active" aria-pressed="' + (tab === "active") + '">Aktif (' + active.length + ')</button>' +
+      '<button class="seg-btn ' + (tab === "stopped" ? "active" : "") + '" type="button" data-tab="stopped" aria-pressed="' + (tab === "stopped") + '">Dihentikan (' + stopped.length + ')</button>' +
+    '</div>' +
+      MHB.helpBtn({ title: "Obat dihentikan", label: "Info tab Dihentikan", body: "Obat yang dihentikan tetap tersimpan supaya tidak tertukar dengan yang sedang diminum." }) +
+    '</div>';
+
+    var list = tab === "active" ? active : stopped;
+    if (!list.length) {
+      html += '<div class="card empty-state">' + ic("pill") + '<p>' +
+        (tab === "active" ? "Belum ada obat aktif untuk " + esc(p.name) + "." : "Belum ada obat yang dihentikan.") + '</p>' +
+        (tab === "active" ? '<a class="btn btn-secondary btn-block" href="03-obat-tambah.html">' + ic("plus") + ' Tambah obat pertama</a>' : "") +
+      '</div>';
+    } else {
+      html += '<div class="med-list">' + list.map(medCard).join("") + '</div>';
+    }
+    page.innerHTML = html;
+    MHB.hydrateIcons(page);
+
+    page.querySelectorAll("[data-tab]").forEach(function (b) {
+      b.addEventListener("click", function () { tab = b.getAttribute("data-tab"); render(); });
+    });
+  }
+
+  MHB.appbar();
+  MHB.renderNav("obat");
+  render();
+  MHB.onChange(render);
+})();
+</script>
+</body>
+</html>

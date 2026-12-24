@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="id" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Catatan · MedHabit</title>
+<script>(function(){try{var t=localStorage.getItem('medhabit.theme');if(t){document.documentElement.dataset.theme=t;document.documentElement.classList.toggle('dark',t==='dark');}}catch(e){}})();</script>
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body class="wireframe no-nav-page">
+<div class="app">
+  <header class="appbar" id="appbar"></header>
+  <main class="page no-nav" id="page"></main>
+  <footer class="app-foot"><b>Data contoh untuk wireframe.</b> Nama dan angka fiktif.</footer>
+</div>
+
+<script src="assets/icons.js"></script>
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+<script>
+(function () {
+  "use strict";
+  var page = document.getElementById("page");
+  var selectedKind = "symptom";
+  var KINDS = ["symptom", "side_effect", "question", "other"];
+  var KIND_BUTTON = { symptom: "Keluhan", side_effect: "Efek samping", question: "Pertanyaan untuk dokter", other: "Lainnya" };
+
+  function ic(name) { return '<span class="ic" data-ic="' + name + '"></span>'; }
+  function esc(s) { return MHB.esc(s); }
+  function dateLabel(date) { return date === MHB.today ? "Hari ini" : MHB.formatDateShort(date); }
+
+  function noteCard(n) {
+    return '<article class="card note-card">' +
+      '<div class="note-top"><span class="note-kind ' + MHB.kindTone(n.kind) + '">' + ic(MHB.kindIcon(n.kind)) + esc(MHB.kindLabel(n.kind)) + '</span>' +
+        '<time datetime="' + esc(n.date) + '">' + esc(dateLabel(n.date)) + '</time></div>' +
+      '<p class="note-text">' + esc(n.text) + '</p>' +
+      '<div class="row-between"><span class="note-by">' + esc(n.author) + '</span>' +
+        '<button class="link-btn danger-link" type="button" data-del="' + esc(n.id) + '">Hapus</button></div>' +
+    '</article>';
+  }
+
+  function render() {
+    var p = MHB.activePatient();
+    var notes = (MHB.state.notes || []).filter(function (n) { return n.patient_id === p.id; });
+    notes.sort(function (a, b) {
+      if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+      return String(b.createdAt || "").localeCompare(String(a.createdAt || ""));
+    });
+
+    var html = '<div class="page-head"><div class="title-row"><h1>Catatan</h1>' +
+      MHB.helpBtn({ title: "Catatan untuk pendamping dan dokter", label: "Info siapa yang melihat catatan",
+        body: "Terlihat oleh pendamping berizin dan bisa disertakan di laporan dokter. Tulis apa adanya, jangan diubah menjadi diagnosis.\n\nCatatan di halaman ini untuk pendamping dan dokter. Catatan pribadi obat tetap di detail obat dan hanya masuk laporan bila Anda mencentangnya." }) +
+      '</div></div>';
+
+    html += '<section class="card">' +
+      '<div class="stack-sm">' +
+        '<h2>Catat keluhan atau pertanyaan</h2>' +
+        '<div class="field"><span class="label" id="kindLabel">Kategori</span>' +
+          '<div class="choice-row" role="group" aria-labelledby="kindLabel">' +
+            KINDS.map(function (k) {
+              return '<button class="choice-pill" type="button" data-kind="' + k + '" aria-pressed="' + (selectedKind === k) + '">' + esc(KIND_BUTTON[k]) + '</button>';
+            }).join("") +
+          '</div></div>' +
+        '<div class="field"><label class="label" for="noteDate">Tanggal</label>' +
+          '<input class="input" id="noteDate" type="date" value="' + esc(MHB.today) + '" max="' + esc(MHB.today) + '"></div>' +
+        '<div class="field"><label class="label" for="noteText">Tulis singkat</label>' +
+          '<textarea class="textarea" id="noteText" placeholder="Contoh: pusing ringan setelah minum obat pagi."></textarea></div>' +
+        '<button class="btn btn-primary btn-block" type="button" id="saveNote">' + ic("plus") + ' Simpan catatan</button>' +
+      '</div>' +
+    '</section>';
+
+    html += '<section class="stack-sm"><div class="section-head"><h2>Catatan tersimpan</h2><span class="count">' + notes.length + ' catatan</span></div>';
+    if (!notes.length) {
+      html += '<div class="card empty-state">' + ic("square-pen") + '<p>Belum ada catatan untuk ' + esc(p.name) + '.</p></div>';
+    } else {
+      html += '<div class="stack-sm">' + notes.map(noteCard).join("") + '</div>';
+    }
+    html += '</section>';
+
+    page.innerHTML = html;
+    MHB.hydrateIcons(page);
+
+    page.querySelectorAll("[data-kind]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        selectedKind = b.getAttribute("data-kind");
+        page.querySelectorAll("[data-kind]").forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+      });
+    });
+    page.querySelectorAll("[data-del]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var id = b.getAttribute("data-del");
+        var note = notes.find(function (n) { return n.id === id; });
+        MHB.confirmSheet({
+          title: "Hapus catatan?",
+          sub: note ? "“" + note.text.slice(0, 90) + (note.text.length > 90 ? "…" : "") + "” akan dihapus dari profil ini." : "Catatan akan dihapus dari profil ini.",
+          confirmText: "Hapus catatan",
+          cancelText: "Batal",
+          danger: true
+        }, function () { MHB.deleteNote(id); });
+      });
+    });
+    var save = document.getElementById("saveNote");
+    if (save) save.addEventListener("click", function () {
+      var text = document.getElementById("noteText").value;
+      var date = document.getElementById("noteDate").value || MHB.today;
+      if (!text.trim()) {
+        MHB.toast("err", "Catatan masih kosong", "Tulis keluhan atau pertanyaan lebih dulu.");
+        document.getElementById("noteText").focus();
+        return;
+      }
+      MHB.addNote({ kind: selectedKind, date: date, text: text.trim() });
+    });
+  }
+
+  MHB.appbar({ back: "02-hari-ini.html", title: "Catatan", sub: MHB.activePatient().name + " · " + (MHB.activePatient().is_self ? "Profil saya" : MHB.relationLabel(MHB.activePatient().relation)) });
+  render();
+  MHB.onChange(render);
+})();
+</script>
+</body>
+</html>

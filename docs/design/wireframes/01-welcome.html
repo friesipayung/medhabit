@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="id" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Selamat datang · MedHabit</title>
+<script>(function(){try{var t=localStorage.getItem('medhabit.theme');if(t){document.documentElement.dataset.theme=t;document.documentElement.classList.toggle('dark',t==='dark');}}catch(e){}})();</script>
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body class="wireframe">
+<div class="app">
+  <div class="welcome">
+    <header class="welcome-top">
+      <div class="brand-lockup">
+        <span class="brand-mark"><img class="logo-img" src="assets/logo.svg" width="64" height="36" alt="" aria-hidden="true"></span>
+        <span class="brand-name">Med<span>Habit</span></span>
+      </div>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Ganti tema"><span data-theme-knob></span></button>
+    </header>
+
+    <main class="welcome-main">
+      <div class="stack-sm">
+        <h1>Minum obat <em>tepat waktu</em>.</h1>
+        <p class="welcome-lead">Catat obat, awasi keluarga, siapkan laporan dokter. Tanpa internet dan akun.</p>
+      </div>
+
+      <div class="card dose-preview" aria-label="Contoh kartu dosis">
+        <div class="dp-top">
+          <span class="dp-eyebrow"><span class="ic" data-ic="clock"></span> Berikutnya</span>
+          <span class="dp-time">13:00</span>
+        </div>
+        <div>
+          <div class="dp-name">Metformin 500 mg</div>
+          <div class="dp-meta">1 tablet · Sesudah makan siang</div>
+          <div class="dp-pill"><span class="ic" data-ic="check"></span> Tinggal tekan “Sudah diminum”</div>
+        </div>
+      </div>
+
+      <div class="feature-list">
+        <div class="feature">
+          <span class="f-ic"><span class="ic" data-ic="wifi"></span></span>
+          <div><b>Tanpa internet, tanpa akun</b><span>Semua jadwal dan catatan tersimpan di perangkat ini.</span></div>
+        </div>
+        <div class="feature">
+          <span class="f-ic"><span class="ic" data-ic="users"></span></span>
+          <div><b>Satu profil untuk tiap orang</b><span>Anak, orang tua, atau siapa pun yang Anda rawat: tidak tercampur.</span></div>
+        </div>
+        <div class="feature">
+          <span class="f-ic"><span class="ic" data-ic="file"></span></span>
+          <div><b>Laporan untuk dokter</b><span>Ringkasan 7–30 hari siap dibagikan saat kontrol.</span></div>
+        </div>
+      </div>
+    </main>
+
+    <div class="welcome-actions">
+      <button class="btn btn-primary btn-lg btn-block" type="button" id="localBtn">Mulai tanpa akun</button>
+      <button class="btn btn-secondary btn-block" type="button" id="accountBtn">Masuk atau daftar</button>
+      <p class="welcome-foot">Ingin melihat semua halaman lebih dulu? <a class="link" href="index.html">Buka peta wireframe</a></p>
+      <footer class="welcome-foot">Data contoh untuk wireframe.</footer>
+    </div>
+  </div>
+</div>
+
+<script src="assets/icons.js"></script>
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  document.getElementById("localBtn").addEventListener("click", function () {
+    MHB.setMode("local");
+    location.href = "02-hari-ini.html";
+  });
+
+  document.getElementById("accountBtn").addEventListener("click", function () {
+    MHB.accountSheet(function () { location.href = "02-hari-ini.html"; });
+  });
+})();
+</script>
+</body>
+</html>

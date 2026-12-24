@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="id" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Detail obat · MedHabit</title>
+<script>(function(){try{var t=localStorage.getItem('medhabit.theme');if(t){document.documentElement.dataset.theme=t;document.documentElement.classList.toggle('dark',t==='dark');}}catch(e){}})();</script>
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body class="wireframe no-nav-page">
+<div class="app">
+  <header class="appbar" id="appbar"></header>
+  <main class="page no-nav" id="page"></main>
+  <footer class="app-foot"><b>Data contoh untuk wireframe.</b> Nama dan angka fiktif.</footer>
+</div>
+
+<script src="assets/icons.js"></script>
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+<script>
+(function () {
+  "use strict";
+  var page = document.getElementById("page");
+  var params = new URLSearchParams(location.search);
+  var medId = params.get("id");
+  var p = MHB.activePatient();
+  var med = (MHB.state.meds || []).find(function (m) { return m.id === medId; }) ||
+    (MHB.state.meds || []).find(function (m) { return m.patient_id === p.id; });
+
+  function ic(name) { return '<span class="ic" data-ic="' + name + '"></span>'; }
+  function esc(s) { return MHB.esc(s); }
+  function timesText(m) {
+    if (m.as_needed) return "Sesuai kebutuhan (maks " + (m.prn_max_per_day || 0) + "× sehari)";
+    return (m.times || []).map(function (t) { return t.time + " · " + t.label; }).join("<br>");
+  }
+
+  function recentRows(m) {
+    var out = [];
+    var todayLogs = [];
+    if (m.as_needed) {
+      todayLogs = (MHB.state.logs || []).filter(function (l) {
+        return l.patient_id === m.patient_id && l.med_id === m.id && l.date === MHB.today && l.time_id === null && l.status === "taken";
+      }).map(function (l) { return { date: l.date, status: l.status, taken_at: l.taken_at, time: m.as_needed ? "Sesuai kebutuhan" : "" }; });
+    } else {
+      (m.times || []).forEach(function (t) {
+        var log = MHB.findLog(MHB.today, m.id, t.id);
+        if (log) todayLogs.push({ date: MHB.today, status: log.status, taken_at: log.taken_at, time: t.time });
+      });
+    }
+    todayLogs.forEach(function (l) { out.push(l); });
+    (MHB.state.history || []).filter(function (h) {
+      return h.patient_id === m.patient_id && h.med_id === m.id;
+    }).sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; }).forEach(function (h) {
+      out.push({ date: h.date, status: h.status, taken_at: null, time: h.time });
+    });
+    out.sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
+    return out.slice(0, 5);
+  }
+
+  function openRestock(m) {
+    var sh = MHB.sheet({
+      title: "Tambah stok",
+      sub: m.name + " " + m.strength + " · sisa " + MHB.stockLabel(m),
+      body: '<div class="field"><label class="label" for="restockQty">Jumlah yang dibeli <span class="optional">' + esc(m.stock_unit || "unit") + '</span></label>' +
+        '<input class="input" id="restockQty" type="number" min="1" step="1" inputmode="numeric" value="10" data-autofocus></div>' +
+        '<div class="choice-row" role="group" aria-label="Jumlah cepat">' +
+          [10, 20, 30].map(function (n, i) { return '<button class="choice-pill" type="button" data-add="' + n + '" aria-pressed="' + (i === 0 ? "true" : "false") + '">+' + n + '</button>'; }).join("") +
+        '</div>' +
+        '<p class="help">Stok berkurang saat dosis tercatat.</p>',
+      actions: '<button class="btn btn-primary btn-block" type="button" data-save-stock>Simpan stok</button>' +
+        '<button class="btn btn-secondary btn-block" type="button" data-cancel>Tidak jadi</button>',
+      onMount: function (el, close) {
+        var input = el.querySelector("#restockQty");
+        el.querySelectorAll("[data-add]").forEach(function (b) {
+          b.addEventListener("click", function () {
+            input.value = b.getAttribute("data-add");
+            el.querySelectorAll("[data-add]").forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+          });
+        });
+        el.querySelector("[data-cancel]").addEventListener("click", close);
+        el.querySelector("[data-save-stock]").addEventListener("click", function () {
+          var n = parseInt(input.value, 10);
+          if (!n || n <= 0) { MHB.toast("err", "Jumlah tidak valid", "Isi jumlah stok lebih dari 0."); input.focus(); return; }
+          close();
+          MHB.restockMed(m.id, n);
+          render();
+        });
+      }
+    });
+    return sh;
+  }
+
+  function render() {
+    if (!med) {
+      page.innerHTML = '<h1 class="sr-only">Detail obat</h1><div class="card empty-state">' + ic("pill") + '<p>Obat tidak ditemukan.</p><a class="btn btn-secondary" href="03-obat.html">Kembali ke daftar obat</a></div>';
+      return;
+    }
+    var low = MHB.isLowStock(med) && med.active;
+    var tags = "";
+    if (med.active) tags += '<span class="chip chip-ok">' + ic("check") + 'Aktif</span>';
+    else tags += '<span class="chip chip-muted">' + ic("ban") + 'Dihentikan ' + esc(MHB.formatDateShort(med.ended_at || med.end_date || med.start_date)) + '</span>';
+    if (med.must_finish) tags += '<span class="chip chip-primary">' + ic("flag") + 'Habiskan</span>';
+    if (med.as_needed) tags += '<span class="chip chip-muted">Sesuai kebutuhan</span>';
+    if (low) tags += '<span class="chip chip-warn">' + ic("alert") + 'Stok menipis</span>';
+
+    var html = '<h1 class="sr-only">Detail obat</h1>' +
+      '<section class="card detail-hero">' +
+      '<div class="detail-head"><span class="detail-icon" style="background:' + 'color-mix(in oklab, var(--chart-1) 14%, var(--muted))' + '">' + ic("pill") + '</span>' +
+      '<div class="grow"><div class="detail-title">' + esc(med.name) + '</div><div class="detail-strength">' + esc(med.strength || "") + '</div>' +
+      '<div class="detail-sub">' + esc(med.dose_amount + " " + med.dose_unit) + ' · ' + esc(MHB.medicationFrequency(med)) + '</div></div></div>' +
+      '<div class="detail-tags">' + tags + '</div>' +
+    '</section>';
+
+    if (med.private_note) {
+      html += '<div class="notice private-note">' + ic("eye-off") + '<div class="grow"><div class="notice-head"><b>Catatan pribadi obat</b>' +
+        '</div><p>' + esc(med.private_note) + '</p></div></div>';
+    }
+
+    if (!med.active) {
+      html += '<div class="notice notice-info">' + ic("info") + '<div class="grow"><b>Obat ini sudah dihentikan</b><p>' +
+        esc(med.ended_reason || "Tidak muncul di jadwal harian. Riwayat sebelumnya tetap tersimpan.") + '</p></div></div>';
+    }
+
+    html += '<section class="card"><div class="info-list">' +
+      '<div class="info-item"><span class="k">Aturan pakai</span><span class="v">' + esc(MHB.medicationFrequency(med)) + '</span></div>' +
+      '<div class="info-item"><span class="k">Jam minum</span><span class="v">' + timesText(med) + '</span></div>' +
+      '<div class="info-item"><span class="k">Mulai</span><span class="v">' + esc(MHB.formatDateShort(med.start_date)) + '</span></div>' +
+      '<div class="info-item"><span class="k">' + (med.active ? "Rencana selesai" : "Berhenti") + '</span><span class="v">' + esc(med.end_date ? MHB.formatDateShort(med.end_date) : "Belum ditentukan") + '</span></div>' +
+      (med.must_finish && med.end_date ? '<div class="info-item"><span class="k">Kursus</span><span class="v">Habiskan sampai ' + esc(MHB.formatDateShort(med.end_date)) + '</span></div>' : "") +
+      '<div class="info-item"><span class="k">Dirawat oleh</span><span class="v">' + (p.is_self ? "Saya" : esc(MHB.state.session.account_name.split(" ")[0] + " (" + MHB.caregiverRelation(p) + ")")) + '</span></div>' +
+      (med.private_note ? '<div class="info-item"><span class="k">Catatan pribadi</span><span class="v">Ada · tidak dibagikan</span></div>' : "") +
+    '</div></section>';
+
+    if (!med.as_needed && med.times && med.times.length) {
+      html += '<section class="card"><div class="section-head" style="margin-bottom:.65rem"><h2>Jadwal minum</h2><span class="count">' + med.times.length + ' kali sehari</span></div>' +
+        '<div class="schedule-list">' + med.times.map(function (t) {
+          return '<div class="schedule-item"><span class="time">' + esc(t.time) + '</span><span class="label">' + esc(t.label) + '</span></div>';
+        }).join("") + '</div></section>';
+    }
+
+    if (med.as_needed) {
+      var used = MHB.prnCount(p.id, med.id, MHB.today);
+      html += '<section class="card"><div class="section-head" style="margin-bottom:.55rem"><h2>Pemakaian sesuai kebutuhan</h2>' +
+        '<span class="head-right"><span class="count">Hari ini ' + used + ' dari ' + (med.prn_max_per_day || 0) + '</span>' +
+        MHB.helpBtn({ title: "Obat sesuai kebutuhan", label: "Info pemakaian sesuai kebutuhan", body: "Dicatat hanya saat benar-benar dipakai. Tidak ada pengingat jam tetap dan tidak dihitung sebagai dosis terjadwal." }) +
+        '</span></div></section>';
+    }
+
+    html += '<section class="card stock-card">' +
+      '<span class="stock-icon' + (low ? " low" : "") + '">' + ic(low ? "alert" : "box") + '</span>' +
+      '<div class="grow"><div class="stock-value">' + esc(med.stock) + '<small>' + esc(med.stock_unit || "unit") + '</small></div>' +
+      '<div class="stock-meta">' + (low ? "Perlu isi ulang" : "Stok aman") + ' · ambang ' + esc(med.refill_threshold) + ' ' + esc(med.stock_unit || "unit") + '</div></div>' +
+      (med.active ? '<button class="btn btn-secondary btn-sm" type="button" data-restock>' + ic("plus") + ' Tambah</button>' : "") +
+    '</section>';
+
+    var recent = recentRows(med);
+    html += '<section class="card"><div class="section-head" style="margin-bottom:.6rem"><h2>Riwayat obat ini</h2><span class="count">5 catatan terbaru</span></div>';
+    if (!recent.length) {
+      html += '<p class="help">Belum ada catatan minum untuk obat ini.</p>';
+    } else {
+      html += '<div class="journal-list">' + recent.map(function (h) {
+        var meta = MHB.statusMeta(h.status);
+        var dateLabel = h.date === MHB.today ? "Hari ini" : MHB.formatDateShort(h.date);
+        var detail = (h.time ? h.time : "") + (h.taken_at ? " · diminum " + h.taken_at : "");
+        return '<div class="journal-row"><span class="date">' + esc(dateLabel) + '</span><span class="grow">' + esc(detail) + '</span>' +
+          '<span class="chip ' + meta.cls + '">' + ic(meta.icon) + esc(meta.label) + '</span></div>';
+      }).join("") + '</div>';
+    }
+    html += '</section>';
+
+    if (med.active) {
+      html += '<a class="btn btn-secondary btn-block" href="03-obat-tambah.html?id=' + encodeURIComponent(med.id) + '">' + ic("pencil") + ' Ubah obat</a>';
+      html += '<button class="btn btn-danger btn-block" type="button" data-stop>' + ic("ban") + ' Hentikan obat</button>';
+      html += '<p class="tiny muted center">Riwayat dosis tetap tersimpan.</p>';
+    } else {
+      html += '<button class="btn btn-primary btn-block" type="button" data-restore>' + ic("undo") + ' Aktifkan lagi</button>';
+    }
+
+    page.innerHTML = html;
+    MHB.hydrateIcons(page);
+
+    var rb = page.querySelector("[data-restock]");
+    if (rb) rb.addEventListener("click", function () { openRestock(med); });
+    var sb = page.querySelector("[data-stop]");
+    if (sb) sb.addEventListener("click", function () {
+      MHB.confirmSheet({
+        title: "Hentikan " + med.name + "?",
+        sub: "Obat pindah ke tab Dihentikan dan tidak muncul di jadwal harian. Riwayat tetap disimpan dan masih bisa masuk laporan.",
+        confirmText: "Ya, hentikan obat",
+        cancelText: "Batal",
+        danger: true
+      }, function () {
+        MHB.archiveMed(med.id);
+        setTimeout(function () { location.href = "03-obat.html"; }, 300);
+      });
+    });
+    var rs = page.querySelector("[data-restore]");
+    if (rs) rs.addEventListener("click", function () {
+      MHB.restoreMed(med.id);
+      render();
+    });
+  }
+
+  MHB.appbar({
+    back: "03-obat.html",
+    title: "Detail obat",
+    sub: p.name + " · " + (p.is_self ? "Profil saya" : MHB.relationLabel(p.relation))
+  });
+  render();
+})();
+</script>
+</body>
+</html>

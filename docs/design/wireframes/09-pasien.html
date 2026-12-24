@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="id" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Profil pasien · MedHabit</title>
+<script>(function(){try{var t=localStorage.getItem('medhabit.theme');if(t){document.documentElement.dataset.theme=t;document.documentElement.classList.toggle('dark',t==='dark');}}catch(e){}})();</script>
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body class="wireframe no-nav-page">
+<div class="app">
+  <header class="appbar" id="appbar"></header>
+  <main class="page no-nav" id="page"></main>
+  <footer class="app-foot"><b>Data contoh untuk wireframe.</b> Nama dan angka fiktif.</footer>
+</div>
+
+<script src="assets/icons.js"></script>
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+<script>
+(function () {
+  "use strict";
+  var page = document.getElementById("page");
+  var RELATIONS = ["parent", "child", "spouse", "sibling", "friend", "cadre", "other"];
+  var SEXES = [["female", "Perempuan"], ["male", "Laki-laki"], ["unknown", "Belum diisi"]];
+  var ZONES = [["Asia/Jakarta", "WIB · Jakarta"], ["Asia/Makassar", "WITA · Makassar"], ["Asia/Jayapura", "WIT · Jayapura"]];
+
+  function ic(name) { return '<span class="ic" data-ic="' + name + '"></span>'; }
+  function esc(s) { return MHB.esc(s); }
+
+  function relationPhrase(rel) {
+    return ({ parent: "Orang tua", child: "Anak", spouse: "Suami/Istri", sibling: "Saudara", friend: "Teman", cadre: "Kader", other: "Lainnya" })[rel] || "Lainnya";
+  }
+
+  function openPatientSheet(patient) {
+    var editing = !!patient;
+    var p = patient || { name: "", relation: "sibling", birth_date: "", sex: "unknown", timezone: "Asia/Jakarta", is_self: false };
+    MHB.sheet({
+      title: editing ? "Ubah profil" : "Tambah profil",
+      sub: editing ? p.name : "Data dasar pasien",
+      body: '<div class="field"><label class="label" for="profName">Nama</label>' +
+          '<input class="input" id="profName" type="text" value="' + esc(p.name) + '" placeholder="Contoh: Ibu Sumarni" autocomplete="off">' +
+          '<p class="field-error" id="profNameErr" hidden>Nama perlu diisi.</p></div>' +
+        (p.is_self ? '<div class="field"><span class="label">Profil</span><p class="help">Profil diri. Tidak bisa dihapus dan tanpa hubungan pendamping.</p></div>' :
+          '<div class="field"><label class="label" for="profRel">Pasien adalah</label>' +
+          '<select class="input" id="profRel">' + RELATIONS.map(function (r) {
+            return '<option value="' + r + '"' + (p.relation === r ? " selected" : "") + '>' + relationPhrase(r) + '</option>';
+          }).join("") + '</select></div>') +
+        '<div class="field"><label class="label" for="profBirth">Tanggal lahir <span style="font-weight:500;color:var(--muted-foreground)">(opsional)</span></label>' +
+          '<input class="input" id="profBirth" type="date" value="' + esc(p.birth_date || "") + '" max="' + esc(MHB.today) + '">' +
+          '<p class="help">Dipakai untuk umur di laporan.</p></div>' +
+        '<div class="field"><label class="label" for="profSex">Jenis kelamin</label>' +
+          '<select class="input" id="profSex">' + SEXES.map(function (s) {
+            return '<option value="' + s[0] + '"' + (p.sex === s[0] ? " selected" : "") + '>' + s[1] + '</option>';
+          }).join("") + '</select></div>' +
+        '<div class="field"><label class="label" for="profZone">Zona waktu</label>' +
+          '<select class="input" id="profZone">' + ZONES.map(function (z) {
+            return '<option value="' + z[0] + '"' + (p.timezone === z[0] ? " selected" : "") + '>' + z[1] + '</option>';
+          }).join("") + '</select>' +
+          '<p class="help">Jam minum dan pengingat mengikuti zona waktu profil ini.</p></div>',
+      actions: '<button class="btn btn-primary btn-block" type="button" data-save-profile>' + ic("check") + ' Simpan profil</button>' +
+        '<button class="btn btn-secondary btn-block" type="button" data-cancel>Batal</button>',
+      onMount: function (el, close) {
+        var nameEl = el.querySelector("#profName");
+        var err = el.querySelector("#profNameErr");
+        nameEl.addEventListener("input", function () { if (nameEl.value.trim()) err.hidden = true; });
+        el.querySelector("[data-cancel]").addEventListener("click", close);
+        el.querySelector("[data-save-profile]").addEventListener("click", function () {
+          var name = nameEl.value.trim();
+          if (!name) { err.hidden = false; nameEl.focus(); return; }
+          var fields = {
+            name: name,
+            birth_date: el.querySelector("#profBirth").value || null,
+            sex: el.querySelector("#profSex").value,
+            timezone: el.querySelector("#profZone").value
+          };
+          if (!p.is_self) fields.relation = el.querySelector("#profRel").value;
+          if (editing) MHB.updatePatient(p.id, fields);
+          else MHB.savePatient(fields);
+          close();
+        });
+      }
+    });
+  }
+
+  function card(p) {
+    var active = p.id === MHB.activePatient().id;
+    var age = MHB.ageOf(p);
+    var medCount = MHB.scheduledMedsFor(p.id).length + MHB.prnMedsFor(p.id).length;
+    var noteCount = (MHB.state.notes || []).filter(function (n) { return n.patient_id === p.id; }).length;
+    var meta = (age !== null ? age + " tahun" : "Umur belum diisi") + " · " + MHB.sexLabel(p.sex) +
+      " · " + (medCount ? medCount + " obat aktif" : "Belum ada obat") + " · " + (noteCount ? noteCount + " catatan" : "Belum ada catatan");
+
+    return '<article class="profile-card col ' + (active ? "active" : "") + '">' +
+      '<div class="profile-top"><span class="avatar">' + esc(MHB.initials(p.name)) + '</span>' +
+        '<div class="profile-main"><div class="profile-name">' + esc(p.name) +
+          '<span class="rel">' + (p.is_self ? "Profil saya" : esc(MHB.relationLabel(p.relation))) + '</span></div>' +
+        '<div class="profile-meta">' + esc(meta) + '</div></div></div>' +
+      '<div class="profile-bottom">' +
+        (active ? '<span class="chip chip-primary">' + ic("circle-check") + ' Sedang aktif</span>' :
+          '<button class="btn btn-secondary btn-sm" type="button" data-select="' + esc(p.id) + '">' + ic("check") + ' Jadikan aktif</button>') +
+        '<div class="profile-actions">' +
+          '<button class="icon-btn" type="button" data-edit="' + esc(p.id) + '" aria-label="Ubah profil ' + esc(p.name) + '">' + ic("pencil") + '</button>' +
+          (!p.is_self ? '<button class="icon-btn" type="button" data-delete="' + esc(p.id) + '" aria-label="Hapus profil ' + esc(p.name) + '" style="color:var(--err)">' + ic("trash") + '</button>' : '') +
+        '</div></div>' +
+    '</article>';
+  }
+
+  function render() {
+    var patients = (MHB.state.patients || []).slice().sort(function (a, b) {
+      if (a.is_self && !b.is_self) return -1;
+      if (!a.is_self && b.is_self) return 1;
+      return a.name.localeCompare(b.name);
+    });
+    var html = '<div class="page-head"><div class="title-row"><h1>Profil pasien</h1>' +
+      MHB.helpBtn({ title: "Tentang profil pasien", label: "Info profil pasien",
+        body: "Pilih profil aktif lewat tombol di header. Profil diri tidak bisa dihapus.\n\nPasien lansia atau anak bisa dirawat bersama pendamping. Undangan dan izin diatur di halaman Pendamping setelah Anda masuk ke akun." }) +
+      '</div><p class="sub">Satu profil untuk tiap orang. Obat, catatan, dan riwayat dipisah.</p></div>' +
+      '<div class="stack-sm"><div class="section-head"><h2>Diri dan keluarga</h2><span class="count">' + patients.length + ' profil</span></div>' +
+      '<div class="profile-list">' + patients.map(card).join("") + '</div>' +
+      '<button class="btn btn-primary btn-block" type="button" id="addProfileBtn">' + ic("user") + ' Tambah profil</button></div>';
+
+    page.innerHTML = html;
+    MHB.hydrateIcons(page);
+
+    page.querySelectorAll("[data-select]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var id = b.getAttribute("data-select");
+        if (MHB.setActivePatient(id)) MHB.updateAppbarPatient();
+      });
+    });
+    page.querySelectorAll("[data-edit]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var p = MHB.state.patients.find(function (x) { return x.id === b.getAttribute("data-edit"); });
+        if (p) openPatientSheet(p);
+      });
+    });
+    page.querySelectorAll("[data-delete]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var p = MHB.state.patients.find(function (x) { return x.id === b.getAttribute("data-delete"); });
+        if (!p) return;
+        MHB.confirmSheet({
+          title: "Hapus profil?",
+          sub: "Semua obat, riwayat, catatan, dan pendamping untuk " + p.name + " akan dihapus dari perangkat ini.",
+          confirmText: "Hapus profil",
+          cancelText: "Batal",
+          danger: true
+        }, function () {
+          MHB.archivePatient(p.id);
+          MHB.updateAppbarPatient();
+        });
+      });
+    });
+    document.getElementById("addProfileBtn").addEventListener("click", function () { openPatientSheet(null); });
+  }
+
+  MHB.appbar({ back: "02-hari-ini.html", title: "Profil pasien", sub: "Diri dan yang Anda rawat" });
+  render();
+  MHB.onChange(render);
+})();
+</script>
+</body>
+</html>

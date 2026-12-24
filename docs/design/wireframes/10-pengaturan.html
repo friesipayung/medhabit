@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="id" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pengaturan · MedHabit</title>
+<script>(function(){try{var t=localStorage.getItem('medhabit.theme');if(t){document.documentElement.dataset.theme=t;document.documentElement.classList.toggle('dark',t==='dark');}}catch(e){}})();</script>
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body class="wireframe no-nav-page">
+<div class="app">
+  <header class="appbar" id="appbar"></header>
+  <main class="page no-nav" id="page"></main>
+  <footer class="app-foot"><b>Data contoh untuk wireframe.</b> Nama dan angka fiktif.</footer>
+</div>
+
+<script src="assets/icons.js"></script>
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+<script>
+(function () {
+  "use strict";
+  var page = document.getElementById("page");
+  var TOGGLES = [
+    ["text_large", "Teks besar", "Perbesar teks dan tombol agar lebih mudah dibaca. Tetap satu kolom."],
+    ["notif", "Pengingat obat", "Tampilkan pengingat saat jam minum tiba."],
+    ["exact_alarm", "Alarm tepat waktu", "Pengingat muncul tepat di jamnya. Membutuhkan izin alarm di Android."],
+    ["hide_med_on_lock", "Sembunyikan nama obat di layar kunci", "Isi notifikasi hanya tampil setelah aplikasi dibuka."]
+  ];
+
+  function ic(name) { return '<span class="ic" data-ic="' + name + '"></span>'; }
+  function esc(s) { return MHB.esc(s); }
+  function switchRow(id, label, desc, checked, extra) {
+    return '<div class="switch-row"><button class="switch" type="button" role="switch" aria-checked="' + (checked ? "true" : "false") + '" aria-label="' + esc(label) + '" data-setting="' + id + '"' + (extra || "") + '></button>' +
+      '<div class="grow"><b>' + esc(label) + '</b><span>' + esc(desc) + '</span></div></div>';
+  }
+  function syncTime(iso) {
+    if (!iso) return "belum pernah";
+    return MHB.formatDateShort(String(iso).slice(0, 10)) + ", " + String(iso).slice(11, 16);
+  }
+
+  function render() {
+    var s = MHB.state.settings || {};
+    var session = MHB.state.session || {};
+    var sync = MHB.state.sync || {};
+    var pCount = (MHB.state.patients || []).length;
+    var medCount = (MHB.state.meds || []).filter(function (m) { return m.active; }).length;
+    var noteCount = (MHB.state.notes || []).length;
+
+    var html = '<div class="page-head"><div class="title-row"><h1>Pengaturan</h1>' +
+      MHB.helpBtn({ title: "Tentang pengaturan", label: "Info tentang pengaturan",
+        body: "Pengaturan berlaku untuk perangkat ini dan bersifat opsional: aplikasi tetap bisa dipakai tanpa akun.\n\nPengingat dibuat di perangkat. Di Android, alarm tepat waktu dan pengingat setelah ponsel dinyalakan ulang membutuhkan izin sistem." }) +
+      '</div></div>';
+
+    html += '<section class="stack-sm"><div class="section-head"><h2>Tampilan &amp; pengingat</h2></div>' +
+      '<div class="card stack-sm">' +
+      switchRow("text_large", TOGGLES[0][1], TOGGLES[0][2], !!s.text_large) +
+      '<hr class="divider">' +
+      switchRow("notif", TOGGLES[1][1], TOGGLES[1][2], !!s.notif) +
+      '<hr class="divider">' +
+      switchRow("exact_alarm", TOGGLES[2][1], TOGGLES[2][2], !!s.exact_alarm, s.notif ? "" : ' aria-disabled="true" disabled') +
+      '<hr class="divider">' +
+      switchRow("hide_med_on_lock", TOGGLES[3][1], TOGGLES[3][2], !!s.hide_med_on_lock) +
+      '</div></section>';
+
+    html += '<section class="stack-sm"><div class="section-head"><h2>Akun &amp; cadangan</h2>' +
+      '<span class="chip ' + (session.mode === "account" ? "chip-ok" : "chip-warn") + '">' + (session.mode === "account" ? "Mode akun" : "Mode lokal") + '</span></div>' +
+      '<div class="card stack-sm">' +
+        '<div class="row-start">' + ic("database") + '<div class="grow"><b>' + (session.mode === "account" ? esc(session.account_name || "Akun") + ' · ' + esc(session.account_email || "") : "Data tersimpan di perangkat ini") + '</b>' +
+          '<p class="help">' + (session.mode === "account" ? "Perubahan dicadangkan ke akun dan bisa dipulihkan setelah masuk di perangkat lain." : "Buat akun untuk cadangan dan undangan. Tanpa akun, semua catatan tetap bekerja.") + '</p></div></div>' +
+        '<div class="row row-wrap"><span class="chip ' + (sync.state === "online" ? "chip-ok" : "chip-warn") + '">' + ic(sync.state === "online" ? "wifi" : "wifi") + ' ' + (sync.state === "online" ? "Tersambung" : "Offline") + '</span>' +
+          '<span class="chip ' + (sync.pending ? "chip-info" : "chip-muted") + '">' + ic("refresh") + ' ' + (sync.pending ? sync.pending + ' perubahan menunggu' : "Semua perubahan terkirim") + '</span>' +
+          '<span class="help">Terakhir: ' + esc(syncTime(sync.last_sync)) + '</span></div>' +
+        (session.mode === "account" ? '' : '<button class="btn btn-primary btn-block" type="button" id="signInBtn">' + ic("user") + ' Masuk atau daftar</button>') +
+        '<button class="btn btn-secondary btn-block" type="button" id="syncBtn">' + ic("refresh") + ' Sinkronkan sekarang</button>' +
+        '<p class="help">' + pCount + ' profil · ' + medCount + ' obat aktif · ' + noteCount + ' catatan di perangkat ini.</p>' +
+      '</div></section>';
+
+    html += '<div class="notice notice-info">' + ic("shield") + '<div><b>Privasi data Anda</b><p>Catatan pribadi obat tidak pernah dibagikan ke pendamping atau dicetak ke laporan kecuali Anda mencentangnya. Tidak ada unggah otomatis.</p></div></div>';
+
+    html += '<section class="stack-sm"><div class="section-head"><h2>Tentang MedHabit</h2></div>' +
+      '<div class="card stack-sm">' +
+        '<div class="row-between"><span>Versi</span><span class="muted">0.1.0 · wireframe</span></div>' +
+        '<hr class="divider">' +
+        '<p class="help">MedHabit membantu mencatat minum obat dan menyiapkan ringkasan untuk dokter. Bukan pengganti pemeriksaan, diagnosis, atau resep. Laporan bersifat catatan mandiri, bukan rekam medis resmi.</p>' +
+      '</div></section>';
+
+    page.innerHTML = html;
+    MHB.hydrateIcons(page);
+
+    page.querySelectorAll("[data-setting]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var key = b.getAttribute("data-setting");
+        if (key === "exact_alarm" && !MHB.state.settings.notif) {
+          MHB.toast("info", "Pengingat sedang dimatikan", "Aktifkan Pengingat obat dulu sebelum alarm tepat waktu.");
+          return;
+        }
+        if (key === "text_large") {
+          MHB.setTextLarge(!MHB.state.settings.text_large);
+          return;
+        }
+        MHB.state.settings[key] = !MHB.state.settings[key];
+        MHB.saveState();
+        MHB.toast("ok", key === "notif" ? (MHB.state.settings[key] ? "Pengingat aktif" : "Pengingat dimatikan") :
+          key === "exact_alarm" ? (MHB.state.settings[key] ? "Alarm tepat waktu aktif" : "Alarm tepat waktu dimatikan") :
+          (MHB.state.settings[key] ? "Nama obat disembunyikan" : "Nama obat ditampilkan di layar kunci"), "");
+        MHB.emit();
+      });
+    });
+    var signIn = document.getElementById("signInBtn");
+    if (signIn) signIn.addEventListener("click", function () {
+      MHB.accountSheet(function () { MHB.emit(); });
+    });
+    document.getElementById("syncBtn").addEventListener("click", function () { MHB.syncNow(); });
+  }
+
+  MHB.appbar({ back: "02-hari-ini.html", title: "Pengaturan", sub: "Teks, pengingat, dan cadangan" });
+  render();
+  MHB.onChange(render);
+})();
+</script>
+</body>
+</html>

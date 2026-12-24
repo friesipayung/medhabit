@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="id" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Laporan untuk dokter · MedHabit</title>
+<script>(function(){try{var t=localStorage.getItem('medhabit.theme');if(t){document.documentElement.dataset.theme=t;document.documentElement.classList.toggle('dark',t==='dark');}}catch(e){}})();</script>
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body class="wireframe no-nav-page">
+<div class="app">
+  <header class="appbar" id="appbar"></header>
+  <main class="page no-nav" id="page"></main>
+  <footer class="app-foot"><b>Data contoh untuk wireframe.</b> Nama dan angka fiktif.</footer>
+</div>
+
+<script src="assets/icons.js"></script>
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+<script>
+(function () {
+  "use strict";
+  var page = document.getElementById("page");
+  var period = "30";
+  var customStart = MHB.addDays(MHB.today, -13);
+  var customEnd = MHB.today;
+  var includeNotes = true;
+  var includePrivate = false;
+
+  function ic(name) { return '<span class="ic" data-ic="' + name + '"></span>'; }
+  function esc(s) { return MHB.esc(s); }
+  function dayCount(a, b) { return Math.round((new Date(b + "T00:00:00Z") - new Date(a + "T00:00:00Z")) / 86400000) + 1; }
+  function dateLabel(date) { return date === MHB.today ? "Hari ini" : MHB.formatDateShort(date); }
+  function reportRangeNow() {
+    if (period === "custom") return { start: customStart, end: customEnd, days: dayCount(customStart, customEnd) };
+    var r = MHB.reportRange(Number(period));
+    return { start: r.start, end: r.end, days: r.days };
+  }
+  function activeAll(p) {
+    return MHB.scheduledMedsFor(p.id).concat(MHB.prnMedsFor(p.id));
+  }
+  function notesIn(p, range) {
+    return (MHB.state.notes || []).filter(function (n) {
+      return n.patient_id === p.id && n.date >= range.start && n.date <= range.end;
+    }).sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+  }
+  function medStatus(m) {
+    if (!m.active) return "Dihentikan";
+    if (m.as_needed) return "Sesuai kebutuhan";
+    if (m.must_finish) return "Habiskan";
+    return "Aktif";
+  }
+  function startEndText(m) {
+    var text = MHB.formatDateShort(m.start_date);
+    var end = m.end_date || m.ended_at;
+    if (end) text += " – " + MHB.formatDateShort(end);
+    return text;
+  }
+
+  function paperFooter(pageNo, total, p, range) {
+    return '<div class="paper-footer"><span>Dibuat mandiri oleh pasien/pendamping melalui MedHabit. Bukan rekam medis resmi. Sumber data: catatan mandiri pasien/pendamping.</span>' +
+      '<span>' + esc(p.name) + ' · ' + esc(MHB.rangeLabel(range.start, range.end)) + ' · Halaman ' + pageNo + ' dari ' + total + '</span></div>';
+  }
+
+  function buildPaper(p, stats, range) {
+    var sum = MHB.reportSummary(stats);
+    var prnTaken = stats.prn.reduce(function (n, x) { return n + x.used; }, 0);
+    var weekly = MHB.weeklyTrend(p.id, range.start, range.end);
+    var topTime = MHB.topMissedTime(stats);
+    var notes = notesIn(p, range);
+    var active = activeAll(p);
+    var medRows = active.concat(stats.archived);
+    var privateMeds = active.filter(function (m) { return m.private_note; });
+    var generatedBy = MHB.state.session.account_name + " (" + (p.is_self ? "Pasien" : MHB.caregiverRelation(p)) + ")";
+    var age = MHB.ageOf(p);
+    var birth = p.birth_date ? MHB.formatDateShort(p.birth_date) + (age !== null ? " (" + age + " tahun)" : "") : "Tidak diisi";
+
+    var meta = '<div class="paper-meta">' +
+      '<div class="pm"><span>Nama pasien</span><b>' + esc(p.name) + '</b></div>' +
+      '<div class="pm"><span>Tanggal lahir</span><b>' + esc(birth) + '</b></div>' +
+      '<div class="pm"><span>Jenis kelamin</span><b>' + esc(MHB.sexLabel(p.sex)) + '</b></div>' +
+      '<div class="pm"><span>Periode</span><b>' + esc(MHB.rangeLabel(range.start, range.end)) + ' (' + range.days + ' hari)</b></div>' +
+      '<div class="pm"><span>Dibuat</span><b>' + esc(MHB.formatLongDate(MHB.today)) + ', ' + esc(MHB.now) + ' WIB</b></div>' +
+      '<div class="pm"><span>Dibuat oleh</span><b>' + esc(generatedBy) + '</b></div>' +
+    '</div>' +
+    '<p class="paper-rm">No. RM: ____________________ <span style="color:oklch(0.48 0.01 260);font-size:8.3px">(diisi dokter bila perlu)</span></p>';
+
+    var page1 = '<section class="paper" aria-label="Halaman 1 laporan">' +
+      '<div class="paper-brand">' + ic("pill") + ' MEDHABIT</div>' +
+      '<h2>Laporan Kepatuhan Minum Obat</h2>' +
+      meta +
+      '<div class="paper-rule"></div>' +
+      '<h3>1. Ringkasan kepatuhan</h3>' +
+      '<div class="paper-summary"><div class="paper-pct">' + sum.percent + '<small>%</small></div>' +
+        '<div class="paper-summary-text"><b>' + sum.due + ' dosis terjadwal</b> sudah jatuh tempo: ' + sum.taken + ' diminum' + (sum.late ? ' (termasuk ' + sum.late + ' terlambat)' : '') + ', ' +
+        sum.missedEffective + ' terlewat, ' + sum.skipped + ' dilewati.' +
+        (stats.prn.length ? '<br>Pemakaian sesuai kebutuhan: ' + (prnTaken ? prnTaken + ' kali tercatat untuk ' + stats.prn.length + ' obat.' : 'belum ada pemakaian tercatat untuk ' + stats.prn.length + ' obat.') : '') +
+        (sum.due ? "" : '<br>Belum ada dosis yang jatuh tempo pada periode ini.') + '</div></div>' +
+      '<p class="paper-caption">Persentase = (dosis diminum + terlambat) ÷ dosis terjadwal yang sudah jatuh tempo. Dosis yang belum jatuh tempo dan dosis di luar periode tidak dihitung. Dosis yang dilewati dengan alasan tidak dihitung sebagai terlewat.</p>' +
+      '<p class="paper-caption">' + (topTime ? "Jam paling sering terlewat: <b>" + esc(topTime.time.replace(":", ".")) + "</b>, " + topTime.count + " kali." : "Belum ada jam yang menonjol untuk dosis terlewat.") + '</p>' +
+      '<h3>Tren per minggu</h3>' +
+      '<table><thead><tr><th>Minggu</th><th class="right">Dosis</th><th class="right">Patuh</th></tr></thead><tbody>' +
+      weekly.map(function (w) {
+        return '<tr><td>' + esc(MHB.rangeLabel(w.start, w.end)) + '</td><td class="right">' + w.taken + '/' + w.due + '</td><td class="right">' + (w.due ? w.pct + '%' : '–') + '</td></tr>';
+      }).join("") +
+      '</tbody></table>' +
+      '<h3>2. Daftar obat</h3>' +
+      '<table><thead><tr><th>Obat</th><th>Dosis &amp; aturan</th><th>Jam</th><th>Status</th></tr></thead><tbody>' +
+      medRows.map(function (m) {
+        var jam = m.as_needed || !m.times || !m.times.length ? "Sesuai kebutuhan" : m.times.map(function (t) { return t.time; }).join(", ");
+        return '<tr><td><span class="med-name">' + esc(m.name) + ' ' + esc(m.strength || "") + '</span><span class="med-sub">' + esc(startEndText(m)) + '</span></td>' +
+          '<td>' + esc(m.dose_amount + " " + m.dose_unit) + '<span class="med-sub">' + esc(MHB.medicationFrequency(m)) + '</span></td>' +
+          '<td>' + esc(jam) + '</td><td>' + esc(medStatus(m)) + '</td></tr>';
+      }).join("") +
+      '</tbody></table>' +
+      (stats.archived.length ?
+        '<h3>Obat dihentikan pada periode</h3>' +
+        stats.archived.map(function (m) {
+          return '<p class="paper-prn">' + esc(m.name) + ' ' + esc(m.strength || "") + ': dihentikan ' + esc(MHB.formatDateShort(m.ended_at || m.end_date)) + (m.ended_reason ? " (" + esc(m.ended_reason) + ")" : "") + '.</p>';
+        }).join("") : "") +
+      paperFooter(1, 2, p, range) +
+    '</section>';
+
+    var byMed = Object.keys(stats.byMed).map(function (k) { return stats.byMed[k]; }).filter(function (b) { return b.due > 0; });
+    var page2 = '<section class="paper" aria-label="Halaman 2 laporan">' +
+      '<p class="paper-caption"><b>Laporan Kepatuhan Minum Obat: ' + esc(p.name) + ' · ' + esc(MHB.rangeLabel(range.start, range.end)) + ' (lanjutan)</b></p>' +
+      '<h3>3. Kepatuhan per obat</h3>' +
+      (byMed.length ? '<table><thead><tr><th>Obat</th><th class="right">Diminum</th><th class="right">Terlambat</th><th class="right">Terlewat</th><th class="right">Dilewati</th><th class="right">Patuh</th></tr></thead><tbody>' +
+        byMed.map(function (b) {
+          var missedEff = b.missed + b.pending;
+          var pct = b.due ? Math.round((b.taken / b.due) * 100) : 0;
+          return '<tr><td>' + esc(b.med.name) + ' ' + esc(b.med.strength || "") + '</td><td class="right">' + b.taken + '</td><td class="right">' + b.late + '</td><td class="right">' + missedEff + '</td><td class="right">' + b.skipped + '</td><td class="right">' + pct + '%</td></tr>';
+        }).join("") + '</tbody></table>' : '<p class="paper-caption">Tidak ada dosis terjadwal pada periode ini.</p>') +
+      (stats.prn.length ? '<p class="paper-prn">Sesuai kebutuhan (tidak dihitung sebagai kepatuhan): ' + stats.prn.map(function (x) { return esc(x.med.name) + ': ' + (x.used ? x.used + ' kali' : 'belum ada pemakaian tercatat'); }).join("; ") + '.</p>' : '') +
+      ((!includeNotes) ? '<p class="paper-caption">Catatan keluhan, efek samping, dan pertanyaan tidak disertakan sesuai pilihan.</p>' : '') +
+      (includeNotes ? '<h3>4. Catatan keluhan &amp; efek samping</h3>' +
+        (notes.length ? notes.map(function (n) {
+          return '<div class="paper-note-item"><time>' + esc(MHB.formatDateShort(n.date)) + '</time><div><span class="pn-kind">' + esc(MHB.kindLabel(n.kind)) + ' · ' + esc(n.author) + '</span><br>' + esc(n.text) + '</div></div>';
+        }).join("") : '<p class="paper-caption">Tidak ada keluhan/efek samping yang dicatat pada periode ini. (0 catatan)</p>') : "") +
+      (includePrivate ? '<h3>Catatan pribadi obat</h3>' +
+        (privateMeds.length ? privateMeds.map(function (m) {
+          return '<div class="paper-private"><b>' + esc(m.name) + ' ' + esc(m.strength || "") + '</b>: ' + esc(m.private_note) + '</div>';
+        }).join("") : '<p class="paper-caption">Tidak ada catatan pribadi obat pada periode ini.</p>') : "") +
+      '<h3>5. Stok dan kebutuhan isi ulang</h3>' +
+      '<table><thead><tr><th>Obat</th><th class="right">Sisa</th><th class="right">Ambang</th><th>Status</th></tr></thead><tbody>' +
+      active.map(function (m) {
+        return '<tr><td>' + esc(m.name) + ' ' + esc(m.strength || "") + '</td><td class="right">' + esc(m.stock) + ' ' + esc(m.stock_unit || "unit") + '</td><td class="right">' + esc(m.refill_threshold) + '</td><td>' + (MHB.isLowStock(m) ? "Perlu isi ulang" : "Cukup") + '</td></tr>';
+      }).join("") +
+      '</tbody></table>' +
+      '<p class="paper-caption">Stok dihitung dari saldo transaksi di MedHabit. Tanggal perkiraan habis belum dihitung dan tidak dicetak. Perubahan sebelum periode ini tidak direkonstruksi.</p>' +
+      paperFooter(2, 2, p, range) +
+    '</section>';
+
+    return page1 + page2;
+  }
+
+  function controls(range, p) {
+    var opts = [["7", "7 hari"], ["14", "14 hari"], ["30", "30 hari"], ["custom", "Kustom"]];
+    return '<section class="card report-controls">' +
+      '<div class="field"><span class="label" id="periodLabel">Periode laporan</span>' +
+        '<div class="segmented" role="group" aria-labelledby="periodLabel">' +
+        opts.map(function (o) {
+          return '<button class="seg-btn ' + (period === o[0] ? "active" : "") + '" type="button" data-period="' + o[0] + '" aria-pressed="' + (period === o[0]) + '">' + o[1] + '</button>';
+        }).join("") + '</div>' +
+      '</div>' +
+      (period === "custom" ? '<div class="custom-range">' +
+        '<div class="field"><label class="label" for="customStart">Dari</label><input class="input" id="customStart" type="date" value="' + esc(customStart) + '" max="' + esc(MHB.today) + '"></div>' +
+        '<div class="field"><label class="label" for="customEnd">Sampai</label><input class="input" id="customEnd" type="date" value="' + esc(customEnd) + '" max="' + esc(MHB.today) + '"></div>' +
+        '<button class="btn btn-secondary btn-block" type="button" id="applyRange">' + ic("calendar") + ' Terapkan rentang</button>' +
+      '</div>' : '') +
+      '<label class="checkbox-row" for="incNotes"><input type="checkbox" id="incNotes"' + (includeNotes ? " checked" : "") + '>' +
+        '<span class="cb-copy"><b>Sertakan catatan keluhan &amp; efek samping</b></span></label>' +
+      (p.is_self ? '<label class="checkbox-row" for="incPrivate"><input type="checkbox" id="incPrivate"' + (includePrivate ? " checked" : "") + '>' +
+        '<span class="cb-copy"><b>Sertakan catatan pribadi obat</b></span></label>' : "") +
+    '</section>';
+  }
+
+  function openShare(p, range) {
+    var filename = MHB.reportFileName(p, range.end);
+    var stats = MHB.statsFor(p.id, range.start, range.end);
+    var sum = MHB.reportSummary(stats);
+    var text = "Halo, ini ringkasan kepatuhan minum obat " + p.name + " (" + MHB.rangeLabel(range.start, range.end) + ").\n" +
+      "Kepatuhan: " + sum.percent + "% (" + sum.taken + " dari " + sum.due + " dosis terjadwal).\n" +
+      "Terlambat: " + sum.late + ", terlewat: " + sum.missedEffective + ", dilewati: " + sum.skipped + ".\n" +
+      "Catatan lengkap tersedia di PDF laporan MedHabit.";
+    var doPrint = function (close) {
+      close();
+      setTimeout(function () { window.print(); }, 120);
+    };
+    MHB.sheet({
+      title: "Bagikan laporan",
+      sub: "WhatsApp mengirim ringkasan teks. PDF lewat dialog cetak peramban.",
+      body: '<div class="code-box stack"><div class="code-value" style="font-size:.82rem;letter-spacing:.02em">' + esc(filename) + '</div><div class="code-exp">PDF A4 · Bahasa Indonesia · ' + esc(MHB.rangeLabel(range.start, range.end)) + '</div></div>' +
+        '<button class="share-option" type="button" data-share="WhatsApp"><span class="s-ic">' + ic("chat") + '</span><span class="grow"><b>Kirim ringkasan via WhatsApp</b><span>Buka WhatsApp dengan ringkasan teks, tanpa lampiran berkas</span></span>' + ic("chev-right") + '</button>' +
+        '<button class="share-option" type="button" data-share="Simpan PDF"><span class="s-ic">' + ic("download") + '</span><span class="grow"><b>Simpan PDF</b><span>Buka dialog cetak, lalu pilih Simpan sebagai PDF</span></span>' + ic("chev-right") + '</button>' +
+        '<button class="share-option" type="button" data-share="Cetak"><span class="s-ic">' + ic("printer") + '</span><span class="grow"><b>Cetak</b><span>Cetak ke printer atau simpan sebagai PDF</span></span>' + ic("chev-right") + '</button>' +
+        '<div class="privacy-note">' + ic("lock") + '<span>Tidak ada unggah otomatis. WhatsApp hanya mengirim ringkasan angka.</span></div>',
+      onMount: function (el, close) {
+        el.querySelectorAll("[data-share]").forEach(function (b) {
+          b.addEventListener("click", function () {
+            var dest = b.getAttribute("data-share");
+            if (dest === "WhatsApp") {
+              close();
+              window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank", "noopener");
+            } else {
+              doPrint(close);
+            }
+          });
+        });
+      }
+    });
+  }
+
+  function render() {
+    var p = MHB.activePatient();
+    if (!p.is_self) includePrivate = false;
+    var range = reportRangeNow();
+    var stats = MHB.statsFor(p.id, range.start, range.end);
+    var html = '<div class="page-head"><div class="title-row"><h1>Laporan untuk dokter</h1>' +
+      MHB.helpBtn({ title: "Tentang laporan ini", label: "Info tentang laporan ini",
+        body: "Satu berkas PDF A4 untuk dibawa atau dikirim saat kontrol. Bukan rekam medis resmi dan bukan pengganti pemeriksaan.\n\nCatatan yang dicentang hanya dari periode ini dan ditampilkan apa adanya. Catatan pribadi obat hanya bisa disertakan oleh pemilik profil." }) +
+      '</div><p class="sub">' + esc(MHB.rangeLabel(range.start, range.end)) + ' · ' + range.days + ' hari</p></div>';
+
+    html += controls(range, p);
+    html += '<div class="preview-label"><b>Pratinjau laporan</b><span>' + range.days + ' hari · 2 halaman A4</span></div>';
+    html += '<div id="reportPaper">' + buildPaper(p, stats, range) + '</div>';
+    html += '<button class="btn btn-primary btn-lg btn-block" type="button" id="shareBtn">' + ic("download") + ' Bagikan PDF</button>';
+    html += '<div class="privacy-note">' + ic("lock") + '<span>Tidak ada unggah otomatis. PDF dibuat lewat dialog cetak setelah Anda memilih Simpan PDF atau Cetak.</span></div>';
+
+    page.innerHTML = html;
+    MHB.hydrateIcons(page);
+
+    page.querySelectorAll("[data-period]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        period = b.getAttribute("data-period");
+        if (period === "custom") {
+          if (customStart > customEnd) { customStart = MHB.addDays(MHB.today, -13); customEnd = MHB.today; }
+        }
+        render();
+      });
+    });
+    var apply = document.getElementById("applyRange");
+    if (apply) apply.addEventListener("click", function () {
+      var s = document.getElementById("customStart").value;
+      var e = document.getElementById("customEnd").value;
+      if (!s || !e) { MHB.toast("err", "Tanggal belum lengkap", "Isi tanggal mulai dan tanggal akhir."); return; }
+      if (s > e) { MHB.toast("err", "Rentang terbalik", "Tanggal mulai harus sebelum tanggal akhir."); return; }
+      if (e > MHB.today) { MHB.toast("err", "Tanggal akhir di masa depan", "Pilih tanggal sampai hari ini."); return; }
+      customStart = s; customEnd = e; period = "custom"; render();
+    });
+    var incN = document.getElementById("incNotes");
+    if (incN) incN.addEventListener("change", function () { includeNotes = incN.checked; render(); });
+    var incP = document.getElementById("incPrivate");
+    if (incP) incP.addEventListener("change", function () { includePrivate = incP.checked; render(); });
+    document.getElementById("shareBtn").addEventListener("click", function () { openShare(p, range); });
+  }
+
+  var ap = MHB.activePatient();
+  MHB.appbar({ back: "05-riwayat.html", title: "Laporan untuk dokter", sub: ap.name + " · " + (ap.is_self ? "Profil saya" : MHB.relationLabel(ap.relation)) });
+  render();
+  MHB.onChange(render);
+})();
+</script>
+</body>
+</html>

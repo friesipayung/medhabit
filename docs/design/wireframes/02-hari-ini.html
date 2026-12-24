@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="id" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hari ini · MedHabit</title>
+<script>(function(){try{var t=localStorage.getItem('medhabit.theme');if(t){document.documentElement.dataset.theme=t;document.documentElement.classList.toggle('dark',t==='dark');}}catch(e){}})();</script>
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body class="wireframe">
+<div class="app">
+  <header class="appbar" id="appbar"></header>
+  <main class="page" id="page"></main>
+  <footer class="app-foot"><b>Data contoh untuk wireframe.</b> Nama dan angka fiktif.</footer>
+  <nav class="bottom-nav" id="bottomnav" aria-label="Navigasi utama"></nav>
+</div>
+
+<script src="assets/icons.js"></script>
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+<script>
+(function () {
+  "use strict";
+  var page = document.getElementById("page");
+
+  function ic(name) { return '<span class="ic" data-ic="' + name + '"></span>'; }
+  function esc(s) { return MHB.esc(s); }
+  function doseText(m) { return m.dose_amount + " " + m.dose_unit; }
+  function heroSlot(items) {
+    return items.find(function (s) { return s.status === "due"; }) || items.find(function (s) { return s.status === "later"; }) || null;
+  }
+
+  function syncLine() {
+    var s = MHB.state.session;
+    if (s.mode === "local") {
+      return '<div class="sync-line">' + ic("wifi") + '<span class="grow">Mode lokal: data hanya di perangkat ini.</span><a class="link" href="10-pengaturan.html">Ubah</a></div>';
+    }
+    if (MHB.state.sync.pending > 0) {
+      return '<div class="sync-line warn">' + ic("wifi") + '<span class="grow">Belum tersinkron: ' + MHB.state.sync.pending + ' perubahan menunggu.</span><a class="link" href="10-pengaturan.html">Sinkronkan</a></div>';
+    }
+    var last = (MHB.state.sync.last_sync || "").slice(11, 16) || "baru saja";
+    return '<div class="sync-line">' + ic("check") + '<span class="grow">Tersinkron · ' + esc(last) + '</span><a class="link" href="10-pengaturan.html">Pengaturan</a></div>';
+  }
+
+  function heroCard(slot, p, index, totalDue) {
+    var m = slot.med;
+    var due = slot.status === "due";
+    var snoozes = MHB.snoozeCount(slot);
+    var notes = [];
+    if (!p.is_self) notes.push("Dirawat oleh: " + esc(MHB.state.session.account_name.split(" ")[0]) + " (" + esc(MHB.caregiverRelation(p)) + ")");
+    if (m.must_finish && m.end_date) notes.push("Habiskan sampai " + esc(MHB.formatDateShort(m.end_date)) + (m.end_date < MHB.today ? "" : " · jangan berhenti lebih awal"));
+    var singleSecondary = !due;
+    return '<section class="card next-card card-primary" aria-labelledby="next-title">' +
+      '<div class="next-top"><div>' +
+        '<div class="next-eyebrow">' + ic("clock") + (due ? "Waktunya sekarang" : "Berikutnya") +
+          '</div>' +
+        '<div class="next-time">' + esc(slot.time.time) + '</div>' +
+      '</div>' +
+      '<span class="chip ' + (snoozes ? "chip-warn" : "chip-primary") + '">' + (snoozes ? "Ditunda " + snoozes + "×" : "Dosis " + index + " dari " + totalDue) + '</span>' +
+      '</div>' +
+      '<div class="next-main"><span class="med-dot"></span><div>' +
+        '<div class="next-name" id="next-title">' + esc(m.name) + '</div>' +
+        '<div class="next-strength">' + esc(m.strength) + '</div>' +
+        '<div class="next-meta"><span>' + esc(doseText(m)) + '</span><span class="sep">·</span><span>' + esc(slot.time.label) + '</span></div>' +
+      '</div></div>' +
+      (notes.length ? '<div class="next-note">' + notes.join("<br>") + '</div>' : "") +
+      '<div class="next-actions">' +
+        '<button class="btn btn-primary btn-lg btn-block" type="button" data-taken>' + ic("check") + ' Sudah diminum</button>' +
+        '<div class="next-secondary"' + (singleSecondary ? ' style="grid-template-columns:1fr"' : '') + '>' +
+          (due ? '<button class="btn" type="button" data-snooze>' + ic("clock") + ' Tunda 10 menit</button>' : "") +
+          '<button class="btn btn-danger-quiet" type="button" data-skip>' + ic("ban") + ' Lewati</button>' +
+        '</div>' +
+      '</div>' +
+    '</section>';
+  }
+
+  function doseRow(slot) {
+    var m = slot.med;
+    var meta = MHB.statusMeta(slot.status);
+    var log = slot.log;
+    var tail = "";
+    if (slot.status === "taken" || slot.status === "late") {
+      var who = log && log.recorded_by ? " · dicatat " + esc(log.recorded_by) : " · dicatat sendiri";
+      tail = '<span class="tiny">' + esc(log && log.taken_at ? log.taken_at : "") + who + '</span>';
+    } else if (slot.status === "missed") {
+      tail = '<button class="link-btn" type="button" data-late="' + esc(m.id) + "|" + esc(slot.time.id) + '">Catat sekarang</button>';
+    } else if (slot.status === "skipped") {
+      tail = '<span class="tiny">Alasan: ' + esc(log && log.reason ? log.reason : "Lainnya") + '</span>';
+    } else if (slot.status === "due") {
+      tail = '<span class="tiny">Jatuh tempo ' + esc(slot.time.time) + '</span>';
+    } else {
+      tail = '<span class="tiny">Belum waktunya</span>';
+    }
+    return '<div class="dose-row ' + meta.row + '">' +
+      '<div class="dose-time">' + esc(slot.time.time) + '</div>' +
+      '<div class="dose-body">' +
+        '<div class="dose-name">' + esc(m.name) + ' <span class="muted" style="font-weight:500">' + esc(m.strength) + '</span></div>' +
+        '<div class="dose-meta">' + esc(doseText(m)) + ' · ' + esc(slot.time.label) + '</div>' +
+        '<div class="dose-statusline"><span class="chip ' + meta.cls + '">' + ic(meta.icon) + esc(meta.label) + '</span>' + tail + '</div>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function prnCard(m, p) {
+    var used = MHB.prnCount(p.id, m.id, MHB.today);
+    var max = m.prn_max_per_day || 0;
+    var full = max > 0 && used >= max;
+    return '<div class="card prn-card">' +
+      '<div class="prn-top"><span class="prn-ic">' + ic("pill") + '</span><div class="grow">' +
+        '<div class="prn-name">' + esc(m.name) + ' <span class="muted" style="font-weight:500">' + esc(m.strength) + '</span></div>' +
+        '<div class="prn-meta">Sesuai kebutuhan · Maks ' + max + '× sehari · Stok ' + esc(MHB.stockLabel(m)) + (MHB.isLowStock(m) ? " · stok menipis" : "") + '</div>' +
+      '</div></div>' +
+      '<div class="prn-actions">' +
+        '<span class="chip chip-muted">Hari ini ' + used + ' dari ' + max + ' kali</span>' +
+        '<button class="btn btn-secondary btn-sm" type="button" data-prn="' + esc(m.id) + '"' + (full ? " disabled" : "") + '>' + ic("plus") + (full ? " Batas tercapai" : " Catat pemakaian") + '</button>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function doneCard(items, p) {
+    var missed = items.filter(function (s) { return s.status === "missed"; }).length;
+    var skipped = items.filter(function (s) { return s.status === "skipped"; }).length;
+    var sub = "Tidak ada dosis yang tersisa untuk hari ini.";
+    if (missed) sub = missed + " dosis terlewat. Buka Riwayat untuk mengoreksi bila perlu.";
+    else if (skipped) sub = skipped + " dosis dilewati dengan alasan tercatat.";
+    return '<section class="card done-card"><span class="done-ic">' + ic(missed ? "circle-alert" : "circle-check") + '</span><div>' +
+      '<h2>' + (missed ? "Masih ada catatan terlewat" : "Dosis hari ini sudah tercatat") + '</h2>' +
+      '<p>' + sub + '</p></div></section>';
+  }
+
+  function render() {
+    var p = MHB.activePatient();
+    var items = MHB.todayItems(p.id);
+    var dueItems = items.filter(function (s) { return s.status !== "later"; });
+    var taken = dueItems.filter(function (s) { return s.status === "taken" || s.status === "late"; }).length;
+    var missed = items.filter(function (s) { return s.status === "missed"; }).length;
+    var skipped = items.filter(function (s) { return s.status === "skipped"; }).length;
+    var late = items.filter(function (s) { return s.status === "late"; }).length;
+    var dueNow = items.filter(function (s) { return s.status === "due"; }).length;
+    var later = items.filter(function (s) { return s.status === "later"; }).length;
+    var prn = MHB.prnMedsFor(p.id);
+    var lowMeds = (MHB.state.meds || []).filter(function (m) { return m.patient_id === p.id && m.active && MHB.isLowStock(m); });
+    var hero = heroSlot(items);
+    var heroIndex = hero ? items.indexOf(hero) + 1 : 0;
+    var totalDue = dueItems.length;
+    var pct = totalDue ? Math.round((taken / totalDue) * 100) : 0;
+    var context = p.is_self ? "Profil saya" : "Dirawat oleh " + MHB.state.session.account_name.split(" ")[0] + " (" + MHB.caregiverRelation(p) + ")";
+    var chips = "";
+    if (missed) chips += '<span class="chip chip-err">' + ic("clock-alert") + missed + ' terlewat</span>';
+    if (late) chips += '<span class="chip chip-warn">' + ic("clock") + late + ' terlambat</span>';
+    if (skipped) chips += '<span class="chip chip-muted">' + ic("ban") + skipped + ' dilewati</span>';
+    if (dueNow) chips += '<span class="chip chip-info">' + ic("clock") + dueNow + ' waktunya sekarang</span>';
+    if (later) chips += '<span class="chip chip-muted">' + ic("clock") + later + ' belum waktunya</span>';
+
+    var html = syncLine();
+    html += '<div class="page-head"><h1>Hari ini</h1>' +
+      '<p class="sub">' + esc(MHB.formatLongDate(MHB.today)) + '</p></div>';
+
+    html += '<section class="card day-card" aria-label="Progres hari ini">' +
+      '<div class="day-date">Progres hari ini' +
+        MHB.helpBtn({ title: "Cara menghitung progres", label: "Info cara menghitung progres",
+          body: totalDue ? "Dihitung sampai " + MHB.now + " WIB. Dosis yang belum jatuh tempo tidak dihitung." : "Belum ada dosis terjadwal untuk hari ini." }) +
+      '</div>' +
+      '<div class="day-progress"><div><div class="big">' + taken + '<span class="of">dari ' + totalDue + ' dosis</span></div>' +
+      '</div>' +
+      '<span class="chip chip-primary">' + pct + '%</span></div>' +
+      '<div class="meter" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '" aria-label="Progres dosis hari ini"><span style="width:' + pct + '%"></span></div>' +
+      (chips ? '<div class="stat-chips">' + chips + '</div>' : "") +
+    '</section>';
+
+    if (lowMeds.length) {
+      var lm = lowMeds[0];
+      html += '<div class="notice notice-warn">' + ic("alert") + '<div class="grow"><b>Stok menipis' + (lowMeds.length > 1 ? " (" + lowMeds.length + " obat)" : "") + '</b>' +
+        '<p>' + esc(lm.name) + ' sisa ' + esc(lm.stock) + ' ' + esc(lm.stock_unit || "unit") + ' · ambang ' + esc(lm.refill_threshold) + ' <a class="link" href="04-obat-detail.html?id=' + encodeURIComponent(lm.id) + '">Atur stok</a></p></div>' +
+        '</div>';
+    }
+
+    if (hero) {
+      html += heroCard(hero, p, heroIndex, items.length);
+    } else if (!items.length) {
+      html += '<div class="card empty-state">' + ic("pill") + '<p>Belum ada obat hari ini untuk ' + esc(p.name) + '.</p>' +
+        '<a class="btn btn-primary" href="03-obat-tambah.html">' + ic("plus") + ' Tambah obat</a></div>';
+    } else {
+      html += doneCard(items, p);
+    }
+
+    if (items.length) {
+      html += '<section class="stack-sm"><div class="section-head"><h2>Jadwal hari ini</h2><span class="count">' + items.length + ' dosis</span></div>' +
+        '<div class="dose-list">' + items.map(doseRow).join("") + '</div></section>';
+    }
+
+    if (prn.length) {
+      html += '<section class="stack-sm"><div class="section-head"><h2>Sesuai kebutuhan</h2><span class="count">Tidak dijadwalkan</span></div>' +
+        '<div class="stack-sm">' + prn.map(function (m) { return prnCard(m, p); }).join("") + '</div></section>';
+    }
+
+    html += '<div class="stack-sm">' +
+      '<a class="quick-link" href="06-catatan.html"><span class="q-ic">' + ic("square-pen") + '</span><span class="q-copy grow"><b>Catat keluhan</b><span>Efek samping atau pertanyaan untuk dokter</span></span>' + ic("chev-right") + '</a>' +
+      '<a class="quick-link" href="07-laporan-dokter.html"><span class="q-ic">' + ic("file") + '</span><span class="q-copy grow"><b>Laporan untuk dokter</b><span>Ringkasan 7–30 hari, siap dibagikan</span></span>' + ic("chev-right") + '</a>' +
+    '</div>';
+
+    page.innerHTML = html;
+    MHB.hydrateIcons(page);
+
+    var slots = {};
+    items.forEach(function (s) { slots[s.med.id + "|" + s.time.id] = s; });
+
+    page.querySelectorAll("[data-taken]").forEach(function (b) {
+      b.addEventListener("click", function () { if (hero) MHB.markTaken(hero); });
+    });
+    page.querySelectorAll("[data-snooze]").forEach(function (b) {
+      b.addEventListener("click", function () { if (hero) MHB.snoozeSlot(hero); });
+    });
+    page.querySelectorAll("[data-skip]").forEach(function (b) {
+      b.addEventListener("click", function () { if (hero) MHB.openSkipSheet(hero); });
+    });
+    page.querySelectorAll("[data-late]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var slot = slots[b.getAttribute("data-late")];
+        if (slot) MHB.markTaken(slot);
+      });
+    });
+    page.querySelectorAll("[data-prn]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var med = (MHB.state.meds || []).find(function (x) { return x.id === b.getAttribute("data-prn"); });
+        if (med) MHB.recordPrn(med);
+      });
+    });
+  }
+
+  MHB.appbar();
+  MHB.renderNav("today");
+  render();
+  MHB.onChange(render);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="id" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Riwayat · MedHabit</title>
+<script>(function(){try{var t=localStorage.getItem('medhabit.theme');if(t){document.documentElement.dataset.theme=t;document.documentElement.classList.toggle('dark',t==='dark');}}catch(e){}})();</script>
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body class="wireframe">
+<div class="app">
+  <header class="appbar" id="appbar"></header>
+  <main class="page" id="page"></main>
+  <footer class="app-foot"><b>Data contoh untuk wireframe.</b> Nama dan angka fiktif.</footer>
+  <nav class="bottom-nav" id="bottomnav" aria-label="Navigasi utama"></nav>
+</div>
+
+<script src="assets/icons.js"></script>
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+<script>
+(function () {
+  "use strict";
+  var page = document.getElementById("page");
+  var days = 7;
+
+  function ic(name) { return '<span class="ic" data-ic="' + name + '"></span>'; }
+  function esc(s) { return MHB.esc(s); }
+  function labelDate(date) { return date === MHB.today ? "Hari ini" : MHB.formatDateShort(date); }
+
+  function exceptionsFor(p, start) {
+    var list = [];
+    (MHB.state.history || []).forEach(function (h) {
+      if (h.patient_id !== p.id || h.date < start || h.date > MHB.today) return;
+      if (h.status !== "missed" && h.status !== "skipped") return;
+      var med = (MHB.state.meds || []).find(function (m) { return m.id === h.med_id; });
+      if (!med) return;
+      list.push({ date: h.date, time: h.time, time_id: h.time_id, med: med, status: h.status, reason: null, today: false, ref: h });
+    });
+    MHB.todayItems(p.id).forEach(function (slot) {
+      if (slot.status !== "missed" && slot.status !== "skipped") return;
+      list.push({ date: MHB.today, time: slot.time.time, time_id: slot.time.id, med: slot.med, status: slot.status, reason: slot.log && slot.log.reason, today: true, ref: slot });
+    });
+    list.sort(function (a, b) {
+      if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+      return a.time < b.time ? 1 : -1;
+    });
+    return list;
+  }
+
+  function correctException(item, p) {
+    var isMissed = item.status === "missed";
+    if (!isMissed) {
+      MHB.confirmSheet({
+        title: "Batalkan status dilewati?",
+        sub: "Dosis yang dilewati akan ditandai sudah diminum. Alasan yang sudah tercatat akan hilang.",
+        confirmText: "Tandai sudah diminum",
+        cancelText: "Biarkan"
+      }, function () { applyCorrection(item, p); });
+    } else {
+      MHB.sheet({
+        title: "Koreksi catatan dosis",
+        sub: item.med.name + " " + item.med.strength + " · " + item.time + " · " + labelDate(item.date),
+        body: '<div class="notice notice-info">' + ic("info") + '<div><b>Catatan akan ditandai sudah diminum</b><p>Waktu minum dicatat sekarang (' + esc(MHB.now) + ' WIB). Koreksi ini masuk ke riwayat dan laporan dokter.</p></div></div>' +
+          '<p class="help">Hanya gunakan bila pasien sudah minum tetapi belum dicatat.</p>',
+        actions: '<button class="btn btn-primary btn-block" type="button" data-correct-confirm>Tandai sudah diminum</button>' +
+          '<button class="btn btn-secondary btn-block" type="button" data-cancel>Biarkan</button>',
+        onMount: function (el, close) {
+          el.querySelector("[data-cancel]").addEventListener("click", close);
+          el.querySelector("[data-correct-confirm]").addEventListener("click", function () {
+            close();
+            applyCorrection(item, p);
+          });
+        }
+      });
+    }
+  }
+
+  function applyCorrection(item, p) {
+    if (item.today) {
+      var slot = MHB.todayItems(p.id).find(function (s) {
+        return s.med.id === item.med.id && s.time.id === item.time_id;
+      });
+      if (slot) MHB.markTaken(slot);
+      return;
+    }
+    item.ref.status = "taken";
+    item.ref.corrected_at = MHB.now;
+    item.ref.taken_at = MHB.now;
+    MHB.saveState();
+    MHB.toast("ok", "Catatan dikoreksi", item.med.name + " " + item.time + " ditandai sudah diminum.");
+    MHB.emit();
+  }
+
+  function render() {
+    var p = MHB.activePatient();
+    var start = MHB.addDays(MHB.today, -(days - 1));
+    var stats = MHB.statsFor(p.id, start, MHB.today);
+    var series = MHB.dailySeries(p.id, 7);
+    var top = MHB.topMissed(stats);
+    var topTime = MHB.topMissedTime(stats);
+    var effectiveMissed = stats.missed + stats.pending;
+    var ex = exceptionsFor(p, start);
+    var shown = ex.slice(0, 8);
+
+    var html = '<div class="page-head"><h1>Riwayat</h1></div>';
+
+    html += '<div class="segmented" role="group" aria-label="Periode riwayat">' +
+      [7, 30].map(function (d) {
+        return '<button class="seg-btn ' + (days === d ? "active" : "") + '" type="button" data-days="' + d + '" aria-pressed="' + (days === d) + '">' + d + ' hari</button>';
+      }).join("") + '</div>';
+
+    html += '<section class="card">' +
+      '<div class="stats-head"><div><div class="eyebrow-row"><span class="eyebrow">Kepatuhan ' + days + ' hari</span>' +
+        MHB.helpBtn({ title: "Cara menghitung kepatuhan", label: "Info cara menghitung kepatuhan", body: "Persentase dihitung otomatis dari catatan. Dosis yang belum jatuh tempo tidak dihitung. Dosis yang tidak dicatat setelah jatuh tempo dihitung terlewat." }) +
+        '</div>' +
+        '<div class="stats-big">' + stats.percent + '<small>%</small></div>' +
+        '<div class="stats-sub">Dari ' + stats.due + ' dosis yang sudah jatuh tempo.</div></div>' +
+        '<span class="chip ' + (stats.percent >= 85 ? "chip-ok" : stats.percent >= 60 ? "chip-warn" : "chip-err") + '">' + (stats.percent >= 85 ? "Cukup baik" : stats.percent >= 60 ? "Perlu perhatian" : "Perlu ditemani") + '</span></div>' +
+      '<hr class="divider">' +
+      '<div class="stat-list">' +
+        '<div class="stat-tile"><b>' + stats.taken + '</b><span>Diminum</span></div>' +
+        '<div class="stat-tile"><b>' + effectiveMissed + '</b><span>Terlewat</span></div>' +
+        '<div class="stat-tile"><b>' + stats.skipped + '</b><span>Dilewati</span></div>' +
+      '</div>' +
+      '<div class="stat-chips" style="margin-top:.65rem">' +
+        (stats.late ? '<span class="chip chip-warn">' + ic("clock") + stats.late + ' terlambat</span>' : "") +
+        (stats.pending ? '<span class="chip chip-info">' + ic("clock") + stats.pending + ' belum dicatat</span>' : "") +
+        '<span class="chip chip-muted">' + ic("calendar") + esc(MHB.rangeLabel(start, MHB.today)) + '</span>' +
+      '</div>' +
+    '</section>';
+
+    html += '<section class="card"><div class="section-head"><h2>7 hari terakhir</h2><span class="count">diminum / jatuh tempo</span></div>';
+    html += '<div class="chart" role="img" aria-label="Grafik kepatuhan 7 hari terakhir">' + series.map(function (d) {
+      var pct = d.pct;
+      var cls = pct === null ? "" : pct >= 85 ? "" : pct >= 60 ? "mid" : "bad";
+      var barStyle = "height:" + (pct === null ? 0 : pct) + "%" + (pct === null ? ";min-height:0" : "");
+      return '<div class="chart-col">' +
+        '<span class="chart-val">' + (pct === null ? "–" : d.taken + "/" + d.due) + '</span>' +
+        '<div class="chart-track"><span class="chart-bar ' + cls + '" style="' + barStyle + '"></span></div>' +
+        '<span class="chart-day ' + (d.today ? "today" : "") + '">' + esc(d.weekday) + '</span>' +
+      '</div>';
+    }).join("") + '</div></section>';
+
+    html += '<section class="card"><div class="section-head"><h2>Paling sering terlewat</h2></div>';
+    if (top) {
+      html += '<div class="stock-warning" style="margin-top:.55rem"><span class="ic" data-ic="clock-alert" style="color:var(--err)"></span>' +
+        '<div class="grow"><b>' + esc(top.med.name) + ' ' + esc(top.med.strength) + '</b>' +
+        '<span>' + top.missed + ' kali terlewat dalam ' + days + ' hari' + (topTime ? ' · paling sering jam ' + esc(topTime.time.replace(":", ".")) + ' (' + topTime.count + '×)' : '') + '</span></div></div>';
+    } else {
+      html += '<p class="help" style="margin-top:.5rem">Tidak ada dosis terjadwal yang terlewat pada periode ini.</p>';
+    }
+    html += '</section>';
+
+    html += '<section class="stack-sm"><div class="section-head"><h2>Kejadian terlewat</h2><span class="count">' + ex.length + ' catatan</span></div>';
+    if (!shown.length) {
+      html += '<div class="card empty-state">' + ic("circle-check") + '<p>Semua dosis terjadwal pada periode ini tercatat.</p></div>';
+    } else {
+      html += '<div class="exceptions">' + shown.map(function (item, i) {
+        var reason = item.status === "skipped" ? " · " + (item.reason || "dilewati") : "";
+        var btn = item.status === "missed" ? '<button class="link-btn" type="button" data-correct="' + i + '">Koreksi</button>' : "";
+        return '<div class="exception-row">' +
+          '<span class="date">' + esc(labelDate(item.date)) + '</span>' +
+          '<span class="grow"><b>' + esc(item.med.name) + ' <span class="muted" style="font-weight:500">' + esc(item.med.strength) + '</span></b>' +
+          '<span>' + esc(item.time) + ' · ' + (item.status === "missed" ? "tidak dicatat" : "dilewati" + reason) + '</span></span>' +
+          btn +
+        '</div>';
+      }).join("") + '</div>';
+      if (ex.length > shown.length) html += '<p class="help">Menampilkan ' + shown.length + ' dari ' + ex.length + ' catatan terbaru.</p>';
+    }
+    html += '</section>';
+
+    html += '<a class="btn btn-secondary btn-block" href="07-laporan-dokter.html">' + ic("file") + ' Laporan untuk dokter</a>';
+
+    page.innerHTML = html;
+    MHB.hydrateIcons(page);
+
+    page.querySelectorAll("[data-days]").forEach(function (b) {
+      b.addEventListener("click", function () { days = Number(b.getAttribute("data-days")); render(); });
+    });
+    page.querySelectorAll("[data-correct]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var item = shown[Number(b.getAttribute("data-correct"))];
+        if (item) correctException(item, p);
+      });
+    });
+  }
+
+  MHB.appbar();
+  MHB.renderNav("riwayat");
+  render();
+  MHB.onChange(render);
+})();
+</script>
+</body>
+</html>

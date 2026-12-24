@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="id" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tambah obat · MedHabit</title>
+<script>(function(){try{var t=localStorage.getItem('medhabit.theme');if(t){document.documentElement.dataset.theme=t;document.documentElement.classList.toggle('dark',t==='dark');}}catch(e){}})();</script>
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body class="wireframe no-nav-page">
+<div class="app">
+  <header class="appbar" id="appbar"></header>
+  <main class="page no-nav has-fixed-actions" id="page"></main>
+</div>
+
+<script src="assets/icons.js"></script>
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+<script>
+(function () {
+  "use strict";
+  var page = document.getElementById("page");
+  var params = new URLSearchParams(location.search);
+  var editId = params.get("id");
+  var existing = editId ? (MHB.state.meds || []).find(function (m) { return m.id === editId; }) : null;
+  var step = 0;
+
+  var LABELS = ["Nama & dosis", "Aturan pakai", "Jam minum", "Stok"];
+  var PRESETS = {
+    once: { title: "1× sehari", desc: "Pagi · 07:00, sesudah sarapan", times: [{ time: "07:00", label: "Sesudah sarapan" }] },
+    twice: { title: "2× sehari", desc: "Pagi & malam · 07:00, 19:00", times: [{ time: "07:00", label: "Sesudah sarapan" }, { time: "19:00", label: "Sesudah makan malam" }] },
+    thrice: { title: "3× sehari", desc: "Sesudah makan · 07:00, 13:00, 19:00", times: [{ time: "07:00", label: "Sesudah sarapan" }, { time: "13:00", label: "Sesudah makan siang" }, { time: "19:00", label: "Sesudah makan malam" }] },
+    prn: { title: "Sesuai kebutuhan", desc: "Tanpa jam tetap. Dicatat saat benar-benar dipakai.", times: [] }
+  };
+  var TIME_LABELS = ["Sesudah sarapan", "Sesudah makan siang", "Sesudah makan malam", "Sebelum makan", "Saat makan", "Pagi", "Malam"];
+
+  function presetKeyFor(m) {
+    if (m.as_needed) return "prn";
+    if (m.times && m.times.length >= 3) return "thrice";
+    if (m.times && m.times.length === 2) return "twice";
+    return "once";
+  }
+
+  var model = {
+    name: "", strength: "", form: "tablet", dose_amount: 1, dose_unit: "tablet",
+    preset: "once", times: PRESETS.once.times.map(function (t) { return { id: "t-new-" + t.time.replace(":", ""), time: t.time, label: t.label }; }),
+    as_needed: false, prn_max_per_day: 4, must_finish: false,
+    stock: 14, stock_unit: "tablet", refill_threshold: 5, private_note: ""
+  };
+
+  if (existing) {
+    model.name = existing.name || "";
+    model.strength = existing.strength || "";
+    model.form = existing.form || "tablet";
+    model.dose_amount = existing.dose_amount || 1;
+    model.dose_unit = existing.dose_unit || "tablet";
+    model.preset = presetKeyFor(existing);
+    model.times = (existing.times || []).map(function (t) { return { id: t.id, time: t.time, label: t.label }; });
+    model.as_needed = !!existing.as_needed;
+    model.prn_max_per_day = existing.prn_max_per_day || 4;
+    model.must_finish = !!existing.must_finish;
+    model.stock = existing.stock;
+    model.stock_unit = existing.stock_unit || existing.dose_unit || "tablet";
+    model.refill_threshold = existing.refill_threshold || 0;
+    model.private_note = existing.private_note || "";
+  } else if (MHB.activePatient().is_self) {
+    /* nilai awal netral; pengguna mengisi sesuai resep */
+  }
+
+  function ic(name) { return '<span class="ic" data-ic="' + name + '"></span>'; }
+  function esc(s) { return MHB.esc(s); }
+  function options(list, selected) {
+    return list.map(function (o) {
+      return '<option value="' + esc(o) + '"' + (o === selected ? " selected" : "") + '>' + esc(o) + '</option>';
+    }).join("");
+  }
+  function cmd(selected) {
+    return (selected ? "[]" : "");
+  }
+
+  function validateName() {
+    var err = document.getElementById("nameError");
+    var input = document.getElementById("medName");
+    var ok = model.name.trim().length > 0;
+    if (err) err.hidden = ok;
+    if (!ok && input) input.focus();
+    return ok;
+  }
+
+  function syncStep() {
+    if (step === 0) {
+      var n = document.getElementById("medName");
+      var st = document.getElementById("medStrength");
+      var fm = document.getElementById("medForm");
+      var da = document.getElementById("doseAmount");
+      var du = document.getElementById("doseUnit");
+      if (n) model.name = n.value;
+      if (st) model.strength = st.value;
+      if (fm) model.form = fm.value;
+      if (da) model.dose_amount = Number(da.value) || 1;
+      if (du) { model.dose_unit = du.value; model.stock_unit = du.value; }
+    } else if (step === 2) {
+      if (model.as_needed) {
+        var mx = document.getElementById("prnMax");
+        if (mx) model.prn_max_per_day = Math.max(1, parseInt(mx.value, 10) || 1);
+      } else {
+        model.times.forEach(function (t, i) {
+          var time = document.querySelector('[data-time="' + i + '"]');
+          var label = document.querySelector('[data-time-label="' + i + '"]');
+          if (time) t.time = time.value || t.time;
+          if (label) t.label = label.value;
+        });
+      }
+    } else if (step === 3) {
+      var s = document.getElementById("stockNow");
+      var th = document.getElementById("stockThreshold");
+      var note = document.getElementById("privateNote");
+      if (s) model.stock = Math.max(0, parseInt(s.value, 10) || 0);
+      if (th) model.refill_threshold = Math.max(0, parseInt(th.value, 10) || 0);
+      if (note) model.private_note = note.value;
+    }
+  }
+
+  function currentStepOk() {
+    if (step === 0) return validateName();
+    if (step === 3) {
+      var s = document.getElementById("stockNow");
+      if (s && String(s.value).trim() === "") {
+        MHB.toast("err", "Stok belum diisi", "Isi jumlah stok 0 atau lebih.");
+        s.focus();
+        return false;
+      }
+    }
+    return true;
+  }
+
+  function applyPreset(key) {
+    if (!PRESETS[key]) return;
+    model.preset = key;
+    model.as_needed = key === "prn";
+    if (model.as_needed) {
+      model.times = [];
+      model.must_finish = false;
+    } else {
+      model.times = PRESETS[key].times.map(function (t) {
+        return { id: "t-new-" + t.time.replace(":", ""), time: t.time, label: t.label };
+      });
+    }
+  }
+
+  function stepPanel() {
+    if (step === 0) {
+      return '<div class="step-panel">' +
+        '<h2>Apa nama obatnya?</h2>' +
+        '<p class="step-desc">Tulis sesuai resep atau kemasan. Dosis tidak dihitung dari berat badan atau usia.</p>' +
+        '<div class="field"><label class="label" for="medName">Nama obat</label>' +
+          '<input class="input" id="medName" value="' + esc(model.name) + '" placeholder="Contoh: Amlodipine" autocomplete="off" data-autofocus>' +
+          '<p class="field-error" id="nameError" hidden>Nama obat belum diisi.</p></div>' +
+        '<div class="form-grid-2">' +
+          '<div class="field"><label class="label" for="medStrength">Kekuatan <span class="optional">opsional</span></label>' +
+            '<input class="input" id="medStrength" value="' + esc(model.strength) + '" placeholder="5 mg"></div>' +
+          '<div class="field"><label class="label" for="medForm">Bentuk</label>' +
+            '<select class="select" id="medForm">' + options(["tablet", "kapsul", "sirup", "tetes", "salep"], model.form) + '</select></div>' +
+        '</div>' +
+        '<div class="form-grid-2">' +
+          '<div class="field"><label class="label" for="doseAmount">Jumlah per minum</label>' +
+            '<input class="input" id="doseAmount" type="number" min="1" step="1" inputmode="numeric" value="' + esc(model.dose_amount) + '"></div>' +
+          '<div class="field"><label class="label" for="doseUnit">Satuan</label>' +
+            '<select class="select" id="doseUnit">' + options(["tablet", "kapsul", "mL", "tetes", "sachet"], model.dose_unit) + '</select></div>' +
+        '</div>' +
+      '</div>';
+    }
+    if (step === 1) {
+      var presetHtml = Object.keys(PRESETS).map(function (key) {
+        var p = PRESETS[key];
+        return '<button class="preset-card" type="button" data-preset="' + key + '" aria-pressed="' + (model.preset === key) + '">' +
+          '<span class="radio-mark"></span><span class="p-copy"><span class="p-title">' + esc(p.title) + '</span><span class="p-desc">' + esc(p.desc) + '</span></span>' +
+        '</button>';
+      }).join("");
+      return '<div class="step-panel">' +
+        '<h2>Berapa kali diminum?</h2>' +
+        '<p class="step-desc">Pilih pola yang paling dekat. Jam bisa diubah nanti.</p>' +
+        '<div class="preset-list">' + presetHtml + '</div>' +
+        (model.as_needed ? "" :
+          '<div class="check-row"><input type="checkbox" id="mustFinish"' + (model.must_finish ? " checked" : "") + '>' +
+          '<label for="mustFinish">Habiskan obat</label></div>') +
+      '</div>';
+    }
+    if (step === 2) {
+      if (model.as_needed) {
+        return '<div class="step-panel">' +
+          '<h2>Batas pemakaian</h2>' +
+          '<p class="step-desc">Dicatat saat dipakai, bukan pada jam tertentu.</p>' +
+          '<div class="field"><label class="label" for="prnMax">Maksimal per hari</label>' +
+            '<input class="input" id="prnMax" type="number" min="1" step="1" inputmode="numeric" value="' + esc(model.prn_max_per_day) + '" data-autofocus></div>' +
+        '</div>';
+      }
+      var rows = model.times.map(function (t, i) {
+        var labels = TIME_LABELS.indexOf(t.label) >= 0 ? TIME_LABELS.slice() : [t.label].concat(TIME_LABELS);
+        return '<div class="schedule-item">' +
+          '<input class="input" type="time" data-time="' + i + '" value="' + esc(t.time) + '" aria-label="Jam minum ' + (i + 1) + '" style="flex:0 0 8.4rem;min-height:44px">' +
+          '<select class="select" data-time-label="' + i + '" aria-label="Keterangan jam ' + (i + 1) + '" style="flex:1;min-height:44px">' + options(labels, t.label) + '</select>' +
+        '</div>';
+      }).join("");
+      return '<div class="step-panel">' +
+        '<h2>Jam berapa saja?</h2>' +
+        '<p class="step-desc">Jam tetap tampil. Keterangan mengikuti kebiasaan makan.</p>' +
+        '<div class="schedule-list">' + rows + '</div>' +
+      '</div>';
+    }
+    return '<div class="step-panel">' +
+      '<h2>Stok dan pengingat</h2>' +
+      '<p class="step-desc">Isi stok yang Anda punya. Stok berkurang setiap dosis tercatat.</p>' +
+      '<div class="form-grid-2">' +
+        '<div class="field"><label class="label" for="stockNow">Stok sekarang</label>' +
+          '<input class="input" id="stockNow" type="number" min="0" step="1" inputmode="numeric" value="' + esc(model.stock) + '" data-autofocus>' +
+          '<p class="help">Satuan: ' + esc(model.stock_unit) + '</p></div>' +
+        '<div class="field"><label class="label" for="stockThreshold">Beri tahu di bawah</label>' +
+          '<input class="input" id="stockThreshold" type="number" min="0" step="1" inputmode="numeric" value="' + esc(model.refill_threshold) + '"></div>' +
+      '</div>' +
+      '<div class="field"><label class="label" for="privateNote">Catatan pribadi obat <span class="optional">opsional</span></label>' +
+        '<textarea class="textarea" id="privateNote" placeholder="Contoh: biasanya pusing kalau diminum sebelum sarapan.">' + esc(model.private_note) + '</textarea></div>' +
+    '</div>';
+  }
+
+  function render(silent) {
+    page.innerHTML =
+      '<h1 class="sr-only">Tambah obat</h1>' +
+      '<div class="stepper">' + LABELS.map(function (label, i) {
+        return '<div class="step-item ' + (i < step ? "done" : i === step ? "active" : "") + '">' +
+          '<span class="step-dot">' + (i < step ? "✓" : (i + 1)) + '</span><span class="step-label">' + label + '</span></div>';
+      }).join("") + '</div>' +
+      '<div class="stack-sm"><span class="step-count">Langkah ' + (step + 1) + ' dari 4</span>' + stepPanel() + '</div>' +
+      '<footer class="app-foot"><b>Data contoh untuk wireframe.</b> Nama dan angka fiktif.</footer>' +
+      '<div class="fixed-actions">' +
+        '<button class="btn btn-primary btn-block" type="button" id="nextBtn">' + (step === 3 ? "Simpan obat" : "Lanjut") + '</button>' +
+        '<button class="btn btn-ghost btn-block" type="button" id="backBtn">' + (step === 0 ? "Batal" : "Kembali") + '</button>' +
+      '</div>';
+    MHB.hydrateIcons(page);
+    if (step === 0) {
+      ["medName", "medStrength", "medForm", "doseAmount", "doseUnit"].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener("input", function () {
+          if (id === "medName") { model.name = el.value; var err = document.getElementById("nameError"); if (err) err.hidden = el.value.trim().length > 0; }
+          else if (id === "medStrength") model.strength = el.value;
+          else if (id === "medForm") model.form = el.value;
+          else if (id === "doseAmount") model.dose_amount = Number(el.value) || 1;
+          else if (id === "doseUnit") { model.dose_unit = el.value; model.stock_unit = el.value; }
+        });
+        el.addEventListener("change", function () {
+          if (id === "doseUnit") { model.dose_unit = el.value; model.stock_unit = el.value; }
+        });
+      });
+    }
+    if (step === 1) {
+      page.querySelectorAll("[data-preset]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          applyPreset(b.getAttribute("data-preset"));
+          render();
+        });
+      });
+      var mf = document.getElementById("mustFinish");
+      if (mf) mf.addEventListener("change", function () { model.must_finish = mf.checked; });
+    }
+    if (step === 2) {
+      var mx = document.getElementById("prnMax");
+      if (mx) mx.addEventListener("input", function () { model.prn_max_per_day = Math.max(1, parseInt(mx.value, 10) || 1); });
+      page.querySelectorAll("[data-time]").forEach(function (el) {
+        el.addEventListener("input", function () {
+          var i = Number(el.getAttribute("data-time"));
+          if (model.times[i]) model.times[i].time = el.value;
+        });
+      });
+      page.querySelectorAll("[data-time-label]").forEach(function (el) {
+        el.addEventListener("change", function () {
+          var i = Number(el.getAttribute("data-time-label"));
+          if (model.times[i]) model.times[i].label = el.value;
+        });
+      });
+    }
+    if (step === 3) {
+      ["stockNow", "stockThreshold", "privateNote"].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener("input", function () {
+          if (id === "stockNow") model.stock = Math.max(0, parseInt(el.value, 10) || 0);
+          else if (id === "stockThreshold") model.refill_threshold = Math.max(0, parseInt(el.value, 10) || 0);
+          else model.private_note = el.value;
+        });
+      });
+    }
+    document.getElementById("nextBtn").addEventListener("click", function () {
+      syncStep();
+      if (!currentStepOk()) return;
+      if (step === 3) { save(); return; }
+      step++;
+      render();
+    });
+    document.getElementById("backBtn").addEventListener("click", function () {
+      syncStep();
+      if (step === 0) { location.href = "03-obat.html"; return; }
+      step--;
+      render();
+    });
+    if (!silent) {
+      var focus = page.querySelector("[data-autofocus]");
+      if (focus) { try { focus.focus(); } catch (e) {} }
+    }
+  }
+
+  function save() {
+    var p = MHB.activePatient();
+    var cleanName = model.name.trim();
+    if (!cleanName) { step = 0; render(); validateName(); return; }
+    var jun = {
+      name: cleanName, strength: model.strength.trim(), form: model.form,
+      dose_amount: Number(model.dose_amount) || 1, dose_unit: model.dose_unit,
+      as_needed: !!model.as_needed,
+      prn_max_per_day: model.as_needed ? Math.max(1, Number(model.prn_max_per_day) || 1) : 0,
+      must_finish: model.as_needed ? false : !!model.must_finish,
+      stock: Math.max(0, Number(model.stock) || 0),
+      stock_unit: model.stock_unit || model.dose_unit,
+      refill_threshold: Math.max(0, Number(model.refill_threshold) || 0),
+      private_note: model.private_note.trim()
+    };
+    var med;
+    if (existing) {
+      med = existing;
+      med.name = jun.name; med.strength = jun.strength; med.form = jun.form;
+      med.dose_amount = jun.dose_amount; med.dose_unit = jun.dose_unit;
+      med.as_needed = jun.as_needed; med.prn_max_per_day = jun.prn_max_per_day;
+      med.must_finish = jun.must_finish; med.stock = jun.stock;
+      med.stock_unit = jun.stock_unit; med.refill_threshold = jun.refill_threshold;
+      med.private_note = jun.private_note;
+      med.times = model.as_needed ? [] : model.times.map(function (t, i) {
+        return { id: t.id || ("t-new-" + i), time: t.time, label: t.label };
+      });
+    } else {
+      var id = MHB.newId("m");
+      var palette = ["teal", "green", "amber", "blue", "violet"];
+      med = {
+        id: id, patient_id: p.id, name: jun.name, strength: jun.strength, color: palette[(MHB.state.meds || []).filter(function (m) { return m.patient_id === p.id; }).length % palette.length],
+        dose_amount: jun.dose_amount, dose_unit: jun.dose_unit, form: jun.form,
+        times: model.as_needed ? [] : model.times.map(function (t, i) {
+          return { id: "t-" + id + "-" + i, time: t.time, label: t.label };
+        }),
+        as_needed: jun.as_needed, prn_max_per_day: jun.prn_max_per_day, must_finish: jun.must_finish,
+        start_date: MHB.today, end_date: null, active: true,
+        stock: jun.stock, stock_unit: jun.stock_unit, refill_threshold: jun.refill_threshold,
+        private_note: jun.private_note
+      };
+    }
+    MHB.saveMed(med);
+    location.href = "04-obat-detail.html?id=" + encodeURIComponent(med.id);
+  }
+
+  MHB.appbar({
+    back: "03-obat.html",
+    title: existing ? "Ubah obat" : "Tambah obat",
+    sub: MHB.activePatient().name + " · " + (MHB.activePatient().is_self ? "Profil saya" : MHB.relationLabel(MHB.activePatient().relation))
+  });
+  render(true);
+})();
+</script>
+</body>
+</html>
