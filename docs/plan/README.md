@@ -29,6 +29,7 @@ Repo lama: `/home/friendly/Project/pantau-obat` @ `4f714fe` (dipakai sebagai sum
 | 03 | [03-data-model.md](03-data-model.md) | Tabel server, SQLite client, change log, occurrence key, enum |
 | 04 | [04-implementation-plan.md](04-implementation-plan.md) | Fase 0–8 (termasuk 4B laporan dokter), tugas, file, verifikasi |
 | 05 | [05-riset-pasar-indonesia.md](05-riset-pasar-indonesia.md) | Riset pasar Indonesia: kebiasaan pengobatan, caregiver, UI/UX, laporan dokter |
+| 06 | [06-form-obat-multistep.md](06-form-obat-multistep.md) | Form obat multi-step, draft per langkah, dan state back Android |
 | — | [../design/prinsip-ui-ux-indonesia.md](../design/prinsip-ui-ux-indonesia.md) | Aturan UI/UX Indonesia yang mengikat wireframe/implementasi |
 | — | [../design/laporan-dokter.md](../design/laporan-dokter.md) | Spesifikasi isi, data, privasi, dan ekspor laporan dokter |
 | — | [../api/api-v3.md](../api/api-v3.md) | Endpoint + bentuk payload sync |

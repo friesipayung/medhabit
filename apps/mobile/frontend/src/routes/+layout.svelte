@@ -6,6 +6,7 @@
 	import { onMount } from 'svelte';
 	import { app } from '#lib/state.svelte.ts';
 	import { theme } from '#lib/theme.svelte.ts';
+	import { handleBack } from '#lib/back.ts';
 	import Logo from '#lib/components/Logo.svelte';
 	import ToastStack from '#lib/components/ToastStack.svelte';
 
@@ -13,7 +14,13 @@
 
 	theme.init();
 	onMount(() => {
+		(window as any).__medhabitBackHandler = handleBack;
 		void app.init();
+		return () => {
+			if ((window as any).__medhabitBackHandler === handleBack) {
+				delete (window as any).__medhabitBackHandler;
+			}
+		};
 	});
 
 	async function retry() {

@@ -18,10 +18,14 @@ import android.os.PowerManager;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.Color;
+import android.graphics.Insets;
 import android.provider.MediaStore;
 import android.provider.OpenableColumns;
 import android.util.Base64;
 import android.util.Log;
+import android.view.View;
+import android.view.WindowInsets;
 import android.webkit.ConsoleMessage;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -33,8 +37,10 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
 import androidx.annotation.Nullable;
+import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.FileProvider;
+import androidx.core.view.WindowCompat;
 import androidx.webkit.WebViewAssetLoader;
 
 import org.json.JSONObject;
@@ -90,9 +96,20 @@ public class MainActivity extends AppCompatActivity {
     private ConnectivityManager connectivityManager;
     private ConnectivityManager.NetworkCallback networkCallback;
 
+    // Inset aman dalam CSS px (status bar, cutout, gesture bar) untuk WebView.
+    private float safeTopCss = 0f;
+    private float safeRightCss = 0f;
+    private float safeBottomCss = 0f;
+    private float safeLeftCss = 0f;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // targetSdk 36 memaksa edge-to-edge; samakan perilaku di Android lama
+        // lalu kirim inset sistem ke CSS agar header tidak tertimpa status bar.
+        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+        getWindow().setStatusBarColor(Color.TRANSPARENT);
+        getWindow().setNavigationBarColor(Color.TRANSPARENT);
         setContentView(R.layout.activity_main);
 
         String devURL = WailsBridge.devServerURL(this);
@@ -104,6 +121,8 @@ public class MainActivity extends AppCompatActivity {
 
         // Set up WebView
         setupWebView();
+        installSafeAreaInsets();
+        installBackHandler();
 
         // Load the application
         loadApplication();
@@ -226,6 +245,7 @@ public class MainActivity extends AppCompatActivity {
                 // Now that JS listeners are mounted, push a snapshot of the
                 // current battery / network / theme so the UI starts populated.
                 emitSystemSnapshot();
+                pushSafeAreaInsets();
             }
         });
 
@@ -872,6 +892,84 @@ public class MainActivity extends AppCompatActivity {
         // Fires for light/dark switches because the manifest lists uiMode in
         // android:configChanges (otherwise the activity would be recreated).
         emitTheme();
+        View container = findViewById(R.id.main_container);
+        if (container != null) container.requestApplyInsets();
+    }
+
+    /**
+     * Teruskan inset aman (status bar, display cutout, gesture bar) ke CSS.
+     * WebView Android tidak konsisten mengisi env(safe-area-inset-*), jadi
+     * native yang menghitung dan mengirimkannya sebagai variabel CSS.
+     */
+    private void installSafeAreaInsets() {
+        View container = findViewById(R.id.main_container);
+        if (container == null) return;
+        container.setOnApplyWindowInsetsListener((v, insets) -> {
+            int top, bottom, left, right;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                Insets safe = insets.getInsets(
+                        WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+                top = safe.top;
+                bottom = safe.bottom;
+                left = safe.left;
+                right = safe.right;
+            } else {
+                top = insets.getSystemWindowInsetTop();
+                bottom = insets.getSystemWindowInsetBottom();
+                left = insets.getSystemWindowInsetLeft();
+                right = insets.getSystemWindowInsetRight();
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    android.view.DisplayCutout cutout = insets.getDisplayCutout();
+                    if (cutout != null) {
+                        top = Math.max(top, cutout.getSafeInsetTop());
+                        bottom = Math.max(bottom, cutout.getSafeInsetBottom());
+                        left = Math.max(left, cutout.getSafeInsetLeft());
+                        right = Math.max(right, cutout.getSafeInsetRight());
+                    }
+                }
+            }
+            float density = getResources().getDisplayMetrics().density;
+            if (density <= 0f) density = 1f;
+            safeTopCss = top / density;
+            safeRightCss = right / density;
+            safeBottomCss = bottom / density;
+            safeLeftCss = left / density;
+            pushSafeAreaInsets();
+            return insets;
+        });
+        container.requestApplyInsets();
+    }
+
+    private void installBackHandler() {
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                if (webView == null) {
+                    finish();
+                    return;
+                }
+                // Aplikasi menangani back lebih dulu (tutup sheet, kembali ke
+                // langkah form sebelumnya, atau kembali ke daftar obat).
+                webView.evaluateJavascript(
+                        "(function(){try{return window.__medhabitHandleBack?window.__medhabitHandleBack()===true:false}catch(e){return false}})()",
+                        value -> {
+                            if ("true".equals(value)) return;
+                            if (webView != null && webView.canGoBack()) {
+                                webView.goBack();
+                            } else {
+                                finish();
+                            }
+                        });
+            }
+        });
+    }
+
+    private void pushSafeAreaInsets() {
+        if (webView == null) return;
+        String js = String.format(java.util.Locale.US,
+                "window.__medhabitApplySafeArea&&window.__medhabitApplySafeArea(%.2f,%.2f,%.2f,%.2f);",
+                safeTopCss, safeRightCss, safeBottomCss, safeLeftCss);
+        webView.evaluateJavascript(js, null);
     }
 
     @Override
@@ -932,15 +1030,6 @@ public class MainActivity extends AppCompatActivity {
         }
         if (webView != null) {
             webView.destroy();
-        }
-    }
-
-    @Override
-    public void onBackPressed() {
-        if (webView != null && webView.canGoBack()) {
-            webView.goBack();
-        } else {
-            super.onBackPressed();
         }
     }
 }

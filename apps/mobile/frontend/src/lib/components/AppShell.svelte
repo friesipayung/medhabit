@@ -15,6 +15,7 @@
 	} from '@lucide/svelte';
 	import Logo from './Logo.svelte';
 	import { app } from '#lib/state.svelte.ts';
+	import { handleBack } from '#lib/back.ts';
 	import { initials, patientSub } from '#lib/utils.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
 	import { errMessage } from '#lib/api.ts';
@@ -27,6 +28,7 @@
 		back?: string;
 		active?: NavKey;
 		noNav?: boolean;
+		fixedActions?: boolean;
 		showSettings?: boolean;
 		right?: Snippet;
 		children: Snippet;
@@ -38,6 +40,7 @@
 		back = '',
 		active = '',
 		noNav = false,
+		fixedActions = false,
 		showSettings = true,
 		right,
 		children
@@ -94,7 +97,14 @@
 <div class="app">
 	<header class="appbar">
 		{#if back}
-			<a class="icon-btn back-btn" href={back} aria-label="Kembali">
+			<a
+				class="icon-btn back-btn"
+				href={back}
+				aria-label="Kembali"
+				onclick={(event) => {
+					if (handleBack()) event.preventDefault();
+				}}
+			>
 				<ArrowLeft size={22} aria-hidden="true" />
 			</a>
 			<div class="appbar-title-wrap">
@@ -133,7 +143,7 @@
 		{/if}
 	</header>
 
-	<main class="page" class:no-nav={noNav} class:has-fixed-actions={!noNav && false}>
+	<main class="page" class:no-nav={noNav} class:has-fixed-actions={fixedActions}>
 		{@render children()}
 	</main>
 

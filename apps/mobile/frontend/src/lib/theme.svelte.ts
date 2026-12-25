@@ -49,6 +49,9 @@ class ThemeStore {
 		root.dataset.textSize = this.textSize;
 		const meta = document.querySelector('meta[name="theme-color"]');
 		if (meta) meta.setAttribute('content', this.mode === 'dark' ? '#15181d' : '#f6f5f1');
+		// Android: ikon status bar kontras dengan latar aplikasi.
+		const native = (window as unknown as { wails?: { setStatusBar?: (style: string) => void } }).wails;
+		native?.setStatusBar?.(this.mode === 'dark' ? 'light' : 'dark');
 	}
 }
 

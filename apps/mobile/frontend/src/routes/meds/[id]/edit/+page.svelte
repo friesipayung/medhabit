@@ -33,7 +33,7 @@
 
 <svelte:head><title>Ubah obat · MedHabit</title></svelte:head>
 
-<AppShell title="Ubah obat" back={med ? `/meds/${med.id}` : '/meds'} noNav>
+<AppShell title="Ubah obat" back={med ? `/meds/${med.id}` : '/meds'} noNav fixedActions>
 	{#if loading}
 		<div class="card center"><p class="muted">Memuat data obat…</p></div>
 	{:else if error && !med}

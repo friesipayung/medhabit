@@ -17,6 +17,32 @@
 					if (size) document.documentElement.dataset.textSize = size;
 				} catch (e) {}
 			})();
+			// Android WebView tidak selalu mengisi env(safe-area-inset-*);
+			// native mengirim inset sistem (status bar, cutout, gesture bar) ke sini.
+			window.__medhabitApplySafeArea = function (top, right, bottom, left) {
+				var root = document.documentElement.style;
+				function px(value) {
+					var n = Number(value);
+					return (isFinite(n) && n > 0 ? n : 0) + 'px';
+				}
+				root.setProperty('--safe-top', px(top));
+				root.setProperty('--safe-right', px(right));
+				root.setProperty('--safe-bottom', px(bottom));
+				root.setProperty('--safe-left', px(left));
+			};
+			// Native Android memanggil ini saat tombol back ditekan. Handler aplikasi
+			// (mis. kembali ke langkah form sebelumnya) mengembalikan true agar
+			// activity tidak ditutup.
+			window.__medhabitHandleBack = function () {
+				if (typeof window.__medhabitBackHandler === 'function') {
+					try {
+						return window.__medhabitBackHandler() === true;
+					} catch (e) {
+						return false;
+					}
+				}
+				return false;
+			};
 		</script>
 		<link rel="icon" href="%sveltekit.assets%/logo.svg" />
 		%sveltekit.head%

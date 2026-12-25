@@ -60,6 +60,29 @@ export function clockLabel(hour: number, minute: number): string {
 	return `${pad2(hour)}:${pad2(minute)}`;
 }
 
+/** Baca input jam 24 jam yang longgar: "8", "800", "0800", "8:00", "08:00". */
+export function parseClock24(raw: string): { hour: number; minute: number } | null {
+	const value = raw.trim().replace(/[.,]/g, ':');
+	if (!value) return null;
+	let hour: number;
+	let minute: number;
+	if (/^\d{1,2}$/.test(value)) {
+		hour = Number(value);
+		minute = 0;
+	} else if (/^\d{3,4}$/.test(value)) {
+		hour = Number(value.slice(0, -2));
+		minute = Number(value.slice(-2));
+	} else {
+		const match = value.match(/^(\d{1,2}):(\d{1,2})$/);
+		if (!match) return null;
+		hour = Number(match[1]);
+		minute = Number(match[2]);
+	}
+	if (!Number.isInteger(hour) || !Number.isInteger(minute)) return null;
+	if (hour < 0 || hour > 23 || minute < 0 || minute > 59) return null;
+	return { hour, minute };
+}
+
 export function labelForHour(hour: number): string {
 	if (hour >= 4 && hour < 11) return 'morning';
 	if (hour >= 11 && hour < 15) return 'afternoon';

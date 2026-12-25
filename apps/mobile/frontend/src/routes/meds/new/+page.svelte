@@ -12,7 +12,7 @@
 
 <svelte:head><title>Tambah obat · MedHabit</title></svelte:head>
 
-<AppShell title="Tambah obat" back="/meds" noNav>
+<AppShell title="Tambah obat" back="/meds" noNav fixedActions>
 	{#if app.activePatientId}
 		<MedicationForm patientId={app.activePatientId} />
 	{:else}

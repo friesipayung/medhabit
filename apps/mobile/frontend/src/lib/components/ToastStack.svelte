@@ -14,7 +14,7 @@
 	.toast-stack {
 		position: fixed;
 		left: 50%;
-		bottom: calc(var(--nav-h) + 1rem + env(safe-area-inset-bottom, 0px));
+		bottom: calc(var(--nav-h) + 1rem + var(--safe-bottom));
 		transform: translateX(-50%);
 		z-index: 120;
 		display: flex;

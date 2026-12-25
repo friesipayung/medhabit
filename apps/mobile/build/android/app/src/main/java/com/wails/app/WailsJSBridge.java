@@ -116,6 +116,17 @@ public class WailsJSBridge {
     }
 
     /**
+     * Sinkronkan warna ikon status bar dengan tema aplikasi.
+     * style: "dark" = ikon gelap untuk latar terang, "light" = ikon terang.
+     */
+    @JavascriptInterface
+    public void setStatusBar(String style) {
+        if ("light".equals(style) || "dark".equals(style)) {
+            bridge.setStatusBar("{\"style\":\"" + style + "\"}");
+        }
+    }
+
+    /**
      * Send a callback response to JavaScript
      */
     private void sendCallback(String callbackId, String result, String error) {

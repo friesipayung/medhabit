@@ -6,6 +6,7 @@
 	import { Service, errMessage, type SettingsView } from '#lib/api.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
 	import Logo from '#lib/components/Logo.svelte';
+	import Time24Input from '#lib/components/Time24Input.svelte';
 
 	let timezone = $state(app.settings?.timezone ?? 'Asia/Jakarta');
 	let quietStart = $state(app.settings?.quietStart ?? '21:30');
@@ -110,11 +111,23 @@
 				<div class="form-row">
 					<div class="field">
 						<label class="label" for="quiet-start">Mulai</label>
-						<input id="quiet-start" class="input" type="time" bind:value={quietStart} disabled={saving} />
+						<Time24Input
+							inputId="quiet-start"
+							value={quietStart}
+							ariaLabel="Jam tenang mulai"
+							disabled={saving}
+							onValueChange={(value) => (quietStart = value)}
+						/>
 					</div>
 					<div class="field">
 						<label class="label" for="quiet-end">Selesai</label>
-						<input id="quiet-end" class="input" type="time" bind:value={quietEnd} disabled={saving} />
+						<Time24Input
+							inputId="quiet-end"
+							value={quietEnd}
+							ariaLabel="Jam tenang selesai"
+							disabled={saving}
+							onValueChange={(value) => (quietEnd = value)}
+						/>
 					</div>
 				</div>
 			</div>
