@@ -66,6 +66,7 @@ func (s *Server) Handler() http.Handler {
 }
 
 func (s *Server) routes() {
+	s.mux.HandleFunc("GET /{$}", s.root)
 	s.mux.HandleFunc("GET /healthz", s.healthz)
 	s.mux.HandleFunc("GET /readyz", s.readyz)
 
@@ -132,6 +133,16 @@ func (s *Server) routes() {
 	s.mux.Handle("POST /api/v1/admin/catalog/presets/{id}/archive", s.requireAdmin(http.HandlerFunc(s.adminArchiveCatalog)))
 	s.mux.Handle("GET /api/v1/admin/audit", s.requireAdmin(http.HandlerFunc(s.adminListAudit)))
 	s.mux.Handle("GET /api/v1/admin/jobs", s.requireAdmin(http.HandlerFunc(s.adminJobs)))
+}
+
+func (s *Server) root(w http.ResponseWriter, _ *http.Request) {
+	writeData(w, http.StatusOK, map[string]any{
+		"service": "MedHabit API",
+		"status":  "ok",
+		"health":  "/healthz",
+		"ready":   "/readyz",
+		"api":     "/api/v1",
+	})
 }
 
 func (s *Server) healthz(w http.ResponseWriter, _ *http.Request) {
