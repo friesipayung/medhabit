@@ -1,0 +1,115 @@
+name: Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - build
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: go.sum
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: apps/mobile/frontend/package-lock.json
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      # Wails CLI dibangun dari source dan butuh GTK/WebKit dev di host.
+      - name: Install Linux GTK/WebKit deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgtk-4-dev libwebkitgtk-6.0-dev libwebkit2gtk-4.1-dev libsoup-3.0-dev pkg-config
+
+      - name: Install Wails CLI v3.1.0
+        run: go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Install Android SDK packages
+        run: |
+          yes | sdkmanager --licenses >/dev/null 2>&1 || true
+          sdkmanager --install "platforms;android-36" "build-tools;36.0.0" "platform-tools" "ndk;26.3.11579264"
+
+      - name: Install frontend deps
+        run: npm ci
+        working-directory: apps/mobile/frontend
+
+      - name: Generate Wails bindings
+        run: |
+          export PATH="$HOME/go/bin:$PATH"
+          wails3 generate bindings -ts -i -clean=true
+
+      - name: Check Android dependencies
+        run: |
+          export PATH="$HOME/go/bin:$PATH"
+          export CI=true
+          wails3 task android:install:deps YES=true
+
+      - name: Build arm64 shared library
+        run: |
+          export PATH="$HOME/go/bin:$PATH"
+          wails3 task android:build ARCH=arm64
+
+      - name: Build x86_64 shared library (emulator)
+        run: |
+          export PATH="$HOME/go/bin:$PATH"
+          wails3 task android:compile:go:shared ARCH=amd64
+
+      - name: Assemble debug APK
+        run: |
+          export PATH="$HOME/go/bin:$PATH"
+          wails3 task android:assemble:apk BIN_DIR=build
+
+      - name: Verify APK (debug)
+        run: |
+          ls -lh build/medhabit.apk
+          unzip -l build/medhabit.apk | grep -E 'lib/(arm64-v8a|x86_64)/libwails.so' || true
+          cp build/medhabit.apk build/medhabit-debug.apk
+
+      - name: Upload debug APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: medhabit-android-debug-apk
+          path: apps/mobile/build/medhabit-debug.apk
+          if-no-files-found: error
+
+      - name: Publish GitHub Release (tag build)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build
+          name: "MedHabit Android — debug build"
+          target_commitish: ${{ github.sha }}
+          overwrite_files: true
+          make_latest: true
+          body: |
+            Debug APK MedHabit dari GitHub Actions run #${{ github.run_number }} (${{ github.sha }}).
+
+            - Paket aplikasi: `com.wails.app` (nama tampilan MedHabit)
+            - ABI: arm64-v8a + x86_64
+            - Mode: debug
+          files: apps/mobile/build/medhabit-debug.apk

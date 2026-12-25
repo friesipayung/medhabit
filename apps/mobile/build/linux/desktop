@@ -1,0 +1,13 @@
+[Desktop Entry]
+Version=1.0
+Name=MedHabit
+Comment=MedHabit medication reminder
+# The Exec line includes %u to pass the URL to the application
+Exec=/usr/local/bin/medhabit %u
+Terminal=false
+Type=Application
+Icon=medhabit
+Categories=Utility;
+StartupWMClass=medhabit
+
+ 

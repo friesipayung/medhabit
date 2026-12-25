@@ -22,6 +22,7 @@ type Config struct {
 	RateLimitLogin    int
 	RateLimitSync     int
 	RateLimitRegister int
+	RateLimitAPI      int
 }
 
 // Load membaca environment dan memvalidasi nilai wajib.
@@ -44,6 +45,9 @@ func Load() (Config, error) {
 		return Config{}, err
 	}
 	if cfg.RateLimitRegister, err = envInt("RATE_LIMIT_REGISTER_PER_HOUR", 3); err != nil {
+		return Config{}, err
+	}
+	if cfg.RateLimitAPI, err = envInt("RATE_LIMIT_API_PER_MINUTE", 120); err != nil {
 		return Config{}, err
 	}
 	if cfg.DatabaseURL == "" {

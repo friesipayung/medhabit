@@ -1,0 +1,5 @@
+.git
+**/node_modules
+apps/admin/.svelte-kit
+apps/admin/build
+services/server/internal/httpapi/adminui/dist

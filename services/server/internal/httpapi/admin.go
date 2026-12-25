@@ -54,6 +54,10 @@ func (s *Server) requireAdmin(next http.Handler) http.Handler {
 			writeError(w, err)
 			return
 		}
+		if !s.apiLimiter.Allow("admin:" + u.ID) {
+			writeError(w, apperr.RateLimited("terlalu banyak permintaan admin; coba lagi sebentar"))
+			return
+		}
 		ac := adminContext{User: u, SessionID: claims.SID}
 		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), adminContextKey, ac)))
 	})
@@ -93,6 +97,10 @@ type adminLoginRequest struct {
 func (s *Server) adminLogin(w http.ResponseWriter, r *http.Request) {
 	var req adminLoginRequest
 	if !decodeJSON(w, r, &req) {
+		return
+	}
+	if !s.loginLimiter.Allow("admin-login:" + clientIP(r)) {
+		writeError(w, apperr.RateLimited("terlalu banyak percobaan masuk admin; coba lagi nanti"))
 		return
 	}
 	res, err := s.admin.Login(r.Context(), req.Email, req.Password)

@@ -38,6 +38,8 @@ type Server struct {
 	catalog         *catalog.Service
 	loginLimiter    *ratelimit.Limiter
 	registerLimiter *ratelimit.Limiter
+	apiLimiter      *ratelimit.Limiter
+	syncLimiter     *ratelimit.Limiter
 }
 
 // New membuat handler API baru.
@@ -55,6 +57,8 @@ func New(pool *pgxpool.Pool, cfg config.Config, logger *slog.Logger) *Server {
 		catalog:         catalog.NewService(pool),
 		loginLimiter:    ratelimit.New(cfg.RateLimitLogin, time.Minute),
 		registerLimiter: ratelimit.New(cfg.RateLimitRegister, time.Hour),
+		apiLimiter:      ratelimit.New(cfg.RateLimitAPI, time.Minute),
+		syncLimiter:     ratelimit.New(cfg.RateLimitSync, time.Minute),
 	}
 	s.routes()
 	return s
@@ -67,6 +71,8 @@ func (s *Server) Handler() http.Handler {
 
 func (s *Server) routes() {
 	s.mux.HandleFunc("GET /{$}", s.root)
+	s.mux.HandleFunc("GET /admin", s.adminUI)
+	s.mux.HandleFunc("GET /admin/{path...}", s.adminUI)
 	s.mux.HandleFunc("GET /healthz", s.healthz)
 	s.mux.HandleFunc("GET /readyz", s.readyz)
 
@@ -91,8 +97,8 @@ func (s *Server) routes() {
 	s.mux.Handle("PATCH /api/v1/patients/{id}/notes/{noteId}", s.requireAuth(http.HandlerFunc(s.updatePatientNote)))
 	s.mux.Handle("DELETE /api/v1/patients/{id}/notes/{noteId}", s.requireAuth(http.HandlerFunc(s.deletePatientNote)))
 
-	s.mux.Handle("POST /api/v1/sync/push", s.requireAuth(http.HandlerFunc(s.syncPush)))
-	s.mux.Handle("GET /api/v1/sync/pull", s.requireAuth(http.HandlerFunc(s.syncPull)))
+	s.mux.Handle("POST /api/v1/sync/push", s.requireAuth(s.limitSync(http.HandlerFunc(s.syncPush))))
+	s.mux.Handle("GET /api/v1/sync/pull", s.requireAuth(s.limitSync(http.HandlerFunc(s.syncPull))))
 
 	s.mux.Handle("POST /api/v1/care/invites", s.requireAuth(http.HandlerFunc(s.createCareInvite)))
 	s.mux.Handle("GET /api/v1/care/invites", s.requireAuth(http.HandlerFunc(s.listCareInvites)))
@@ -135,14 +141,8 @@ func (s *Server) routes() {
 	s.mux.Handle("GET /api/v1/admin/jobs", s.requireAdmin(http.HandlerFunc(s.adminJobs)))
 }
 
-func (s *Server) root(w http.ResponseWriter, _ *http.Request) {
-	writeData(w, http.StatusOK, map[string]any{
-		"service": "MedHabit API",
-		"status":  "ok",
-		"health":  "/healthz",
-		"ready":   "/readyz",
-		"api":     "/api/v1",
-	})
+func (s *Server) root(w http.ResponseWriter, r *http.Request) {
+	http.Redirect(w, r, "/admin", http.StatusFound)
 }
 
 func (s *Server) healthz(w http.ResponseWriter, _ *http.Request) {
@@ -212,7 +212,22 @@ func (s *Server) requireAuth(next http.Handler) http.Handler {
 			writeError(w, apperr.Unauthenticated("bearer token diperlukan"))
 			return
 		}
+		if !s.apiLimiter.Allow(authCtx.UserID) {
+			writeError(w, apperr.RateLimited("terlalu banyak permintaan; coba lagi sebentar"))
+			return
+		}
 		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), authContextKey, authCtx)))
+	})
+}
+
+// limitSync membatasi endpoint sync per user (setelah requireAuth).
+func (s *Server) limitSync(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !s.syncLimiter.Allow(authFromContext(r.Context()).UserID) {
+			writeError(w, apperr.RateLimited("terlalu banyak sinkronisasi; coba lagi sebentar"))
+			return
+		}
+		next.ServeHTTP(w, r)
 	})
 }
 

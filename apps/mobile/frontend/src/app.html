@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="id" data-theme="light">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+		<meta name="color-scheme" content="light dark" />
+		<meta name="theme-color" content="#f6f5f1" />
+		<script>
+			(function () {
+				try {
+					var t = localStorage.getItem('medhabit.theme');
+					if (t === 'dark') {
+						document.documentElement.dataset.theme = 'dark';
+						document.documentElement.style.colorScheme = 'dark';
+					}
+					var size = localStorage.getItem('medhabit.textSize');
+					if (size) document.documentElement.dataset.textSize = size;
+				} catch (e) {}
+			})();
+		</script>
+		<link rel="icon" href="%sveltekit.assets%/logo.svg" />
+		%sveltekit.head%
+	</head>
+	<body class="app-host" data-sveltekit-preload-data="hover">
+		<div style="display: contents">%sveltekit.body%</div>
+	</body>
+</html>

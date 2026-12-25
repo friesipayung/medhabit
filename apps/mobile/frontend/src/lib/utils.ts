@@ -1,0 +1,101 @@
+export function initials(name: string): string {
+	const parts = name.trim().split(/\s+/).filter(Boolean);
+	if (parts.length === 0) return '?';
+	if (parts.length === 1) return parts[0]!.slice(0, 2).toUpperCase();
+	return (parts[0]![0]! + parts[parts.length - 1]![0]!).toUpperCase();
+}
+
+export function relationLabel(relation: string): string {
+	switch (relation) {
+		case 'self':
+			return 'Profil saya';
+		case 'child':
+			return 'Anak';
+		case 'parent':
+			return 'Orang tua';
+		case 'spouse':
+			return 'Pasangan';
+		case 'sibling':
+			return 'Saudara';
+		case 'friend':
+			return 'Teman';
+		case 'cadre':
+			return 'Kader';
+		default:
+			return 'Lainnya';
+	}
+}
+
+export function patientSub(p: { isSelf: boolean; relation: string } | null | undefined): string {
+	if (!p) return '';
+	if (p.isSelf || p.relation === 'self') return 'Profil saya';
+	return `Dirawat: ${relationLabel(p.relation)}`;
+}
+
+export function pad2(n: number): string {
+	return String(n).padStart(2, '0');
+}
+
+export function todayLocal(): string {
+	const d = new Date();
+	return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+}
+
+export function shortDate(iso: string): string {
+	if (!iso) return '';
+	const [y, m, d] = iso.split('-').map(Number);
+	if (!y || !m || !d) return iso;
+	const bulan = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+	return `${d} ${bulan[m - 1]} ${y}`;
+}
+
+export function timeFromISO(iso: string): string {
+	if (!iso) return '';
+	const d = new Date(iso);
+	if (Number.isNaN(d.getTime())) return '';
+	return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+}
+
+export function clockLabel(hour: number, minute: number): string {
+	return `${pad2(hour)}:${pad2(minute)}`;
+}
+
+export function labelForHour(hour: number): string {
+	if (hour >= 4 && hour < 11) return 'morning';
+	if (hour >= 11 && hour < 15) return 'afternoon';
+	if (hour >= 15 && hour < 19) return 'evening';
+	return 'other';
+}
+
+export function labelText(label: string): string {
+	switch (label) {
+		case 'morning':
+			return 'Pagi';
+		case 'afternoon':
+			return 'Siang';
+		case 'evening':
+			return 'Sore';
+		case 'dawn':
+			return 'Subuh';
+		default:
+			return 'Malam';
+	}
+}
+
+export function scheduleSummary(pattern: string, times: { hour: number; minute: number }[]): string {
+	const ts = times.map((t) => `${pad2(t.hour)}:${pad2(t.minute)}`).join(' · ');
+	switch (pattern) {
+		case 'daily':
+			return `Harian · ${ts || '—'}`;
+		case 'interval':
+			return `Tiap interval · ${ts || '—'}`;
+		case 'weekly':
+			return `Mingguan · ${ts || '—'}`;
+		case 'monthly_cycle':
+			return `Siklus bulanan · ${ts || '—'}`;
+		case 'prn':
+			return 'Sesuai kebutuhan';
+		default:
+			return ts || pattern;
+	}
+}

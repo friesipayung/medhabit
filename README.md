@@ -1,12 +1,12 @@
 # MedHabit
 
-Status: **planning — belum ada kode.** Semua dokumen rancangan ada di `docs/`.
+Status: **server F1–F2 + F7 console admin berjalan; app mobile Wails v3 sudah jalan di desktop (onboarding, CRUD obat, stok, catat dosis, riwayat, catatan, profil). Build APK Android via GitHub Actions sudah disiapkan, belum dijalankan karena repo masih private; pengingat alarm + sinkronisasi akun belum aktif.**
 
 Rebuild dari nol `pantau-obat` (v2, Go + SvelteKit web) dengan pendekatan mobile:
 
 - **Client**: Wails v3 (Go) + Svelte 5/SvelteKit, target utama Android, offline-first.
 - **Server**: Go + PostgreSQL, sinkronisasi, caregiver, super admin.
-- **Dua frontend**: app mobile (SvelteKit SPA di dalam Wails) dan console super admin (SvelteKit web).
+- **Dua frontend**: app mobile (SvelteKit SPA di dalam Wails) dan console super admin (SvelteKit web, disajikan server Go di `/admin`).
 - **Auth**: email + password dulu; kontrak `identity` + `oidc` disiapkan tapi belum implementasi OIDC.
 
 ## Mulai dari sini
@@ -23,3 +23,47 @@ Rebuild dari nol `pantau-obat` (v2, Go + SvelteKit web) dengan pendekatan mobile
 10. [`docs/adr/`](docs/adr/) — ADR-001..007
 
 Spec produk lama (referensi requirement): `/home/friendly/Project/pantau-obat/docs/trd-v2/TRD-v2.md`.
+
+## Build & jalankan server
+
+Prasyarat: Go **1.26+**, Node.js **22.17+** (dengan npm), PostgreSQL.
+
+```bash
+# 1. Bangun UI admin (SvelteKit static) lalu salin ke direktori embed Go.
+./scripts/build-admin.sh
+
+# 2. Set environment wajib, lalu jalankan API.
+export DATABASE_URL='postgres://user:pass@127.0.0.1:5432/medhabit?sslmode=disable'
+export JWT_SECRET="$(openssl rand -hex 32)"
+export APP_PORT=8090
+go run ./services/server/cmd/api
+```
+
+- Console admin: `http://127.0.0.1:8090/admin` (SPA, fallback `spa.html`, aset `_app/immutable/*`). Root `/` redirect **302** ke `/admin`.
+- API: `http://127.0.0.1:8090/api/v1`; health: `/healthz`, `/readyz`.
+- Buat admin awal: `DATABASE_URL=... ADMIN_PASSWORD=... go run ./services/server/cmd/admin-bootstrap -email admin@example.com -name "Admin"`.
+- Seed katalog: `DATABASE_URL=... go run ./services/server/cmd/seed-catalog -file deploy/catalog-seed.json`.
+
+Docker multi-stage (`deploy/Dockerfile`) membangun UI admin lebih dulu, menyalin hasilnya ke embed Go, lalu membangun tiga binary (`medhabit-api`, `admin-bootstrap`, `seed-catalog`):
+
+```bash
+docker compose -f deploy/docker-compose.yml up --build
+```
+
+## Build & jalankan app mobile (desktop)
+
+Prasyarat Linux: `libgtk-4-dev libwebkitgtk-6.0-dev libsoup-3.0-dev pkg-config`, Go 1.26+, Node 22+, Wails CLI `v3.1.0` (`go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0`).
+
+```bash
+cd apps/mobile
+wails3 generate bindings -ts -i -clean=true
+(cd frontend && npm ci && npm run build)
+go build -o ../../bin/medhabit-mobile .
+../../bin/medhabit-mobile
+```
+
+- Data lokal: `~/.local/share/medhabit/medhabit.db` (SQLite, pure Go).
+- Build APK Android: workflow `.github/workflows/android.yml` hanya jalan untuk push tag `build` atau `workflow_dispatch` (tidak setiap commit), hasil artifact `medhabit-android-debug-apk` + GitHub Release tag `build` (`medhabit-debug.apk`). Workflow butuh repo **public** (limit GitHub Actions lebih besar) dan belum dijalankan.
+- Pengingat alarm lokal + sinkronisasi akun belum aktif di versi ini.
+
+Catatan: `apps/admin/build/` dan `services/server/internal/httpapi/adminui/dist/*` (kecuali `placeholder.txt`) tidak di-commit; jalankan `./scripts/build-admin.sh` sebelum `go build`/cross-compile. Binary yang sudah dibangun membawa UI admin di dalamnya.

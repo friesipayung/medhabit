@@ -2,6 +2,7 @@
 
 Base: `/api/v1`. JSON, snake_case. Envelope sukses `{"data": ...}`, error
 `{"error": {"code": "...", "message": "...", "details": {...}}}`.
+Console admin (SPA SvelteKit) disajikan di `/admin` oleh binary server yang sama.
 Auth mobile: `Authorization: Bearer <access-jwt>`. Auth admin: cookie `po_admin_access`.
 Semua waktu ISO-8601 dengan offset (`2026-12-22T10:00:00+07:00`).
 
