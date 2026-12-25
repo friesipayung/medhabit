@@ -47,8 +47,14 @@ func decPtrString(d *decimal.Decimal) *string {
 }
 
 func (s *Service) applyMedication(ctx context.Context, tx pgx.Tx, userID string, m Mutation) Result {
+	return s.ApplyMedicationAs(ctx, tx, userID, userID, m)
+}
+
+// ApplyMedicationAs menerapkan upsert medication atas nama owner akun dengan
+// aktor tertentu (dipakai endpoint caregiver manager).
+func (s *Service) ApplyMedicationAs(ctx context.Context, tx pgx.Tx, ownerID, actorID string, m Mutation) Result {
 	if m.Op == "delete" {
-		return s.deleteMedicationSync(ctx, tx, userID, m)
+		return s.deleteMedicationSync(ctx, tx, ownerID, m)
 	}
 	var p medicationPayload
 	if err := decodePayload(m.Payload, &p); err != nil {
@@ -133,17 +139,17 @@ func (s *Service) applyMedication(ctx context.Context, tx pgx.Tx, userID string,
 		isActive = *p.IsActive
 	}
 
-	_, pres := ownedPatientTx(ctx, tx, userID, strings.TrimSpace(p.PatientID))
+	_, pres := ownedPatientTx(ctx, tx, ownerID, strings.TrimSpace(p.PatientID))
 	if pres.Status == "error" {
 		pres.ID = m.ID
 		return pres
 	}
 
-	var ownerID, patientID string
+	var medOwner, patientID string
 	var rev int
 	var deletedAt *time.Time
 	err = tx.QueryRow(ctx, `SELECT owner_id::text, patient_id::text, rev, deleted_at
-		FROM medications WHERE id = $1`, m.EntityID).Scan(&ownerID, &patientID, &rev, &deletedAt)
+		FROM medications WHERE id = $1`, m.EntityID).Scan(&medOwner, &patientID, &rev, &deletedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		if baseRev != 0 {
 			return s.conflictResult(ctx, tx, m.ID, "medication", m.EntityID)
@@ -165,12 +171,12 @@ func (s *Service) applyMedication(ctx context.Context, tx pgx.Tx, userID string,
 			 color_tag, qty_per_dose, refill_threshold_qty, refill_reminder, is_active, schedule, rev,
 			 created_by, updated_by)
 			VALUES ($1, $2, $3, $4, $5::numeric, $6, $7, $8, $9, $10::meal_relation, $11, $12,
-			 $13::date, $14::time, $15::date, $16, $17, $18, $19::numeric, $20::numeric, $21, $22, $23::jsonb, 1, $2, $2)`,
-			m.EntityID, userID, strings.TrimSpace(p.PatientID), name, p.DoseValue.String(), doseUnit,
+			 $13::date, $14::time, $15::date, $16, $17, $18, $19::numeric, $20::numeric, $21, $22, $23::jsonb, 1, $24, $24)`,
+			m.EntityID, ownerID, strings.TrimSpace(p.PatientID), name, p.DoseValue.String(), doseUnit,
 			p.StrengthNote, p.Route, p.DosageForm, mealRelation, p.AsNeeded, p.MustFinish,
 			startDate, startTime, endDate, p.Notes, p.NotesReminder, p.ColorTag,
 			qty.String(), decPtrString(p.RefillThresholdQty), refillReminder, isActive,
-			string(schedJSON)); err != nil {
+			string(schedJSON), actorID); err != nil {
 			return appErrResult(m.ID, err)
 		}
 		row, err := s.fetchRow(ctx, tx, "medication", m.EntityID)
@@ -178,7 +184,7 @@ func (s *Service) applyMedication(ctx context.Context, tx pgx.Tx, userID string,
 			return errorResult(m.ID, "SYNC_RETRYABLE", "gagal membaca obat")
 		}
 		newRev := 1
-		seq, err := addChange(ctx, tx, userID, "medication", m.EntityID, "upsert", &newRev, row)
+		seq, err := addChange(ctx, tx, ownerID, "medication", m.EntityID, "upsert", &newRev, row)
 		if err != nil {
 			return errorResult(m.ID, "SYNC_RETRYABLE", "gagal mencatat perubahan")
 		}
@@ -187,7 +193,7 @@ func (s *Service) applyMedication(ctx context.Context, tx pgx.Tx, userID string,
 	if err != nil {
 		return errorResult(m.ID, "SYNC_RETRYABLE", "gagal membaca obat")
 	}
-	if ownerID != userID {
+	if medOwner != ownerID {
 		return errorResult(m.ID, "FORBIDDEN", "obat bukan milik akun")
 	}
 	if deletedAt != nil || baseRev != rev {
@@ -213,12 +219,12 @@ func (s *Service) applyMedication(ctx context.Context, tx pgx.Tx, userID string,
 			start_date = $12::date, start_time = $13::time, end_date = $14::date, notes = $15,
 			notes_reminder = $16, color_tag = $17, qty_per_dose = $18::numeric,
 			refill_threshold_qty = $19::numeric, refill_reminder = $20, is_active = $21,
-			schedule = $22::jsonb, rev = rev + 1, updated_by = $2, updated_at = now()
+			schedule = $22::jsonb, rev = rev + 1, updated_by = $23, updated_at = now()
 		WHERE id = $1 AND owner_id = $2`,
-		m.EntityID, userID, name, p.DoseValue.String(), doseUnit, p.StrengthNote, p.Route,
+		m.EntityID, ownerID, name, p.DoseValue.String(), doseUnit, p.StrengthNote, p.Route,
 		p.DosageForm, mealRelation, p.AsNeeded, p.MustFinish, startDate, startTime, endDate,
 		p.Notes, p.NotesReminder, p.ColorTag, qty.String(), decPtrString(p.RefillThresholdQty),
-		refillReminder, isActive, string(schedJSON)); err != nil {
+		refillReminder, isActive, string(schedJSON), actorID); err != nil {
 		return appErrResult(m.ID, err)
 	}
 	row, err := s.fetchRow(ctx, tx, "medication", m.EntityID)
@@ -226,7 +232,7 @@ func (s *Service) applyMedication(ctx context.Context, tx pgx.Tx, userID string,
 		return errorResult(m.ID, "SYNC_RETRYABLE", "gagal membaca obat")
 	}
 	newRev := rev + 1
-	seq, err := addChange(ctx, tx, userID, "medication", m.EntityID, "upsert", &newRev, row)
+	seq, err := addChange(ctx, tx, ownerID, "medication", m.EntityID, "upsert", &newRev, row)
 	if err != nil {
 		return errorResult(m.ID, "SYNC_RETRYABLE", "gagal mencatat perubahan")
 	}

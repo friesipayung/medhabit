@@ -232,6 +232,16 @@ func addChange(ctx context.Context, tx pgx.Tx, userID, entity, entityID, op stri
 	return seq, nil
 }
 
+// RecordChange mencatat perubahan ke feed sync milik user (dipakai modul care).
+func RecordChange(ctx context.Context, tx pgx.Tx, userID, entity, entityID, op string, rev *int, row json.RawMessage) (int64, error) {
+	return addChange(ctx, tx, userID, entity, entityID, op, rev, row)
+}
+
+// SnapshotRow mengembalikan snapshot JSON baris entity tanpa kolom internal.
+func (s *Service) SnapshotRow(ctx context.Context, tx pgx.Tx, entity, id string) (json.RawMessage, error) {
+	return s.fetchRow(ctx, tx, entity, id)
+}
+
 func (s *Service) fetchRow(ctx context.Context, tx pgx.Tx, entity, id string) (json.RawMessage, error) {
 	var table string
 	switch entity {

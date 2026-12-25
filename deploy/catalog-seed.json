@@ -1,0 +1,67 @@
+[
+  {
+    "name": "Paracetamol 500 mg",
+    "generic_name": "paracetamol",
+    "atc": "N02BE01",
+    "dose_value": "500",
+    "dose_unit": "mg",
+    "route": "oral",
+    "dosage_form": "tablet",
+    "strength_note": "500 mg",
+    "default_schedule": {
+      "pattern": "daily",
+      "schedule_timezone": "Asia/Jakarta",
+      "tolerance_minutes": 60,
+      "times_per_day": 3,
+      "times": [
+        {"hour": 8, "minute": 0, "label": "morning", "sort_order": 1},
+        {"hour": 13, "minute": 0, "label": "afternoon", "sort_order": 2},
+        {"hour": 20, "minute": 0, "label": "evening", "sort_order": 3}
+      ]
+    },
+    "extra_meta": {"category": "analgesik", "source": "seed"}
+  },
+  {
+    "name": "Amoxicillin 500 mg",
+    "generic_name": "amoxicillin",
+    "atc": "J01CA04",
+    "dose_value": "500",
+    "dose_unit": "mg",
+    "route": "oral",
+    "dosage_form": "kapsul",
+    "strength_note": "500 mg",
+    "default_schedule": {
+      "pattern": "daily",
+      "schedule_timezone": "Asia/Jakarta",
+      "tolerance_minutes": 60,
+      "times_per_day": 3,
+      "times": [
+        {"hour": 8, "minute": 0, "label": "morning", "sort_order": 1},
+        {"hour": 14, "minute": 0, "label": "afternoon", "sort_order": 2},
+        {"hour": 20, "minute": 0, "label": "evening", "sort_order": 3}
+      ]
+    },
+    "extra_meta": {"category": "antibiotik", "source": "seed"}
+  },
+  {
+    "name": "Metformin 500 mg",
+    "generic_name": "metformin",
+    "atc": "A10BA02",
+    "dose_value": "500",
+    "dose_unit": "mg",
+    "route": "oral",
+    "dosage_form": "tablet",
+    "strength_note": "500 mg",
+    "default_schedule": {
+      "pattern": "daily",
+      "schedule_timezone": "Asia/Jakarta",
+      "tolerance_minutes": 60,
+      "times_per_day": 2,
+      "times": [
+        {"hour": 8, "minute": 0, "label": "morning", "sort_order": 1},
+        {"hour": 20, "minute": 0, "label": "evening", "sort_order": 2}
+      ]
+    },
+    "extra_meta": {"category": "antidiabetes", "source": "seed"}
+  }
+]

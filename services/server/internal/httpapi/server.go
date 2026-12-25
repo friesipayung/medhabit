@@ -13,8 +13,11 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/friesipayung/medhabit/services/server/internal/admin"
 	"github.com/friesipayung/medhabit/services/server/internal/apperr"
 	"github.com/friesipayung/medhabit/services/server/internal/auth"
+	"github.com/friesipayung/medhabit/services/server/internal/care"
+	"github.com/friesipayung/medhabit/services/server/internal/catalog"
 	"github.com/friesipayung/medhabit/services/server/internal/config"
 	"github.com/friesipayung/medhabit/services/server/internal/patients"
 	"github.com/friesipayung/medhabit/services/server/internal/ratelimit"
@@ -30,6 +33,9 @@ type Server struct {
 	auth            *auth.Service
 	patients        *patients.Service
 	sync            *syncengine.Service
+	care            *care.Service
+	admin           *admin.Service
+	catalog         *catalog.Service
 	loginLimiter    *ratelimit.Limiter
 	registerLimiter *ratelimit.Limiter
 }
@@ -44,6 +50,9 @@ func New(pool *pgxpool.Pool, cfg config.Config, logger *slog.Logger) *Server {
 		auth:            auth.NewService(pool, cfg.JWTSecret),
 		patients:        patients.NewService(pool),
 		sync:            syncengine.NewService(pool),
+		care:            care.NewService(pool),
+		admin:           admin.NewService(pool),
+		catalog:         catalog.NewService(pool),
 		loginLimiter:    ratelimit.New(cfg.RateLimitLogin, time.Minute),
 		registerLimiter: ratelimit.New(cfg.RateLimitRegister, time.Hour),
 	}
@@ -83,6 +92,46 @@ func (s *Server) routes() {
 
 	s.mux.Handle("POST /api/v1/sync/push", s.requireAuth(http.HandlerFunc(s.syncPush)))
 	s.mux.Handle("GET /api/v1/sync/pull", s.requireAuth(http.HandlerFunc(s.syncPull)))
+
+	s.mux.Handle("POST /api/v1/care/invites", s.requireAuth(http.HandlerFunc(s.createCareInvite)))
+	s.mux.Handle("GET /api/v1/care/invites", s.requireAuth(http.HandlerFunc(s.listCareInvites)))
+	s.mux.Handle("POST /api/v1/care/invites/{code}/accept", s.requireAuth(http.HandlerFunc(s.acceptCareInvite)))
+	s.mux.Handle("POST /api/v1/care/invites/{code}/reject", s.requireAuth(http.HandlerFunc(s.rejectCareInvite)))
+	s.mux.Handle("GET /api/v1/care/links", s.requireAuth(http.HandlerFunc(s.listCareLinks)))
+	s.mux.Handle("PATCH /api/v1/care/links/{id}", s.requireAuth(http.HandlerFunc(s.updateCareLink)))
+	s.mux.Handle("DELETE /api/v1/care/links/{id}", s.requireAuth(http.HandlerFunc(s.revokeCareLink)))
+	s.mux.Handle("GET /api/v1/care/patients", s.requireAuth(http.HandlerFunc(s.listCarePatients)))
+	s.mux.Handle("GET /api/v1/care/patients/{id}/overview", s.requireAuth(http.HandlerFunc(s.carePatientOverview)))
+	s.mux.Handle("GET /api/v1/care/patients/{id}/medications", s.requireAuth(http.HandlerFunc(s.carePatientMedications)))
+	s.mux.Handle("POST /api/v1/care/patients/{id}/medications", s.requireAuth(http.HandlerFunc(s.createCareMedication)))
+	s.mux.Handle("PATCH /api/v1/care/patients/{id}/medications/{medId}", s.requireAuth(http.HandlerFunc(s.updateCareMedication)))
+	s.mux.Handle("GET /api/v1/care/patients/{id}/logs", s.requireAuth(http.HandlerFunc(s.carePatientLogs)))
+	s.mux.Handle("POST /api/v1/care/patients/{id}/logs", s.requireAuth(http.HandlerFunc(s.createCareLog)))
+	s.mux.Handle("GET /api/v1/care/patients/{id}/notes", s.requireAuth(http.HandlerFunc(s.carePatientNotes)))
+	s.mux.Handle("POST /api/v1/care/patients/{id}/notes", s.requireAuth(http.HandlerFunc(s.createCareNote)))
+	s.mux.Handle("PATCH /api/v1/care/patients/{id}/notes/{noteId}", s.requireAuth(http.HandlerFunc(s.updateCareNote)))
+	s.mux.Handle("GET /api/v1/care/patients/{id}/report-data", s.requireAuth(http.HandlerFunc(s.careReportData)))
+	s.mux.Handle("POST /api/v1/care/patients/{id}/stock", s.requireAuth(http.HandlerFunc(s.createCareStock)))
+	s.mux.Handle("GET /api/v1/care/alerts", s.requireAuth(http.HandlerFunc(s.listCareAlerts)))
+	s.mux.Handle("POST /api/v1/care/alerts/{id}/read", s.requireAuth(http.HandlerFunc(s.markCareAlertRead)))
+
+	s.mux.Handle("GET /api/v1/catalog/presets", s.requireAuth(http.HandlerFunc(s.catalogPresets)))
+	s.mux.Handle("GET /api/v1/catalog/presets/{id}", s.requireAuth(http.HandlerFunc(s.catalogPreset)))
+
+	s.mux.HandleFunc("POST /api/v1/admin/login", s.adminLogin)
+	s.mux.HandleFunc("POST /api/v1/admin/logout", s.adminLogout)
+	s.mux.HandleFunc("POST /api/v1/admin/refresh", s.adminRefresh)
+	s.mux.Handle("GET /api/v1/admin/stats", s.requireAdmin(http.HandlerFunc(s.adminStats)))
+	s.mux.Handle("GET /api/v1/admin/users", s.requireAdmin(http.HandlerFunc(s.adminListUsers)))
+	s.mux.Handle("GET /api/v1/admin/users/{id}", s.requireAdmin(http.HandlerFunc(s.adminGetUser)))
+	s.mux.Handle("PATCH /api/v1/admin/users/{id}", s.requireAdmin(http.HandlerFunc(s.adminUpdateUser)))
+	s.mux.Handle("GET /api/v1/admin/catalog/presets", s.requireAdmin(http.HandlerFunc(s.adminListCatalog)))
+	s.mux.Handle("POST /api/v1/admin/catalog/presets", s.requireAdmin(http.HandlerFunc(s.adminCreateCatalog)))
+	s.mux.Handle("PATCH /api/v1/admin/catalog/presets/{id}", s.requireAdmin(http.HandlerFunc(s.adminUpdateCatalog)))
+	s.mux.Handle("POST /api/v1/admin/catalog/presets/{id}/publish", s.requireAdmin(http.HandlerFunc(s.adminPublishCatalog)))
+	s.mux.Handle("POST /api/v1/admin/catalog/presets/{id}/archive", s.requireAdmin(http.HandlerFunc(s.adminArchiveCatalog)))
+	s.mux.Handle("GET /api/v1/admin/audit", s.requireAdmin(http.HandlerFunc(s.adminListAudit)))
+	s.mux.Handle("GET /api/v1/admin/jobs", s.requireAdmin(http.HandlerFunc(s.adminJobs)))
 }
 
 func (s *Server) healthz(w http.ResponseWriter, _ *http.Request) {

@@ -1,0 +1,58 @@
+services:
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-medhabit}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD wajib diisi}
+      POSTGRES_DB: ${POSTGRES_DB:-medhabit}
+    command:
+      - postgres
+      - -c
+      - shared_buffers=128MB
+      - -c
+      - max_connections=50
+      - -c
+      - work_mem=4MB
+    volumes:
+      - medhabit-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks: [medhabit]
+
+  api:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      APP_BIND: 0.0.0.0
+      APP_PORT: 8090
+      APP_ENV: production
+      APP_PUBLIC_URL: ${APP_PUBLIC_URL:-https://medhabit.fhs.my.id}
+      DATABASE_URL: postgres://${POSTGRES_USER:-medhabit}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-medhabit}?sslmode=disable
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET wajib diisi}
+      RUN_MIGRATIONS: "true"
+      RATE_LIMIT_LOGIN_PER_MINUTE: ${RATE_LIMIT_LOGIN_PER_MINUTE:-5}
+      RATE_LIMIT_SYNC_PER_MINUTE: ${RATE_LIMIT_SYNC_PER_MINUTE:-60}
+      RATE_LIMIT_REGISTER_PER_HOUR: ${RATE_LIMIT_REGISTER_PER_HOUR:-3}
+    ports:
+      - "127.0.0.1:${API_PORT:-8090}:8090"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "-", "http://127.0.0.1:8090/healthz"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks: [medhabit]
+
+volumes:
+  medhabit-pgdata:
+
+networks:
+  medhabit:
