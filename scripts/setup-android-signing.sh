@@ -27,7 +27,7 @@ if ! command -v keytool >/dev/null 2>&1; then
   echo "keytool tidak ditemukan. Pasang JDK 21 terlebih dahulu." >&2
   exit 1
 fi
-if ! gh auth status >/dev/null 2>&1; then
+if ! gh api user --jq .login >/dev/null 2>&1; then
   echo "gh belum login atau token tidak valid. Jalankan 'gh auth login' lalu ulangi." >&2
   exit 1
 fi
