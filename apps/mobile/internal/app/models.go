@@ -187,6 +187,7 @@ type DoseActionInput struct {
 	Action       string `json:"action"` // taken | skipped | undo
 	Reason       string `json:"reason"`
 	Note         string `json:"note"`
+	TakenTime    string `json:"takenTime"` // HH:MM waktu diminum sebenarnya, opsional
 	PRN          bool   `json:"prn"`
 }
 

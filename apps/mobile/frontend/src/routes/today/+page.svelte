@@ -9,10 +9,12 @@
 		Package,
 		Pill,
 		Plus,
+		Pencil,
 		RefreshCw,
 		ChevronRight
 	} from '@lucide/svelte';
 	import AppShell from '#lib/components/AppShell.svelte';
+	import Time24Input from '#lib/components/Time24Input.svelte';
 	import { app } from '#lib/state.svelte.ts';
 	import { Service, errMessage, type TodayView, type DoseView } from '#lib/api.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
@@ -24,6 +26,9 @@
 	let skipItem = $state<DoseView | null>(null);
 	let skipReason = $state('Lupa membawa obat');
 	let skipError = $state('');
+	let timeItem = $state<DoseView | null>(null);
+	let takenTime = $state('');
+	let timeError = $state('');
 	let loadedFor = '';
 
 	const skipReasons = ['Lupa membawa obat', 'Sedang tidak enak badan', 'Stok habis', 'Dokter menyarankan berhenti', 'Lainnya'];
@@ -63,6 +68,7 @@
 				action,
 				reason,
 				note: '',
+				takenTime: '',
 				prn: false
 			});
 			toasts.ok(action === 'taken' ? `${item.name} tercatat diminum.` : `${item.name} ditandai dilewati.`);
@@ -93,6 +99,7 @@
 				action: 'taken',
 				reason: '',
 				note: '',
+				takenTime: '',
 				prn: true
 			});
 			toasts.ok(`Pemakaian ${name} tercatat.`);
@@ -169,8 +176,52 @@
 
 	async function openSkip(item: DoseView) {
 		skipItem = item;
+		timeItem = null;
 		skipReason = 'Lupa membawa obat';
 		skipError = '';
+	}
+
+	function openTimeEdit(item: DoseView) {
+		timeItem = item;
+		skipItem = null;
+		takenTime = timeFromISO(item.takenAt) || item.time;
+		timeError = '';
+	}
+
+	async function saveTakenTime() {
+		if (!view || !timeItem) return;
+		if (!takenTime) {
+			timeError = 'Pilih waktu diminum terlebih dahulu.';
+			return;
+		}
+		const item = timeItem;
+		const chosenTime = takenTime;
+		const [hour, minute] = item.time.split(':').map(Number);
+		busyKey = `${item.key}:time`;
+		timeError = '';
+		try {
+			view = await Service.RecordDose({
+				patientId: view.patient.id,
+				medicationId: item.medicationId,
+				timeId: item.timeId,
+				slotDate: item.scheduledAt.slice(0, 10),
+				hour: hour ?? 0,
+				minute: minute ?? 0,
+				action: 'taken',
+				reason: '',
+				note: item.note,
+				takenTime: chosenTime,
+				prn: false
+			});
+			timeItem = null;
+			toasts.ok(`${item.name} diperbarui ke ${chosenTime}.`);
+		} catch (e) {
+			const msg = errMessage(e);
+			timeError = msg;
+			toasts.err(msg);
+		} finally {
+			busyKey = '';
+		}
 	}
 </script>
 
@@ -358,8 +409,17 @@
 											<span class={chipClass(item.status)}>{statusText(item.status)}</span>
 											{#if item.status === 'taken' || item.status === 'late'}
 												<span class="tiny">
-													{item.takenAt ? `Dicatat ${timeFromISO(item.takenAt)}` : 'Dicatat'}{item.recordedBy === 'self' ? ' · sendiri' : ''}
+													{item.takenAt ? `Diminum ${timeFromISO(item.takenAt)}` : 'Diminum'}{item.recordedBy === 'self' ? ' · sendiri' : ''}
 												</span>
+												<button
+													class="text-btn"
+													type="button"
+													onclick={() => openTimeEdit(item)}
+													disabled={busyKey !== ''}
+													aria-label={`Ubah waktu diminum ${item.name}`}
+												>
+													<Pencil size={15} aria-hidden="true" /> Ubah waktu
+												</button>
 											{:else if item.status === 'skipped'}
 												<span class="tiny">Alasan: {item.reason || 'Tidak disebutkan'}</span>
 											{:else if item.status === 'missed' || item.status === 'due'}
@@ -443,6 +503,55 @@
 					disabled={busyKey !== ''}
 				>
 					{busyKey.endsWith(':skipped') ? 'Menyimpan…' : 'Tandai dilewati'}
+				</button>
+			</div>
+		</div>
+	</div>
+{/if}
+
+{#if timeItem && view}
+	<div
+		class="sheet-backdrop"
+		role="dialog"
+		aria-modal="true"
+		aria-label="Ubah waktu diminum"
+		onclick={(e) => {
+			if (e.target === e.currentTarget) timeItem = null;
+		}}
+	>
+		<div class="sheet">
+			<div class="sheet-head">
+				<h2>Waktu diminum {timeItem.name}</h2>
+				<button class="icon-btn" type="button" aria-label="Tutup" onclick={() => (timeItem = null)}>
+					✕
+				</button>
+			</div>
+			<p class="help" style="margin-bottom:0.7rem">
+				Jadwal {timeItem.time}. Pilih waktu saat obat benar-benar diminum. Status dihitung ulang dari waktu ini.
+			</p>
+			<label class="label" for="dose-taken-time">Waktu diminum</label>
+			<Time24Input
+				inputId="dose-taken-time"
+				ariaLabel={`Waktu diminum ${timeItem.name}`}
+				value={takenTime}
+				onValueChange={(value) => {
+					takenTime = value;
+					timeError = '';
+				}}
+				disabled={busyKey !== ''}
+			/>
+			{#if timeError}
+				<p class="field-error" role="alert" style="margin-top:0.6rem">{timeError}</p>
+			{/if}
+			<div class="sheet-actions">
+				<button class="btn btn-secondary btn-block" type="button" onclick={() => (timeItem = null)}>Batal</button>
+				<button
+					class="btn btn-primary btn-block"
+					type="button"
+					onclick={saveTakenTime}
+					disabled={busyKey !== ''}
+				>
+					{busyKey === `${timeItem.key}:time` ? 'Menyimpan…' : 'Simpan waktu'}
 				</button>
 			</div>
 		</div>

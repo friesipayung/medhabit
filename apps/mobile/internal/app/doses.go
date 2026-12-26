@@ -157,11 +157,13 @@ func (a *App) Today(patientID, date string) (TodayView, error) {
 		for _, slot := range slots {
 			key := domain.OccurrenceKey(slot)
 			var logPtr *domain.Log
+			note := ""
 			status := "later"
 			if st, ok := logByKey[key]; ok {
 				dl := toDomainLog(st)
 				logPtr = &dl
 				status = st.Status
+				note = st.Note
 			} else if now.Before(slot.ScheduledAt) {
 				status = "later"
 			} else if now.Before(domain.MissedDeadline(slot, dm.Schedule.ToleranceMinutes)) ||
@@ -183,6 +185,7 @@ func (a *App) Today(patientID, date string) (TodayView, error) {
 				}
 				dv.RecordedBy = string(logPtr.Source)
 				dv.Reason = logPtr.SkippedReason
+				dv.Note = note
 			}
 			view.Items = append(view.Items, dv)
 		}
@@ -324,8 +327,19 @@ func (a *App) RecordDose(in DoseActionInput) (TodayView, error) {
 		Source:      string(domain.SourceSelf), Note: strings.TrimSpace(in.Note),
 	}
 	if in.Action == "taken" {
-		l.Status = string(domain.TakenStatus(slot, now, dm.Schedule.ToleranceMinutes))
-		l.TakenAt = now.Format(time.RFC3339Nano)
+		takenAt := now
+		if tt := strings.TrimSpace(in.TakenTime); tt != "" {
+			clock, parseErr := time.Parse("15:04", tt)
+			if parseErr != nil {
+				return TodayView{}, errors.New("waktu diminum harus HH:MM")
+			}
+			takenAt = time.Date(slotDay.Year(), slotDay.Month(), slotDay.Day(), clock.Hour(), clock.Minute(), 0, 0, loc)
+			if takenAt.After(now.In(loc).Add(time.Minute)) {
+				return TodayView{}, errors.New("waktu diminum tidak boleh di masa depan")
+			}
+		}
+		l.Status = string(domain.TakenStatus(slot, takenAt, dm.Schedule.ToleranceMinutes))
+		l.TakenAt = takenAt.Format(time.RFC3339Nano)
 	} else {
 		l.Status = string(domain.StatusSkipped)
 		l.SkippedReason = strings.TrimSpace(in.Reason)
@@ -335,8 +349,11 @@ func (a *App) RecordDose(in DoseActionInput) (TodayView, error) {
 	}
 	if hasExisting {
 		same := false
-		if in.Action == "taken" && (existing.Status == string(domain.StatusTaken) || existing.Status == string(domain.StatusLate)) && existing.Note == l.Note {
-			same = true
+		if in.Action == "taken" && (existing.Status == string(domain.StatusTaken) || existing.Status == string(domain.StatusLate)) {
+			same = existing.Note == l.Note
+			if same && strings.TrimSpace(in.TakenTime) != "" {
+				same = sameTakenMinute(existing.TakenAt, l.TakenAt, loc) && existing.Status == l.Status
+			}
 		}
 		if in.Action == "skipped" && existing.Status == string(domain.StatusSkipped) && existing.SkippedReason == l.SkippedReason && existing.Note == l.Note {
 			same = true
