@@ -30,7 +30,7 @@
   }
 
   function brandMark() {
-    return '<img class="logo-img" src="assets/logo.svg" width="64" height="36" alt="" aria-hidden="true">';
+    return '<img class="logo-img" src="assets/logo.svg" width="64" height="64" alt="" aria-hidden="true">';
   }
 
   function copyText(text) {

@@ -225,11 +225,11 @@ body.wireframe { background-color: var(--muted); }
   border-bottom: 1px solid var(--border);
 }
 .appbar .logo {
-  width: 52px; height: 44px; flex: none; border-radius: 0;
+  width: 52px; height: 52px; flex: none; border-radius: 0;
   display: grid; place-items: center; background: transparent; color: var(--primary);
   margin-left: 0.05rem;
 }
-.appbar .logo .logo-img { width: 3.2rem; height: auto; aspect-ratio: 64 / 36; }
+.appbar .logo .logo-img { width: 2.75rem; height: auto; aspect-ratio: 1 / 1; }
 .appbar-title-wrap { min-width: 0; flex: 1; padding-left: 0.2rem; }
 .appbar-title { font-size: 1.1rem; font-weight: 700; letter-spacing: -0.015em; line-height: 1.25; }
 .appbar-sub { margin-top: 0.1rem; font-size: 0.81rem; color: var(--muted-foreground); line-height: 1.35; }
@@ -808,7 +808,7 @@ body.sheet-open { overflow: hidden; }
 .welcome-top { display: flex; align-items: center; justify-content: space-between; }
 .brand-lockup { display: flex; align-items: center; gap: 0.55rem; }
 .brand-mark { width: auto; height: auto; display: inline-flex; align-items: center; background: transparent; box-shadow: none; flex: none; }
-.brand-mark .logo-img { width: 3.05rem; height: auto; aspect-ratio: 64 / 36; }
+.brand-mark .logo-img { width: 2.8rem; height: auto; aspect-ratio: 1 / 1; }
 .brand-name { font-size: 1.18rem; font-weight: 750; letter-spacing: -0.03em; }
 .brand-name span { color: var(--primary); }
 .welcome-main { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 1.15rem; padding: 0.8rem 0; }
@@ -838,7 +838,7 @@ body.hub-page { background-color: var(--muted); }
 .hub-main { display: flex; flex-direction: column; gap: 1.15rem; }
 .hub-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.65rem; }
 .hub-head .brand-mark { width: auto; height: auto; }
-.hub-head .brand-mark .logo-img { width: 3.4rem; }
+.hub-head .brand-mark .logo-img { width: 3rem; }
 .hub-head-copy { flex: 1; min-width: 12rem; }
 .hub-title { font-size: 1.32rem; font-weight: 740; letter-spacing: -0.03em; line-height: 1.2; }
 .hub-sub { font-size: 0.83rem; color: var(--muted-foreground); margin-top: 0.2rem; line-height: 1.45; }

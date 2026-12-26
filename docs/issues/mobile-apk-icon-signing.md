@@ -22,10 +22,10 @@
 
 ### Ikon launcher
 
-- `scripts/generate-android-icons.py` menggambar ulang logo pill merah putih
-  dengan sunflower di tengah untuk semua density.
+- `scripts/generate-android-icons.py` merender logo bunga delapan kelopak
+  dengan kapsul sage-krem dari `logo-mark.svg` untuk semua density.
 - Foreground adaptive icon berukuran 108dp dengan logo di dalam safe zone 66dp.
-  Background memakai warna krem `#FBF8F2` lewat `@color/ic_launcher_background`.
+  Background memakai warna krem `#FEF8ED` lewat `@color/ic_launcher_background`.
 - `res/mipmap-anydpi-v26/ic_launcher.xml` dan `ic_launcher_round.xml` menunjuk
   foreground baru. PNG lama tetap ada sebagai fallback.
 - `AndroidManifest.xml` sudah memakai `android:icon="@mipmap/ic_launcher"` dan
@@ -75,8 +75,8 @@ bisa dipasang sebagai update biasa tanpa menghapus data aplikasi.
 
 ## Verifikasi
 
-- Ikon 108px sampai 432px sudah diperiksa secara visual. Logo pill dan
-  sunflower terbaca dan berada di tengah.
+- Ikon 108px sampai 432px sudah diperiksa secara visual. Logo bunga dan
+  kapsul terbaca dan berada di tengah.
 - XML adaptive icon dan YAML workflow lolos parse.
 - Keystore PKCS12 hasil script bisa dibaca ulang oleh `keytool`.
 - Run GitHub Actions `51930223703` (run #4) selesai `success`. Step

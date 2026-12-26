@@ -13,10 +13,10 @@ Design Read: aplikasi pendamping obat untuk keluarga Indonesia (lansia, anak, pe
 
 ## Logo
 
-- Ditetapkan pemilik produk pada 2026-12-24: kapsul (pill) mendatar merah dan putih, dengan bunga matahari di tengah.
+- Ditetapkan pemilik produk pada 2026-12-26: delapan kelopak kuning keemasan dengan kapsul hijau tua berisi hijau sage dan krem di tengah.
 - File: `docs/design/wireframes/assets/logo.svg`.
 - Mark dipakai di sapaan, appbar, dan hub. Nama produk tetap ditulis sebagai teks di sebelah mark.
-- Merah pada logo adalah identitas merek, bukan status bahaya. Merah UI tetap khusus untuk error atau dosis terlewat.
+- Hijau dan kuning pada logo adalah identitas merek, bukan status berhasil. Warna status UI tetap khusus untuk status dosis.
 
 ## Warna
 
@@ -46,7 +46,7 @@ Design Read: aplikasi pendamping obat untuk keluarga Indonesia (lansia, anak, pe
 - MOTION 1: gerak hanya untuk umpan balik singkat (tekan, buka sheet, toast); `prefers-reduced-motion` mematikan gerak.
 - Focal point: setiap layar punya satu fokus. Sapaan: kartu dosis contoh. Hari ini: dosis berikutnya. Laporan: ringkasan kepatuhan. Obat: daftar obat dan stok menipis.
 - Whitespace: jarak dipakai untuk memisahkan kelompok tugas, bukan sisa tata letak.
-- Identity motif: kapsul merah-putih dengan bunga matahari, diulang hanya pada mark merek.
+- Identity motif: bunga delapan kelopak dengan kapsul sage-krem, diulang hanya pada mark merek.
 - Elevated layers: hanya sheet, kertas laporan A4, toast, dan bingkai perangkat wireframe yang memakai bayangan. Tombol, kartu, baris, dan input datar.
 - Glassmorphism: tidak dipakai. Permukaan solid lebih terbaca di bawah sinar matahari.
 - Latar dekoratif: tidak ada grid atau glow. Latar bersih dengan kontras yang diukur.
