@@ -213,7 +213,7 @@ func (s *Server) requireAuth(next http.Handler) http.Handler {
 			return
 		}
 		if !s.apiLimiter.Allow(authCtx.UserID) {
-			writeError(w, apperr.RateLimited("terlalu banyak permintaan; coba lagi sebentar"))
+			writeError(w, apperr.RateLimited("terlalu banyak permintaan. Coba lagi sebentar"))
 			return
 		}
 		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), authContextKey, authCtx)))
@@ -224,7 +224,7 @@ func (s *Server) requireAuth(next http.Handler) http.Handler {
 func (s *Server) limitSync(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if !s.syncLimiter.Allow(authFromContext(r.Context()).UserID) {
-			writeError(w, apperr.RateLimited("terlalu banyak sinkronisasi; coba lagi sebentar"))
+			writeError(w, apperr.RateLimited("terlalu banyak sinkronisasi. Coba lagi sebentar"))
 			return
 		}
 		next.ServeHTTP(w, r)

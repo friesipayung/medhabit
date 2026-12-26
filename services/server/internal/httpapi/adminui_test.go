@@ -14,7 +14,7 @@ func TestAdminUIEmbedRoutes(t *testing.T) {
 		t.Fatalf("sub embed: %v", err)
 	}
 	if _, err := fs.Stat(sub, "spa.html"); err != nil {
-		t.Skip("UI admin belum dibangun; jalankan scripts/build-admin.sh lebih dulu")
+		t.Skip("UI admin belum dibangun. Jalankan scripts/build-admin.sh lebih dulu")
 	}
 
 	s := &Server{mux: http.NewServeMux()}

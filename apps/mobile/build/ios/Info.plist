@@ -61,7 +61,7 @@
       key. The Wails runtime exposes camera, microphone, photo library, location,
       motion and biometric APIs; uncomment the key for each feature your app
       actually uses and replace the string with a real, user-facing reason. Only
-      ship keys for features you use — unused keys draw App Store review scrutiny.
+      ship keys for features you use - unused keys draw App Store review scrutiny.
 
     <key>NSCameraUsageDescription</key>
     <string>This app uses the camera to capture photos and videos.</string>

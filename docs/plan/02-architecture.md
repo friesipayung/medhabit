@@ -1,4 +1,4 @@
-# 02 — Arsitektur
+# 02 - Arsitektur
 
 ## 1. Prinsip
 
@@ -101,7 +101,7 @@ meng-generate bindings dari `apps/mobile`; server tidak terpengaruh.
 | `internal/notify` | bangun rencana alarm 30 hari, kirim ke bridge Android, baca file action, catch-up missed | mengikat alarm ke server |
 | `internal/session` | login/refresh/logout, token di secure storage, HTTP client ke server | menyimpan token di plaintext/SQLite |
 | `services.go` | Wails service: orkestrasi + return tipe stabil untuk frontend | logika domain sendiri |
-| `internal/app` | wiring, hook start/resume, ticker harian, urutan catch-up | — |
+| `internal/app` | wiring, hook start/resume, ticker harian, urutan catch-up | - |
 
 DB path: `Android.StoragePath()/medhabit.db` di Android; `~/.medhabit/medhabit.db` di
 desktop dev; override env `MEDHABIT_DB` untuk test. SQLite mode WAL, `foreign_keys=ON`,
@@ -178,7 +178,7 @@ Paket & tanggung jawab:
 | `internal/catalog` | preset publik, cache feed untuk client |
 | `internal/admin` | user list/aktivasi, kurasi preset (status transition), stats agregat, audit |
 | `internal/transport/http` | chi router, middleware auth (bearer/cookie), rate limit, request ID, envelope error |
-| `internal/store/postgres` | pgx pool, repo, migrasi goose (`Npgsql`? tidak — SQL murni) |
+| `internal/store/postgres` | pgx pool, repo, migrasi goose (`Npgsql`? tidak - SQL murni) |
 | `internal/worker` | v1: belum ada worker wajib. Placeholder untuk email/push/retensi |
 
 Konvensi API ada di `docs/api/api-v3.md`: prefiks `/api/v1`, JSON envelope
@@ -335,7 +335,7 @@ users(id, display_name, timezone, role, admin_scope, is_active, ...)
 - Refresh: hash SHA-256 di `sessions`; rotation membuat session row baru (`rotated_from`).
   Token yang sudah dirotasi dipakai lagi → revoke rantai (pencurian).
 - Logout: revoke session. Ganti password: revoke semua sesi user kecuali sesi saat ini (atau semua).
-- Argon2id: m=64MiB, t=3, p=2 (sesuai TRD lama; TRD v2 menulis p=4 di AC — pakai p=2? Lihat
+- Argon2id: m=64MiB, t=3, p=2 (sesuai TRD lama; TRD v2 menulis p=4 di AC - pakai p=2? Lihat
   catatan: NFR v2 p=2, AC p=4. Tetapkan **p=2** dan perbaiki AC saat dokumen final; atau ikuti AC
   p=4? Pilih p=2 sesuai NFR/OWASP-ish. Catat di open question.)
 - Rate limit: login 5/menit/IP, register 3/jam/email, API umum 120/menit/user; in-memory token bucket
@@ -489,7 +489,7 @@ ingat; rebuild saat resume menggeser horizon.
     logout, mode lokal)
 - State: store Svelte 5 (`$state`/`$derived`) + subscribe event Wails `data:changed`,
   `sync:state`. Tanpa data fetching langsung ke server dari Svelte.
-- Offline: banner "Offline — perubahan menunggu" + jumlah pending; tidak memblokir aksi.
+- Offline: banner "Offline - perubahan menunggu" + jumlah pending; tidak memblokir aksi.
 - Aksesibilitas & bahasa mengikuti `docs/design/prinsip-ui-ux-indonesia.md`: teks dasar ≥16 px,
   tombol ≥48 dp, mode teks besar, status pakai ikon+teks+warna, istilah Indonesia.
 - i18n: `id-ID` saja, tapi semua teks lewat objek kamus (siap tambah locale). Format waktu pakai
@@ -520,11 +520,11 @@ ingat; rebuild saat resume menggeser horizon.
   log tidak pernah keluar ke caregiver (projection di server). `patient_notes` dibagi sesuai izin.
 - Laporan dokter: dibuat lokal setelah preview + aksi eksplisit pengguna; tidak ada unggah/kirim
   otomatis; pendamping tidak bisa menyertakan catatan pribadi obat. Data kesehatan adalah data
-  pribadi sensitif (UU No. 27/2022 tentang Pelindungan Data Pribadi) — minta persetujuan eksplisit
+  pribadi sensitif (UU No. 27/2022 tentang Pelindungan Data Pribadi) - minta persetujuan eksplisit
   sebelum berbagi berkas.
 - DB SQLite lokal tidak dienkripsi di v1 (sandbox OS + `secure_delete`); catat sebagai risiko, opsi
   SQLCipher/field encryption nanti.
-- `allowBackup` Android: set `false` (data kesehatan) — ubah manifest template.
+- `allowBackup` Android: set `false` (data kesehatan) - ubah manifest template.
 - HTTPS wajib di produksi; server tidak boleh log nama obat atau payload sync (log hanya entity id +
   ukuran).
 - Retensi & hapus akun: v1 minimal `deleted_at` soft delete (30 hari purge) untuk user; script purge
@@ -550,7 +550,7 @@ ingat; rebuild saat resume menggeser horizon.
 | App dibunuh OS setelah alarm dijadwalkan | alarm tetap jalan (AlarmManager); action ditulis file; dibaca saat app dibuka |
 | Force-stop pengguna | alarm hilang; catch-up missed saat app dibuka; beri tahu user di Pengaturan |
 | Reboot | BootReceiver jadwal ulang plan |
-| Beda timezone setelah ganti | plan dibangun ulang saat app dibuka; alarm lama mungkin bergeser sementara — catat di Pengaturan |
+| Beda timezone setelah ganti | plan dibangun ulang saat app dibuka; alarm lama mungkin bergeser sementara - catat di Pengaturan |
 | Offline lama | semua lokal; outbox menumpuk; sync nanti; ui pending count |
 | Server down/5xx | sync retry backoff; data lokal tetap |
 | Conflict edit obat dua perangkat | server menang; lokal diganti; pesan jelas |

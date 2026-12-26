@@ -1,4 +1,4 @@
-# 03 — Data model
+# 03 - Data model
 
 Satu model logis, dua fisik: PostgreSQL di server, SQLite di client. Nama tabel & kolom dibuat
 konsisten. Semua ID entity = **UUIDv7** (kecuali ID event deterministik, lihat §6).
@@ -108,7 +108,7 @@ Index `(account_id, deleted_at)`. Untuk profil diri, `id = users.id`, `relation=
 profil terkelola, `id` baru UUIDv7 dan `account_id` = akun pengelola (caregiver utama). Akun
 pengelola boleh mengarsipkan profil terkelola; profil diri tidak bisa diarsipkan. Saat register, server membuat baris profil diri (`id=user_id`, `is_self=true`, `relation='self'`) dalam transaksi yang sama dengan `users`.
 
-**rate_limit** (opsional kalau in-memory tidak cukup) — tidak wajib v1.
+**rate_limit** (opsional kalau in-memory tidak cukup) - tidak wajib v1.
 
 ### 3.2 Data pengguna (disinkronkan)
 
@@ -231,35 +231,35 @@ Untuk idempotensi replay. Index `(created_at)` untuk prune.
 
 Cermin data yang di-sync + tabel lokal. Saat klaim akun: `owner_id`, `patients.account_id`, dan profil diri (`patients.id` + `patient_id` data diri) di-remap ke `user_id`; UUID profil terkelola dipertahankan.
 
-**meta** — `key text pk`, `value text` (mode, owner_id, device_id, last_catchup_at, last_sync_at).
+**meta** - `key text pk`, `value text` (mode, owner_id, device_id, last_catchup_at, last_sync_at).
 
-**settings** — sama seperti server (id=owner_id).
+**settings** - sama seperti server (id=owner_id).
 
 **patients**, **patient_notes**, **medications**, **medication_logs**, **dose_events**,
-**stock_transactions**, **catalog_items** — kolom sama seperti server (tanpa constraint FK ketat
+**stock_transactions**, **catalog_items** - kolom sama seperti server (tanpa constraint FK ketat
 lintas sync; tetap aktifkan FK lokal), JSON `schedule` disimpan TEXT. `patients.id` diri =
-`owner_id` lokal; profil terkelola UUID tetap. Tambahan: `local_dirty int default 0` tidak perlu —
+`owner_id` lokal; profil terkelola UUID tetap. Tambahan: `local_dirty int default 0` tidak perlu -
 keberadaan outbox = kotor.
 
-**catalog_presets_cache** — `id text pk`, `status text`, `row text json`, `updated_at text`.
+**catalog_presets_cache** - `id text pk`, `status text`, `row text json`, `updated_at text`.
 Sumber: bundled seed JSON (v1, supaya katalog jalan offline) + feed server.
 
-**care_links_cache** — `id text pk`, `patient_id`, `caregiver_id`, `invite_email`, `relation`,
+**care_links_cache** - `id text pk`, `patient_id`, `caregiver_id`, `invite_email`, `relation`,
 `role`, `status`, `created_at`, `updated_at`, `row json`. Read-only mirror; perubahan lewat REST.
 
-**care_alerts_cache** — `id text pk`, `kind`, `payload json`, `created_at`, `read_at`.
+**care_alerts_cache** - `id text pk`, `kind`, `payload json`, `created_at`, `read_at`.
 
 **outbox**
 `id text pk` (mutation uuid), `entity text`, `op text`, `entity_id text`, `base_rev int`,
 `payload text` (json), `client_at text`, `attempts int default 0`, `next_retry_at text null`,
 `last_error text null`, `created_at text`. Index `(entity, entity_id)`, `(next_retry_at)`.
 
-**sync_state** — `user_id text pk`, `cursor int`, `last_pull_at`, `last_push_at`, `last_error`.
+**sync_state** - `user_id text pk`, `cursor int`, `last_pull_at`, `last_push_at`, `last_error`.
 
-**sync_conflicts** — `id text pk`, `entity`, `entity_id`, `local_payload text`, `server_row text`,
+**sync_conflicts** - `id text pk`, `entity`, `entity_id`, `local_payload text`, `server_row text`,
 `reason text`, `created_at`, `dismissed_at null`.
 
-**dose_reminder_state** — `occurrence_key text pk`, `medication_id`, `schedule_time_id`,
+**dose_reminder_state** - `occurrence_key text pk`, `medication_id`, `schedule_time_id`,
 `slot_date`, `scheduled_hour int`, `scheduled_minute int`, `snooze_count int default 0`,
 `last_action_at text`.
 
@@ -270,8 +270,8 @@ Sumber: bundled seed JSON (v1, supaya katalog jalan offline) + feed server.
 
 ## 5. Perhitungan (bukan tabel)
 
-- **Profil pasien** — `patient_id` adalah kunci semua query klinis; profil diri = `user_id`.
-- **Report** — `domain.BuildReport(patient, meds, logs, events, notes, stock, range, loc, now)`
+- **Profil pasien** - `patient_id` adalah kunci semua query klinis; profil diri = `user_id`.
+- **Report** - `domain.BuildReport(patient, meds, logs, events, notes, stock, range, loc, now)`
   menghasilkan struktur `report-data` (lihat `docs/design/laporan-dokter.md`); angka memakai
   `Adherence` yang sama. Tidak ada tabel laporan; PDF dibuat di perangkat.
 - **Occurrence** dihasilkan `domain.Occurrences(schedule, med dates, from, to, loc) []Slot` sebagai
@@ -308,7 +308,7 @@ Sumber: bundled seed JSON (v1, supaya katalog jalan offline) + feed server.
 ## 8. Skema migrasi awal (urutan)
 
 Server (goose):
-1. `00001_extensions` — citext, pgcrypto? (UUIDv7 dibuat Go, bukan DB; cukup citext).
+1. `00001_extensions` - citext, pgcrypto? (UUIDv7 dibuat Go, bukan DB; cukup citext).
 2. `00002_users_identities_sessions`
 3. `00003_patients` (profil diri dibuat saat register; profil terkelola)
 4. `00004_catalog_presets`

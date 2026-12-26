@@ -14,8 +14,8 @@ android {
         applicationId = "com.wails.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = (System.getenv("APP_VERSION_CODE") ?: "1").toInteger()
+        versionName = System.getenv("APP_VERSION_NAME") ?: "1.0"
 
         // Configure supported ABIs
         ndk {
@@ -48,6 +48,11 @@ android {
         }
         debug {
             debuggable = true
+            // CI mengirim keystore tetap lewat environment. Tanpa itu APK debug
+            // akan memakai keystore acak runner dan tidak bisa di-update.
+            if (hasKeystore) {
+                signingConfig = signingConfigs.release
+            }
         }
     }
 

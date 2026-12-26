@@ -100,24 +100,26 @@
 			</div>
 		{:else}
 			<section class="card card-primary">
-				<div class="day-progress">
-					<div>
-						<div class="date-eyebrow" style="font-size:0.86rem;color:var(--muted-foreground)">Kepatuhan {history.days} hari terakhir</div>
-						<div class="big">{history.summary.percent}%<span class="of"> dosis terjadwal</span></div>
+				<div class="summary">
+					<div class="day-progress">
+						<div>
+							<div class="date-eyebrow" style="font-size:0.86rem;color:var(--muted-foreground)">Kepatuhan {history.days} hari terakhir</div>
+							<div class="big">{history.summary.percent}%<span class="of"> dosis terjadwal</span></div>
+						</div>
+						<span class="chip chip-primary">{history.summary.taken} dari {history.summary.scheduled - history.summary.pending} dosis</span>
 					</div>
-					<span class="chip chip-primary">{history.summary.taken} dari {history.summary.scheduled - history.summary.pending} dosis</span>
-				</div>
-				<div class="meter" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={history.summary.percent} aria-label="Kepatuhan minum obat">
-					<span style={`width:${history.summary.percent}%`}></span>
-				</div>
-				<p class="tiny muted">
-					Dosis yang belum jatuh tempo tidak dihitung. Rentang {shortDate(history.from)} – {shortDate(history.to)}.
-				</p>
-				<div class="metric-grid" style="margin-top:0.4rem">
-					<div class="metric"><b>{history.summary.taken}</b><span>Diminum</span></div>
-					<div class="metric"><b>{history.summary.late}</b><span>Terlambat</span></div>
-					<div class="metric"><b>{history.summary.missed}</b><span>Terlewat</span></div>
-					<div class="metric"><b>{history.summary.skipped}</b><span>Dilewati</span></div>
+					<div class="meter" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={history.summary.percent} aria-label="Kepatuhan minum obat">
+						<span style={`width:${history.summary.percent}%`}></span>
+					</div>
+					<p class="tiny muted">
+						Dosis yang belum jatuh tempo tidak dihitung. Rentang {shortDate(history.from)} – {shortDate(history.to)}.
+					</p>
+					<div class="metric-grid">
+						<div class="metric"><b>{history.summary.taken}</b><span>Diminum</span></div>
+						<div class="metric"><b>{history.summary.late}</b><span>Terlambat</span></div>
+						<div class="metric"><b>{history.summary.missed}</b><span>Terlewat</span></div>
+						<div class="metric"><b>{history.summary.skipped}</b><span>Dilewati</span></div>
+					</div>
 				</div>
 			</section>
 
@@ -130,7 +132,7 @@
 							<span class="track" class:missed={d.percent < 80 && d.scheduled > 0}>
 								<span style={`width:${d.scheduled > 0 ? d.percent : 0}%`}></span>
 							</span>
-							<span class="day-pct">{d.scheduled > 0 ? `${d.percent}%` : '—'}</span>
+							<span class="day-pct">{d.scheduled > 0 ? `${d.percent}%` : '-'}</span>
 						</div>
 					{/each}
 				</div>
@@ -185,3 +187,21 @@
 		{/if}
 	{/if}
 </AppShell>
+
+<style>
+	.summary {
+		display: flex;
+		flex-direction: column;
+		gap: 0.7rem;
+	}
+
+	.summary .day-progress {
+		align-items: flex-end;
+		flex-wrap: wrap;
+		gap: 0.45rem 0.75rem;
+	}
+
+	.summary .day-progress > div {
+		min-width: 0;
+	}
+</style>

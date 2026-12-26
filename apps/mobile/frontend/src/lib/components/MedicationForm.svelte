@@ -5,7 +5,7 @@
 	import { app } from '#lib/state.svelte.ts';
 	import { Service, errMessage, type MedicationView, type ScheduleView, type TimeView, type MedicationInput } from '#lib/api.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
-	import { todayLocal, clockLabel, labelForHour, scheduleSummary } from '#lib/utils.ts';
+	import { todayLocal, clockLabel, labelForHour } from '#lib/utils.ts';
 	import { registerBackHandler } from '#lib/back.ts';
 	import Time24Input from '#lib/components/Time24Input.svelte';
 
@@ -112,6 +112,7 @@
 	let mustFinish = $state(medication?.mustFinish ?? false);
 	let notes = $state(medication?.notes ?? '');
 	let qtyPerDose = $state(medication?.qtyPerDose ?? '1');
+	let initialStock = $state('');
 	let refillThresholdQty = $state(medication?.refillThresholdQty ?? '');
 	let refillReminder = $state(medication?.refillReminder ?? false);
 	let notesReminder = $state(medication?.notesReminder ?? '');
@@ -135,6 +136,17 @@
 	const isWeekly = $derived(schedule.pattern === 'weekly');
 	const isCycle = $derived(schedule.pattern === 'monthly_cycle');
 	const showTimes = $derived(!isPRN);
+	const patternHint = $derived(
+		isPRN
+			? 'Dipakai saat dibutuhkan, tanpa jam tetap.'
+			: isInterval
+				? `Diminum setiap ${schedule.intervalHours} jam. Jam jangkar diatur di langkah berikutnya.`
+				: isWeekly
+					? 'Diminum pada hari yang dipilih. Jam diatur di langkah berikutnya.'
+					: isCycle
+						? `Diminum ${schedule.cycleIntakeDays} hari, lalu jeda ${schedule.cyclePauseDays} hari. Jam diatur di langkah berikutnya.`
+						: 'Diminum setiap hari. Jam diatur di langkah berikutnya.'
+	);
 	const times = $derived(schedule.times ?? []);
 	const title = $derived(medication ? 'Ubah obat' : 'Tambah obat');
 	const unitOption = $derived(unitOptions.find((u) => u.key === doseUnit.trim().toLowerCase()) ?? null);
@@ -154,6 +166,7 @@
 		mustFinish: boolean;
 		notes: string;
 		qtyPerDose: string;
+		initialStock: string;
 		refillThresholdQty: string;
 		refillReminder: boolean;
 		notesReminder: string;
@@ -175,6 +188,7 @@
 			mustFinish,
 			notes,
 			qtyPerDose,
+			initialStock,
 			refillThresholdQty,
 			refillReminder,
 			notesReminder,
@@ -218,6 +232,7 @@
 			if (typeof d.mustFinish === 'boolean') mustFinish = d.mustFinish;
 			if (typeof d.notes === 'string') notes = d.notes;
 			if (typeof d.qtyPerDose === 'string') qtyPerDose = d.qtyPerDose;
+			if (typeof d.initialStock === 'string') initialStock = d.initialStock;
 			if (typeof d.refillThresholdQty === 'string') refillThresholdQty = d.refillThresholdQty;
 			if (typeof d.refillReminder === 'boolean') refillReminder = d.refillReminder;
 			if (typeof d.notesReminder === 'string') notesReminder = d.notesReminder;
@@ -252,6 +267,7 @@
 		mustFinish = medication?.mustFinish ?? false;
 		notes = medication?.notes ?? '';
 		qtyPerDose = medication?.qtyPerDose ?? '1';
+		initialStock = '';
 		refillThresholdQty = medication?.refillThresholdQty ?? '';
 		refillReminder = medication?.refillReminder ?? false;
 		notesReminder = medication?.notesReminder ?? '';
@@ -402,6 +418,10 @@
 		}
 		if (index === 3) {
 			if (!qtyPerDose.trim()) return 'Jumlah per dosis wajib diisi.';
+			if (!medication && initialStock.trim()) {
+				const amount = Number(initialStock.trim().replace(',', '.'));
+				if (!Number.isFinite(amount) || amount < 0) return 'Stok awal harus berupa angka 0 atau lebih.';
+			}
 		}
 		return '';
 	}
@@ -493,9 +513,32 @@
 				}
 			};
 			const saved = await Service.SaveMedication(payload);
+			let stockWarning = '';
+			if (!medication) {
+				const rawStock = initialStock.trim().replace(',', '.');
+				const amount = Number(rawStock);
+				if (rawStock && Number.isFinite(amount) && amount > 0) {
+					try {
+						await Service.AddStock({
+							patientId,
+							medicationId: saved.id,
+							kind: 'restock',
+							amount: rawStock,
+							reason: 'Stok awal'
+						});
+					} catch (e) {
+						stockWarning = errMessage(e);
+					}
+				}
+			}
 			draftReady = false;
 			clearDraft();
-			toasts.ok(medication ? 'Perubahan obat disimpan.' : 'Obat ditambahkan.');
+			if (stockWarning) {
+				toasts.ok(medication ? 'Perubahan obat disimpan.' : 'Obat ditambahkan.');
+				toasts.err(`Stok awal belum tercatat: ${stockWarning}`);
+			} else {
+				toasts.ok(medication ? 'Perubahan obat disimpan.' : 'Obat ditambahkan.');
+			}
 			await goto(`/meds/${saved.id}`, { replaceState: true });
 		} catch (e) {
 			error = errMessage(e);
@@ -606,7 +649,7 @@
 							</button>
 						{/each}
 					</div>
-					<p class="help">{scheduleSummary(schedule.pattern, times)}</p>
+					<p class="help">{patternHint}</p>
 				</div>
 
 				{#if isWeekly}
@@ -732,7 +775,7 @@
 						</div>
 					</div>
 				{:else}
-					<p class="help">Obat ini dipakai sesuai kebutuhan. Tidak ada jam tetap; catat saat diminum di layar Hari ini.</p>
+					<p class="help">Obat ini dipakai sesuai kebutuhan. Tidak ada jam tetap. Catat saat diminum di layar Hari ini.</p>
 				{/if}
 
 				<div class="form-grid-2">
@@ -759,6 +802,21 @@
 				<span class="step-count">Langkah {step + 1} dari {steps.length}</span>
 				<h2>{currentStep.title}</h2>
 				<p class="step-desc">{currentStep.desc}</p>
+
+				{#if !medication}
+					<div class="field">
+						<label class="label" for="med-initial-stock">Stok awal <span class="optional">opsional</span></label>
+						<input
+							id="med-initial-stock"
+							class="input"
+							inputmode="decimal"
+							placeholder="0"
+							bind:value={initialStock}
+							disabled={busy}
+						/>
+						<p class="help">Jumlah yang ada sekarang dalam {unitDisplay.toLowerCase()}. Kosongkan jika belum punya stok.</p>
+					</div>
+				{/if}
 
 				<div class="form-grid-2">
 					<div class="field">

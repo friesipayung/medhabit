@@ -1,4 +1,4 @@
-# Laporan untuk dokter — spesifikasi
+# Laporan untuk dokter - spesifikasi
 
 Status: rancangan · Tanggal: 2026-12-23 · Dasar: `docs/plan/05-riset-pasar-indonesia.md` dan ADR-007.
 
@@ -43,7 +43,7 @@ dan tidak menggantikan pemeriksaan. Tidak ada diagnosis atau saran terapi.
   terlewat (tidak dicatat). Tulis catatan kaki definisi: "Dosis yang belum jatuh tempo dan dosis
   di luar periode tidak dihitung."
 - Tren per minggu (4 bar atau tabel kecil) dan **jam terlewat yang paling sering** (mis. "paling
-  sering terlewat: 13.00 — 4 kali").
+  sering terlewat: 13.00 - 4 kali").
 - Kalimat netral: "Persentase ini dihitung otomatis dari catatan pasien/pendamping; dosis yang
   tidak dicatat dihitung terlewat." Jangan memberi penilaian "patuh/tidak patuh" sebagai vonis.
 
@@ -180,7 +180,7 @@ hilang; jangan menawarkan kirim teks laporan tanpa preview.
   malam, obat berhenti, catatan kosong. `scheduled` = jumlah occurrence jatuh tempo; belum jatuh
   tempo tidak dihitung.
 - PDF: 1–2 halaman A4, teks tidak terpotong, font tertanam, terbaca saat dicetak hitam-putih,
-  nama file benar, prepend "CONTOH" pada data uji? Tidak — data uji tidak boleh dikira pasien nyata.
+  nama file benar, prepend "CONTOH" pada data uji? Tidak - data uji tidak boleh dikira pasien nyata.
 - Privasi: pendamping viewer/helper/manager tidak bisa memaksa `private_note_included`; endpoint
   `report-data` menolak akses tanpa link; catatan pribadi tidak muncul.
 - Live: buat data mock di SQLite, buat PDF, buka dengan viewer PDF, kirim ke share sheet emulator.

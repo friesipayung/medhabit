@@ -1,4 +1,4 @@
-# ADR-006 — Profil pasien terkelola + caregiver diperluas
+# ADR-006 - Profil pasien terkelola + caregiver diperluas
 
 Status: diterima (rancangan) · Tanggal: 2026-12-23
 
@@ -29,11 +29,11 @@ tidak punya HP/akun sendiri, sehingga tidak bisa dilayani model itu.
 
 ## Alternatif yang ditolak
 
-- **Beberapa akun per anak/lansia** — butuh email/HP sendiri; tidak realistis untuk balita/lansia.
-- **Satu akun dengan banyak "workspace" tanpa entitas pasien** — log/obat tercampur, laporan dan
+- **Beberapa akun per anak/lansia** - butuh email/HP sendiri; tidak realistis untuk balita/lansia.
+- **Satu akun dengan banyak "workspace" tanpa entitas pasien** - log/obat tercampur, laporan dan
   izin tidak bisa dipisah.
-- **Caregiver hanya bisa membaca** — kebutuhan PMO/pengasuh adalah mencatat dosis; butuh helper.
-- **Data pasien disalin ke feed caregiver** — memperbesar kebocoran; caregiver membaca lewat
+- **Caregiver hanya bisa membaca** - kebutuhan PMO/pengasuh adalah mencatat dosis; butuh helper.
+- **Data pasien disalin ke feed caregiver** - memperbesar kebocoran; caregiver membaca lewat
   REST berizin, data lokal milik akun pemilik.
 
 ## Konsekuensi

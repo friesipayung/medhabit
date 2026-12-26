@@ -1,4 +1,4 @@
-# API v3 — kontrak
+# API v3 - kontrak
 
 Base: `/api/v1`. JSON, snake_case. Envelope sukses `{"data": ...}`, error
 `{"error": {"code": "...", "message": "...", "details": {...}}}`.
@@ -18,11 +18,11 @@ Kode error: `VALIDATION`, `UNAUTHENTICATED`, `FORBIDDEN`, `NOT_FOUND`, `CONFLICT
 
 | Method | Path | Auth | Isi |
 |---|---|---|---|
-| POST | `/auth/register` | — | `{display_name, email, password}` → 201 `{user, access_token, refresh_token, expires_in}`; server membuat profil diri (`patients`) sekaligus |
-| POST | `/auth/login` | — | `{email, password, device:{id,name,platform}}` → `{user, access_token, refresh_token, expires_in}` |
-| POST | `/auth/refresh` | — | `{refresh_token}` → token baru (rotasi); 401 bila reuse/kedaluwarsa |
+| POST | `/auth/register` | - | `{display_name, email, password}` → 201 `{user, access_token, refresh_token, expires_in}`; server membuat profil diri (`patients`) sekaligus |
+| POST | `/auth/login` | - | `{email, password, device:{id,name,platform}}` → `{user, access_token, refresh_token, expires_in}` |
+| POST | `/auth/refresh` | - | `{refresh_token}` → token baru (rotasi); 401 bila reuse/kedaluwarsa |
 | POST | `/auth/logout` | bearer/refresh | `{refresh_token}` → 204 |
-| GET | `/auth/providers` | — | `[{id,type,name,start_url?}]` |
+| GET | `/auth/providers` | - | `[{id,type,name,start_url?}]` |
 | GET | `/me` | bearer | user + settings ringkas |
 | PATCH | `/me` | bearer | `{display_name?, timezone?}` |
 | POST | `/me/password` | bearer | `{current_password, new_password}` → revoke sesi lain |
@@ -57,7 +57,7 @@ boleh punya profil terkelola (anak/orang tua/keluarga lain) yang dikelola akun y
 
 ### 3.1 Push
 
-`POST /sync/push` — bearer. Maks 100 mutasi per request.
+`POST /sync/push` - bearer. Maks 100 mutasi per request.
 
 ```json
 {
@@ -83,11 +83,11 @@ boleh punya profil terkelola (anak/orang tua/keluarga lain) yang dikelola akun y
 ```
 
 `op`:
-- `upsert` — mutable entity (patient, patient_note, medication, catalog_item, settings). Insert bila
+- `upsert` - mutable entity (patient, patient_note, medication, catalog_item, settings). Insert bila
   `base_rev=0` dan belum ada; update bila `base_rev = rev` sekarang.
-- `delete` — soft delete, syarat rev sama.
-- `append` — log, dose_event, stock_tx (id unik; sudah ada → duplicate).
-- `supersede` — khusus `medication_log` koreksi: payload berisi log baru dengan `supersedes_id`;
+- `delete` - soft delete, syarat rev sama.
+- `append` - log, dose_event, stock_tx (id unik; sudah ada → duplicate).
+- `supersede` - khusus `medication_log` koreksi: payload berisi log baru dengan `supersedes_id`;
   server soft-delete target + insert baru dalam satu transaksi.
 
 Response 200:
@@ -111,7 +111,7 @@ Response 200:
 
 ### 3.2 Pull
 
-`GET /sync/pull?since=0&limit=200` — bearer. `since` = seq terakhir yang sudah dimiliki client.
+`GET /sync/pull?since=0&limit=200` - bearer. `since` = seq terakhir yang sudah dimiliki client.
 
 ```json
 { "data": {
@@ -135,35 +135,35 @@ Response 200:
 
 Lihat `03-data-model.md`. Contoh payload entity:
 
-`patient` — `{display_name, birth_date?, sex?, relation, timezone, is_self}`; `id` profil diri =
+`patient` - `{display_name, birth_date?, sex?, relation, timezone, is_self}`; `id` profil diri =
 user id. Profil diri dibuat server saat register; client hanya perlu push untuk profil terkelola
 dan perubahan profil.
 
-`patient_note` — `{patient_id, note_date, kind, text, source?, recorded_by?, created_at}`; id baru
+`patient_note` - `{patient_id, note_date, kind, text, source?, recorded_by?, created_at}`; id baru
 UUIDv7; `kind` ∈ symptom|side_effect|question|other. Dapat dibaca caregiver accepted.
 
-`medication` — semua kolom medications (03 §3.2) termasuk `patient_id` dan `schedule`. `rev` dan
+`medication` - semua kolom medications (03 §3.2) termasuk `patient_id` dan `schedule`. `rev` dan
 timestamp diisi server, client tidak mengirim `rev`/`created_at`/`updated_at`/`deleted_at`
 (kecuali delete mengirim `base_rev`).
 
-`medication_log` (append) — `{patient_id, medication_id, schedule_time_id?, slot_date, scheduled_hour,
+`medication_log` (append) - `{patient_id, medication_id, schedule_time_id?, slot_date, scheduled_hour,
 scheduled_minute, scheduled_tz, scheduled_at?, status, taken_at?, skipped_reason?, note?,
 source?, recorded_by?, created_at}`. ID = mutation entity_id. Server mengisi `owner_id`,
 `created_at` jika kosong. Untuk `supersede`, `payload.supersedes_id` wajib.
 
-`dose_event` (append) — `{patient_id, medication_id, schedule_time_id?, slot_date, kind, event_key, payload}`.
+`dose_event` (append) - `{patient_id, medication_id, schedule_time_id?, slot_date, kind, event_key, payload}`.
 ID deterministik (`uuidv5`) bila dibuat client.
 
-`stock_tx` (append) — `{patient_id, medication_id, kind, delta, reason?, occurred_at}`. Server menolak (error
+`stock_tx` (append) - `{patient_id, medication_id, kind, delta, reason?, occurred_at}`. Server menolak (error
 non-retryable `VALIDATION`) bila saldo jadi negatif.
 
-`catalog_item` — mirip medication tanpa log; `{name, generic_name, dose_value, dose_unit, route,
+`catalog_item` - mirip medication tanpa log; `{name, generic_name, dose_value, dose_unit, route,
 dosage_form, strength_note, default_schedule?}`.
 
-`settings` — `{timezone, quiet_start?, quiet_end?, advance_minutes, snooze_minutes, refill_reminder,
+`settings` - `{timezone, quiet_start?, quiet_end?, advance_minutes, snooze_minutes, refill_reminder,
 payload}`. `entity_id` = user id; server memaksa id = user id.
 
-`care_link` / `care_alert` — hanya muncul di pull; push → `FORBIDDEN`.
+`care_link` / `care_alert` - hanya muncul di pull; push → `FORBIDDEN`.
 
 ### 3.4 Kode response
 
@@ -206,9 +206,9 @@ opsional dan ditunda di v1.
 
 ## 5. Katalog
 
-- `GET /catalog/presets?updated_since=<iso>` — publik/login? (perlu login) → daftar preset
+- `GET /catalog/presets?updated_since=<iso>` - publik/login? (perlu login) → daftar preset
   `status=published` yang berubah setelah waktu tsb (cache client).
-- `GET /catalog/presets/{id}` — detail published.
+- `GET /catalog/presets/{id}` - detail published.
 - Pencarian preset di client memakai cache; server bisa `?q=` untuk admin.
 
 ## 6. Admin (cookie)

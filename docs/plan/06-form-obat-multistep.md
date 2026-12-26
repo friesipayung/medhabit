@@ -31,7 +31,7 @@ Tanggal: 2026-12-25
 | 1 | Nama & dosis | Nama obat, kekuatan/keterangan, bentuk obat, dosis, satuan |
 | 2 | Aturan pakai | Pola jadwal, hari mingguan, interval, siklus, batas PRN, hubungan makan, habiskan obat |
 | 3 | Jam minum | Jam minum/jam jangkar, tanggal mulai, tanggal akhir, toleransi terlambat |
-| 4 | Stok & catatan | Jumlah per dosis, ambang stok, pengingat stok, catatan pribadi, catatan pengingat |
+| 4 | Stok & catatan | Stok awal (khusus tambah obat baru), jumlah per dosis, ambang stok, pengingat stok, catatan pribadi, catatan pengingat |
 
 Untuk pola `prn`, langkah 3 tidak menampilkan jam; tampil penjelasan bahwa obat
 dipakai sesuai kebutuhan.
@@ -65,19 +65,19 @@ dipakai sesuai kebutuhan.
 
 ## File yang diubah
 
-- `apps/mobile/frontend/src/lib/components/MedicationForm.svelte` — pecah jadi 4
+- `apps/mobile/frontend/src/lib/components/MedicationForm.svelte` - pecah jadi 4
   langkah, validasi per langkah, draft, handler back.
-- `apps/mobile/frontend/src/lib/back.ts` — registry handler back.
-- `apps/mobile/frontend/src/lib/components/AppShell.svelte` — tombol back memakai
+- `apps/mobile/frontend/src/lib/back.ts` - registry handler back.
+- `apps/mobile/frontend/src/lib/components/AppShell.svelte` - tombol back memakai
   `handleBack()`, prop `fixedActions`.
 - `apps/mobile/frontend/src/routes/meds/new/+page.svelte` dan
-  `apps/mobile/frontend/src/routes/meds/[id]/edit/+page.svelte` — kirim
+  `apps/mobile/frontend/src/routes/meds/[id]/edit/+page.svelte` - kirim
   `fixedActions`.
-- `apps/mobile/frontend/src/routes/+layout.svelte` — pasang handler global back.
-- `apps/mobile/frontend/src/app.html` — bridge `__medhabitHandleBack`.
-- `apps/mobile/build/android/app/src/main/java/com/wails/app/MainActivity.java` —
+- `apps/mobile/frontend/src/routes/+layout.svelte` - pasang handler global back.
+- `apps/mobile/frontend/src/app.html` - bridge `__medhabitHandleBack`.
+- `apps/mobile/build/android/app/src/main/java/com/wails/app/MainActivity.java` -
   `OnBackPressedDispatcher` + panggil bridge JS.
-- `docs/plan/README.md` — indeks dokumen ini.
+- `docs/plan/README.md` - indeks dokumen ini.
 
 ## Verifikasi
 

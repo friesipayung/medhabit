@@ -77,7 +77,7 @@ func main() {
 
 	// Check emulator (opsional: hanya dibutuhkan untuk menjalankan di desktop)
 	if !checkCommand("emulator", "-list-avds") {
-		fmt.Println("⚠ Android Emulator tidak ditemukan — build APK tetap jalan, tapi emulator tidak bisa dipakai")
+		fmt.Println("⚠ Android Emulator tidak ditemukan - build APK tetap jalan, tapi emulator tidak bisa dipakai")
 	} else {
 		fmt.Println("✓ Android Emulator is installed")
 	}
@@ -182,7 +182,7 @@ func checkCommand(name string, args ...string) bool {
 }
 
 // offerCreateAVD mirrors the iOS installer's simulator offer: when no AVD
-// exists, offer to create one — but ONLY from a system image that is already
+// exists, offer to create one - but ONLY from a system image that is already
 // installed. We never run sdkmanager here (a multi-GB download with a license
 // prompt is a surprise the user should trigger themselves).
 func offerCreateAVD(androidHome string) {

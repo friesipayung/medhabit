@@ -1,6 +1,6 @@
 # MedHabit
 
-Status: **server F1–F2 + F7 console admin berjalan; app mobile Wails v3 sudah jalan di desktop (onboarding, CRUD obat, stok, catat dosis, riwayat, catatan, profil). Build APK Android via GitHub Actions sudah disiapkan, belum dijalankan karena repo masih private; pengingat alarm + sinkronisasi akun belum aktif.**
+Status: **server F1–F2 + F7 console admin berjalan; app mobile Wails v3 sudah jalan di desktop (onboarding, CRUD obat, stok, catat dosis, riwayat, catatan, profil). Build APK Android via GitHub Actions sudah berjalan dan menerbitkan release tag `build`; pengingat alarm + sinkronisasi akun belum aktif.**
 
 Rebuild dari nol `pantau-obat` (v2, Go + SvelteKit web) dengan pendekatan mobile:
 
@@ -11,16 +11,16 @@ Rebuild dari nol `pantau-obat` (v2, Go + SvelteKit web) dengan pendekatan mobile
 
 ## Mulai dari sini
 
-1. [`docs/plan/README.md`](docs/plan/README.md) — indeks rencana, keputusan, pertanyaan terbuka
-2. [`docs/plan/01-research.md`](docs/plan/01-research.md) — hasil riset + bukti (Wails v3, Android, Go, OIDC)
-3. [`docs/plan/02-architecture.md`](docs/plan/02-architecture.md) — arsitektur 2 backend / 2 frontend + sync + auth
-4. [`docs/plan/03-data-model.md`](docs/plan/03-data-model.md) — skema server, SQLite client, change log
-5. [`docs/plan/04-implementation-plan.md`](docs/plan/04-implementation-plan.md) — fase, tugas, kriteria keluar
-6. [`docs/plan/05-riset-pasar-indonesia.md`](docs/plan/05-riset-pasar-indonesia.md) — riset pasar Indonesia: kebiasaan pengobatan, caregiver, UI/UX, laporan dokter
-7. [`docs/design/prinsip-ui-ux-indonesia.md`](docs/design/prinsip-ui-ux-indonesia.md) — aturan UI/UX Indonesia
-8. [`docs/design/laporan-dokter.md`](docs/design/laporan-dokter.md) — spesifikasi laporan dokter
-9. [`docs/api/api-v3.md`](docs/api/api-v3.md) — kontrak endpoint + protokol sync
-10. [`docs/adr/`](docs/adr/) — ADR-001..007
+1. [`docs/plan/README.md`](docs/plan/README.md) - indeks rencana, keputusan, pertanyaan terbuka
+2. [`docs/plan/01-research.md`](docs/plan/01-research.md) - hasil riset + bukti (Wails v3, Android, Go, OIDC)
+3. [`docs/plan/02-architecture.md`](docs/plan/02-architecture.md) - arsitektur 2 backend / 2 frontend + sync + auth
+4. [`docs/plan/03-data-model.md`](docs/plan/03-data-model.md) - skema server, SQLite client, change log
+5. [`docs/plan/04-implementation-plan.md`](docs/plan/04-implementation-plan.md) - fase, tugas, kriteria keluar
+6. [`docs/plan/05-riset-pasar-indonesia.md`](docs/plan/05-riset-pasar-indonesia.md) - riset pasar Indonesia: kebiasaan pengobatan, caregiver, UI/UX, laporan dokter
+7. [`docs/design/prinsip-ui-ux-indonesia.md`](docs/design/prinsip-ui-ux-indonesia.md) - aturan UI/UX Indonesia
+8. [`docs/design/laporan-dokter.md`](docs/design/laporan-dokter.md) - spesifikasi laporan dokter
+9. [`docs/api/api-v3.md`](docs/api/api-v3.md) - kontrak endpoint + protokol sync
+10. [`docs/adr/`](docs/adr/) - ADR-001..007
 
 Spec produk lama (referensi requirement): `/home/friendly/Project/pantau-obat/docs/trd-v2/TRD-v2.md`.
 
@@ -63,7 +63,7 @@ go build -o ../../bin/medhabit-mobile .
 ```
 
 - Data lokal: `~/.local/share/medhabit/medhabit.db` (SQLite, pure Go).
-- Build APK Android: workflow `.github/workflows/android.yml` hanya jalan untuk push tag `build` atau `workflow_dispatch` (tidak setiap commit), hasil artifact `medhabit-android-debug-apk` + GitHub Release tag `build` (`medhabit-debug.apk`). Workflow butuh repo **public** (limit GitHub Actions lebih besar) dan belum dijalankan.
+- Build APK Android: workflow `.github/workflows/android.yml` hanya jalan untuk push tag `build` atau `workflow_dispatch` (tidak setiap commit), hasil artifact `medhabit-android-debug-apk` + GitHub Release tag `build` (`medhabit-debug.apk`). APK ditandatangani dengan key tetap dari secrets agar bisa di-update tanpa uninstall. Jalankan `./scripts/setup-android-signing.sh` sekali sebelum build. Tanpa secrets, workflow sengaja gagal. Detail: [`docs/issues/mobile-apk-icon-signing.md`](docs/issues/mobile-apk-icon-signing.md).
 - Pengingat alarm lokal + sinkronisasi akun belum aktif di versi ini.
 
 Catatan: `apps/admin/build/` dan `services/server/internal/httpapi/adminui/dist/*` (kecuali `placeholder.txt`) tidak di-commit; jalankan `./scripts/build-admin.sh` sebelum `go build`/cross-compile. Binary yang sudah dibangun membawa UI admin di dalamnya.

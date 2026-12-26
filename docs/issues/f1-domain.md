@@ -1,4 +1,4 @@
-# F1 — pkg/domain: bukti dan catatan
+# F1 - pkg/domain: bukti dan catatan
 
 Tanggal: 2026-12-25 · Status: selesai (kode belum di-commit; menunggu perintah user).
 

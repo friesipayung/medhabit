@@ -1,4 +1,4 @@
-# 05 — Riset pasar Indonesia: UI/UX dan kebiasaan pengobatan
+# 05 - Riset pasar Indonesia: UI/UX dan kebiasaan pengobatan
 
 Tanggal riset: 2026-12-23. Sifat: **desk research** sumber publik; belum ada wawancara atau uji
 usabilitas langsung. Status: temuan + implikasi untuk rancangan MedHabit.
@@ -130,7 +130,7 @@ ditandai di daftar sumber. Semua temuan yang menentukan keputusan produk ditulis
   periksa dahak, mengenali efek samping.
 - Pengobatan TB minimal 6 bulan; riset di Gonenggati Donngala: peran PMO berhubungan signifikan
   dengan kepatuhan (p=0,012); efek samping paling dominan (arah negatif).
-- Implikasi: ini model `helper` yang sudah tervalidasi di Indonesia — **pengawas bisa mencatat
+- Implikasi: ini model `helper` yang sudah tervalidasi di Indonesia - **pengawas bisa mencatat
   dosis yang disaksikan**, tanpa mengambil alih akun pasien.
 
 ### 3.5 Ramadan
@@ -148,10 +148,10 @@ ditandai di daftar sumber. Semua temuan yang menentukan keputusan produk ditulis
   ingatkan dahak, rujuk bila efek samping berat), tetapi belum optimal karena pengetahuan dan
   stigma. → aplikasi harus memberi **daftar tugas yang jelas**, bukan dasbor penuh angka.
 - Tiga model yang perlu didukung:
-  1. **Pasien mandiri** — punya akun sendiri; caregiver remote ditambahkan via undangan.
-  2. **Pasien terkelola** — anak/lansia tanpa HP sendiri; akun orang tua/anak mengelola profil
+  1. **Pasien mandiri** - punya akun sendiri; caregiver remote ditambahkan via undangan.
+  2. **Pasien terkelola** - anak/lansia tanpa HP sendiri; akun orang tua/anak mengelola profil
      mereka, bisa inline lokal.
-  3. **Remote caregiver** — akun berbeda, tautan `viewer`/`helper`/`manager`.
+  3. **Remote caregiver** - akun berbeda, tautan `viewer`/`helper`/`manager`.
 - Relasi: orang tua, anak, suami/istri, saudara, teman, kader, lain-lain. Label ini dipakai di
   undangan, laporan, dan catatan (bukan sekadar data administratif).
 - Kebutuhan caregiver: kabar hari ini, "belum diminum", riwayat terlewat, catat minum yang
@@ -242,71 +242,71 @@ ditandai di daftar sumber. Semua temuan yang menentukan keputusan produk ditulis
 
 ## 11. Sumber (diakses 2026-12-23)
 
-1. APJII, Survei Penetrasi Internet 2026 (235,2 juta pengguna; 81,72%; smartphone 84,31%) —
+1. APJII, Survei Penetrasi Internet 2026 (235,2 juta pengguna; 81,72%; smartphone 84,31%) -
    https://survei.apjii.or.id/uploads/1790827973204-Survei-Penetrasi-Internet-dan-Perilaku-Penggunaan-Internet-2026.pdf ;
    ringkasan: https://teknologi.bisnis.com/read/20260522/101/1975680/penetrasi-internet-indonesia-2026-tembus-2352-juta-jiwa-laju-pertumbuhan-melambat
 2. Statistik WhatsApp 2026 (92,7% pengguna internet 16+, sumber sekunder mengutip
-   DataReportal/GWI Q2 2026) — https://upgraded.id/jumlah-pengguna-whatsapp-di-indonesia
-3. S. Yasmin, *Adopsi Teknologi Digital oleh Lansia* (kualitatif; WhatsApp & YouTube; hambatan) —
+   DataReportal/GWI Q2 2026) - https://upgraded.id/jumlah-pengguna-whatsapp-di-indonesia
+3. S. Yasmin, *Adopsi Teknologi Digital oleh Lansia* (kualitatif; WhatsApp & YouTube; hambatan) -
    https://journal.lppm-unasman.ac.id/index.php/mitzal/article/download/6046/pdf
 4. *Digital divide: Knowledge, attitudes and practices … Indonesian older adults* (n=109, Jakarta
    2020; 87,16% HP; 16% aplikasi kesehatan; 51% sulit belajar; 27% gangguan penglihatan; 82%
-   diajari anak) — https://journal.gerontechnology.org/archives/268217b6fa664d9c9d4220308c17ec77.pdf
-5. Studi kepatuhan antibiotik oleh pengasuh anak <5 tahun (ISPA; 71% tidak patuh) —
+   diajari anak) - https://journal.gerontechnology.org/archives/268217b6fa664d9c9d4220308c17ec77.pdf
+5. Studi kepatuhan antibiotik oleh pengasuh anak <5 tahun (ISPA; 71% tidak patuh) -
    https://journal.ugm.ac.id/jmpf/article/download/33730/pdf
 6. Studi penggunaan antibiotik anak 5–13 tahun, Bulak Banteng Surabaya (44,17% tidak habiskan;
-   30% kurangi dosis; 30,8% berbagi) — https://e-journal.unair.ac.id/JFK/article/view/73775
-7. Kemenkes, materi edukasi antibiotik (habiskan obat; kejadian lupa setelah sembuh) —
+   30% kurangi dosis; 30,8% berbagi) - https://e-journal.unair.ac.id/JFK/article/view/73775
+7. Kemenkes, materi edukasi antibiotik (habiskan obat; kejadian lupa setelah sembuh) -
    https://kemkes.go.id/app_asset/file_content_download/1711943289660a2e791aeec3.37924850.pdf
-8. Kemenkes: Penggunaan Obat Pada Saat Puasa —
+8. Kemenkes: Penggunaan Obat Pada Saat Puasa -
    https://upk.kemkes.go.id/new/penggunaan-obat-pada-saat-puasa ;
    https://keslan.kemkes.go.id/view_artikel/206/penggunaan-obat-saat-puasa ;
    penyesuaian insulin: https://keslan.kemkes.go.id/view_artikel/1224/penyesuaian-dosis-insulin-bagi-diabetesi-ketika-berpuasa
-9. Permenkes No. 24/2022 tentang Rekam Medis (RME wajib) —
+9. Permenkes No. 24/2022 tentang Rekam Medis (RME wajib) -
    https://keslan.kemkes.go.id/unduhan/fileunduhan_1662611251_882318.pdf ;
    artikel: https://keslan.kemkes.go.id/view_artikel/2714/rekam-medis-elektronik-tujuan-dan-manfaatnya
 10. BKPK Kemenkes (27 Okt 2025: 34.463 fasyankes terintegrasi SATUSEHAT; 3.138/3.239 RS RME;
-    495 RS belum lengkap 6 layanan inti) —
+    495 RS belum lengkap 6 layanan inti) -
     https://www.badankebijakan.kemkes.go.id/wajib-integrasi-satu-sehat-kemenkes-desak-percepatan-rme-di-fasyankes
-11. SATUSEHAT Mobile (deskripsi aplikasi, termasuk pengingat minum obat) —
+11. SATUSEHAT Mobile (deskripsi aplikasi, termasuk pengingat minum obat) -
     https://play.google.com/store/apps/details?hl=id&id=com.telkom.tracencare
-12. Mobile JKN: panduan layanan + telehealth/resep digital (2026) —
+12. Mobile JKN: panduan layanan + telehealth/resep digital (2026) -
     https://bpjs-kesehatan.go.id/user-manual-mobile-jkn/pelayanan%20jkn.html ;
     https://kabar24.bisnis.com/read/20260120/243/1945583/konsultasi-dokter-online-lewat-mobile-jkn-ini-tata-cara-resmi-dan-keuntungannya
-13. Dinas Kesehatan Kota Depok: peran PMO TB (mengacu PMK No. 67/2016) —
+13. Dinas Kesehatan Kota Depok: peran PMO TB (mengacu PMK No. 67/2016) -
     https://dinkes.depok.go.id/User/DetailArtikel/apa-peran-pengawas-menelan-obat-pmo-tuberkulosis-paru ;
     Dinkes Semarang: https://dinkes.semarangkota.go.id/content/post/115
-14. Studi peran PMO keluarga & tenaga kesehatan, Puskesmas I Denpasar Barat —
+14. Studi peran PMO keluarga & tenaga kesehatan, Puskesmas I Denpasar Barat -
     https://doi.org/10.24843/ach.2018.v05.i01.p06
-15. Studi faktor kepatuhan TB (PMO p=0,012; efek samping dominan), Donngala —
+15. Studi faktor kepatuhan TB (PMO p=0,012; efek samping dominan), Donngala -
     https://journal.universitaspahlawan.ac.id/index.php/prepotif/article/download/56281/34602/205826
 16. Studi kepatuhan antihipertensi Denpasar 2026 (n=144; 34,7% tidak patuh; dukungan keluarga
-    dkk.) — https://teewanjournal.com/index.php/juragan/article/download/4008/2771/27504
-17. Tinjauan sistematis faktor kepatuhan hipertensi —
+    dkk.) - https://teewanjournal.com/index.php/juragan/article/download/4008/2771/27504
+17. Tinjauan sistematis faktor kepatuhan hipertensi -
     https://journal.universitaspahlawan.ac.id/index.php/jkt/article/view/22046
 18. Studi determinan kepatuhan antihipertensi (66% lupa; 44% tidak bawa obat; 34% berhenti saat
-    merasa lebih baik) — https://journal.umgo.ac.id/index.php/Zaitun/article/download/6165/2878
-19. *Beliefs of seniors regarding medication adherence* (Yogyakarta; ≥5 obat; facilitator/barrier) —
+    merasa lebih baik) - https://journal.umgo.ac.id/index.php/Zaitun/article/download/6165/2878
+19. *Beliefs of seniors regarding medication adherence* (Yogyakarta; ≥5 obat; facilitator/barrier) -
     https://www.dovepress.com/what-do-seniors-believe-about-medication-adherence-a-qualitative-study-peer-reviewed-fulltext-article-PPA
-20. Studi dukungan sosial & kepatuhan polifarmasi, RS Paru Rotinsulu Bandung (n=62; ρ=0,380) —
+20. Studi dukungan sosial & kepatuhan polifarmasi, RS Paru Rotinsulu Bandung (n=62; ρ=0,380) -
     https://repo.poltekkesbandung.ac.id/id/eprint/19001/
-21. Edukasi caregiver polifarmasi lansia (pengetahuan +32,5%) —
+21. Edukasi caregiver polifarmasi lansia (pengetahuan +32,5%) -
     https://doi.org/10.12928/pharmaciana.v8i1.7944
 22. Standar pelayanan kefarmasian (rekonsiliasi obat, home pharmacy care, prioritas pediatrik/
-    geriatrik/polifarmasi/antibiotik) —
+    geriatrik/polifarmasi/antibiotik) -
     https://keslan.kemkes.go.id/unduhan/fileunduhan_1658481068_836996.pdf
-23. E-rekonsiliasi obat (admisi, transfer, pulang), RSD K.R.M.T. Wongsonegoro —
+23. E-rekonsiliasi obat (admisi, transfer, pulang), RSD K.R.M.T. Wongsonegoro -
     https://persi.or.id/wp-content/uploads/2025/10/RSD-KRMT-Wongsonegoro-KELOMPOK-BUDAYA-KERJA-FIBRAT.pdf
-24. Transitional care & masalah obat setelah pulang (contoh RS swasta) —
+24. Transitional care & masalah obat setelah pulang (contoh RS swasta) -
     https://incahospital.co.id/transitional-care
-25. Daftar RS (RSCM, RSPI, Siloam, Mayapada, Eka, Hermina; bukan peringkat resmi) —
+25. Daftar RS (RSCM, RSPI, Siloam, Mayapada, Eka, Hermina; bukan peringkat resmi) -
     https://goodstats.id/article/5-rumah-sakit-terbesar-dan-terbaik-di-indonesia-2025-s43fn ;
     https://listaaj.com/blog/top-10-best-hospitals-in-indonesia
-26. Aplikasi RS: MySiloam (telekonsultasi, pendaftaran, riwayat keluarga) —
+26. Aplikasi RS: MySiloam (telekonsultasi, pendaftaran, riwayat keluarga) -
     https://siloamhospitals.com/teleconsultation-step ;
-    RSPI Mobile — https://play.google.com/store/apps/details?hl=id&id=id.co.rspondokindah ;
-    Halo Hermina — https://play.google.com/store/apps/details?hl=id&id=com.megahmuliamandiritama.bluespider.hermina ;
-    Siloam digital (Liputan6) — https://liputan6.com/bisnis/read/5378202/beri-kenyamanan-ke-pasien-siloam-tingkatkan-investasi-digital
-27. RSAB Harapan Kita (KIA, KARS Paripurna) — https://hellosehat.com/sehat/rumah-sakit/rumah-sakit-terbesar-di-indonesia
+    RSPI Mobile - https://play.google.com/store/apps/details?hl=id&id=id.co.rspondokindah ;
+    Halo Hermina - https://play.google.com/store/apps/details?hl=id&id=com.megahmuliamandiritama.bluespider.hermina ;
+    Siloam digital (Liputan6) - https://liputan6.com/bisnis/read/5378202/beri-kenyamanan-ke-pasien-siloam-tingkatkan-investasi-digital
+27. RSAB Harapan Kita (KIA, KARS Paripurna) - https://hellosehat.com/sehat/rumah-sakit/rumah-sakit-terbesar-di-indonesia
 28. UU No. 27/2022 tentang Pelindungan Data Pribadi (rujukan regulasi; teks resmi
-    peraturan.go.id) — disebut sebagai konteks privasi, bukan kutipan pasal.
+    peraturan.go.id) - disebut sebagai konteks privasi, bukan kutipan pasal.

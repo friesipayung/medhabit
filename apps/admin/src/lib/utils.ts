@@ -1,7 +1,7 @@
 export function formatDateTime(value: string | null | undefined): string {
-	if (!value) return '—';
+	if (!value) return '-';
 	const d = new Date(value);
-	if (Number.isNaN(d.getTime())) return '—';
+	if (Number.isNaN(d.getTime())) return '-';
 	return new Intl.DateTimeFormat('id-ID', {
 		day: '2-digit',
 		month: 'short',
@@ -13,9 +13,9 @@ export function formatDateTime(value: string | null | undefined): string {
 }
 
 export function formatDate(value: string | null | undefined): string {
-	if (!value) return '—';
+	if (!value) return '-';
 	const d = new Date(value);
-	if (Number.isNaN(d.getTime())) return '—';
+	if (Number.isNaN(d.getTime())) return '-';
 	return new Intl.DateTimeFormat('id-ID', {
 		day: '2-digit',
 		month: 'short',
@@ -25,12 +25,12 @@ export function formatDate(value: string | null | undefined): string {
 }
 
 export function formatNumber(value: number | null | undefined): string {
-	if (typeof value !== 'number' || Number.isNaN(value)) return '—';
+	if (typeof value !== 'number' || Number.isNaN(value)) return '-';
 	return new Intl.NumberFormat('id-ID').format(value);
 }
 
 export function shortId(value: string | null | undefined): string {
-	if (!value) return '—';
+	if (!value) return '-';
 	return value.length > 8 ? `${value.slice(0, 8)}…` : value;
 }
 
@@ -85,7 +85,7 @@ export function providerLabel(provider: string): string {
 }
 
 export function prettyJson(value: unknown): string {
-	if (value === null || value === undefined) return '—';
+	if (value === null || value === undefined) return '-';
 	if (typeof value === 'string') return value;
 	try {
 		return JSON.stringify(value, null, 2);

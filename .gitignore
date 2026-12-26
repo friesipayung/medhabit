@@ -19,6 +19,12 @@ apps/mobile/frontend/bindings/
 services/server/internal/httpapi/adminui/dist/*
 !services/server/internal/httpapi/adminui/dist/placeholder.txt
 
+# signing keys must never be committed
+*.jks
+*.keystore
+*.p12
+android-signing.pass
+
 # local env/data
 .env
 .env.*

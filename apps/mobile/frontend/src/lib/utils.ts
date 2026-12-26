@@ -109,13 +109,13 @@ export function scheduleSummary(pattern: string, times: { hour: number; minute: 
 	const ts = times.map((t) => `${pad2(t.hour)}:${pad2(t.minute)}`).join(' · ');
 	switch (pattern) {
 		case 'daily':
-			return `Harian · ${ts || '—'}`;
+			return `Harian · ${ts || '-'}`;
 		case 'interval':
-			return `Tiap interval · ${ts || '—'}`;
+			return `Tiap interval · ${ts || '-'}`;
 		case 'weekly':
-			return `Mingguan · ${ts || '—'}`;
+			return `Mingguan · ${ts || '-'}`;
 		case 'monthly_cycle':
-			return `Siklus bulanan · ${ts || '—'}`;
+			return `Siklus bulanan · ${ts || '-'}`;
 		case 'prn':
 			return 'Sesuai kebutuhan';
 		default:

@@ -331,8 +331,8 @@
 						{#each users as user (user.id)}
 							<tr class="clickable" onclick={() => openUser(user)}>
 								<td>
-									<div class="cell-main">{user.display_name || '—'}</div>
-									<div class="cell-sub">{user.email || '—'}</div>
+									<div class="cell-main">{user.display_name || '-'}</div>
+									<div class="cell-sub">{user.email || '-'}</div>
 								</td>
 								<td>
 									<span class="badge {user.role === 'admin' ? 'badge-accent' : 'badge-neutral'}">{roleLabel(user.role)}</span>
@@ -403,8 +403,8 @@
 				<div class="profile-head">
 					<span class="avatar avatar-lg" aria-hidden="true">{initials(detail.display_name)}</span>
 					<div style="min-width: 0;">
-						<div style="font-size: 15px; font-weight: 700;">{detail.display_name || '—'}</div>
-						<div class="faint" style="margin-top: 3px; font-size: 12px; overflow-wrap: anywhere;">{detail.email || '—'}</div>
+						<div style="font-size: 15px; font-weight: 700;">{detail.display_name || '-'}</div>
+						<div class="faint" style="margin-top: 3px; font-size: 12px; overflow-wrap: anywhere;">{detail.email || '-'}</div>
 						<div style="display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px;">
 							<span class="badge {detail.role === 'admin' ? 'badge-accent' : 'badge-neutral'}">{roleLabel(detail.role)}</span>
 							<span class="badge {detail.is_active ? 'badge-ok' : 'badge-neutral'}">

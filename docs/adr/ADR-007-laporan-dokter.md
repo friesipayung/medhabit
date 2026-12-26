@@ -1,4 +1,4 @@
-# ADR-007 — Laporan dokter sebagai PDF lokal
+# ADR-007 - Laporan dokter sebagai PDF lokal
 
 Status: diterima (rancangan) · Tanggal: 2026-12-23
 
@@ -29,13 +29,13 @@ RS memakai RME/SATUSEHAT; tidak ada integrasi API yang realistis di v1.
 
 ## Alternatif yang ditolak
 
-- **PDF di server** — butuh unggah data dan internet; melanggar prinsip offline-first; tidak
+- **PDF di server** - butuh unggah data dan internet; melanggar prinsip offline-first; tidak
   menjamin template sama dengan perangkat.
-- **Link publik ke laporan** — tautan berisi data kesehatan; butuh auth/hosting dan risiko
+- **Link publik ke laporan** - tautan berisi data kesehatan; butuh auth/hosting dan risiko
   kebocoran; v1 tidak.
-- **Excel/CSV untuk dokter** — dokter Indonesia membaca ringkasan cetak/PDF; CSV tetap ada untuk
+- **Excel/CSV untuk dokter** - dokter Indonesia membaca ringkasan cetak/PDF; CSV tetap ada untuk
   riwayat tapi bukan format utama dokter.
-- **Meniru format resume medis RS** — melebihi kewenangan dan berisiko dianggap klaim rekam medis.
+- **Meniru format resume medis RS** - melebihi kewenangan dan berisiko dianggap klaim rekam medis.
 
 ## Konsekuensi
 

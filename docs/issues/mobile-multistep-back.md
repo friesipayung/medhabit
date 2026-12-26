@@ -42,3 +42,23 @@ Tanggal: 2026-12-25
   hanya berisi `medhabit.theme` setelah simpan.
 - `MainActivity.java` belum dikompilasi di host ini karena tidak ada Android SDK;
   kompilasi Java baru terjadi di GitHub Actions saat build APK berikutnya.
+
+## Perbaikan lanjutan
+
+- Langkah 2 tidak lagi menampilkan jam dari `scheduleSummary`; teks bantuan hanya
+  menjelaskan pola dan menyebut jam diatur di langkah berikutnya.
+- `Time24Input` diganti dari input teks menjadi tombol pemicu bottom sheet picker
+  jam 00–23 dan menit 00–59, preview format 24 jam, tombol `Pilih`, dan dukungan
+  tombol back/Escape untuk menutup sheet.
+- Form tambah obat menambahkan field `Stok awal` di langkah 4. Setelah obat
+  tersimpan, `AddStock` dipanggil dengan `kind: restock`, `amount`, dan
+  `reason: Stok awal`. Field tidak tampil saat mengubah obat karena stok diubah
+  melalui halaman detail.
+
+Verifikasi lanjutan:
+- Smoke desktop: langkah 2 menampilkan `Diminum setiap hari. Jam diatur di langkah
+  berikutnya.`; picker jam terbuka, memilih `06` mengubah preview menjadi `06:00`,
+  dan `Pilih` mengubah field menjadi `06:00`.
+- Save `Test Stok` dengan stok awal `10` menghasilkan detail `10 tablet` dan
+  transaksi `restock +10 / Stok awal` di SQLite.
+- `npm run check`: 0 error, 48 warning; `npm run build`: sukses.

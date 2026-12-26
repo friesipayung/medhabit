@@ -19,7 +19,7 @@ func (s *Server) register(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !s.registerLimiter.Allow("register:" + normalizeEmail(req.Email)) {
-		writeError(w, apperr.RateLimited("terlalu banyak pendaftaran untuk email ini; coba lagi nanti"))
+		writeError(w, apperr.RateLimited("terlalu banyak pendaftaran untuk email ini. Coba lagi nanti"))
 		return
 	}
 	result, err := s.auth.Register(r.Context(), req.DisplayName, req.Email, req.Password)
@@ -42,7 +42,7 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !s.loginLimiter.Allow("login:" + clientIP(r)) {
-		writeError(w, apperr.RateLimited("terlalu banyak percobaan masuk; coba lagi nanti"))
+		writeError(w, apperr.RateLimited("terlalu banyak percobaan masuk. Coba lagi nanti"))
 		return
 	}
 	result, err := s.auth.Login(r.Context(), req.Email, req.Password, req.Device)

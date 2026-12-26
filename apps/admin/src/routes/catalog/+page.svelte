@@ -429,7 +429,7 @@
 						{#each presets as preset (preset.id)}
 							<tr class="clickable" onclick={() => openEdit(preset)}>
 								<td>
-									<div class="cell-main">{preset.name || '—'}</div>
+									<div class="cell-main">{preset.name || '-'}</div>
 									<div class="cell-sub">
 										{preset.generic_name || 'Tanpa nama generik'}
 										{#if preset.atc} <span class="mono">· {preset.atc}</span>{/if}
@@ -443,7 +443,7 @@
 									{/if}
 								</td>
 								<td>
-									<div>{preset.dosage_form || '—'}</div>
+									<div>{preset.dosage_form || '-'}</div>
 									<div class="cell-sub">{preset.route || 'Tanpa rute'}</div>
 								</td>
 								<td>
@@ -559,7 +559,7 @@
 					/>
 					<p class="help">
 						{isCreate
-							? 'Opsional; harus lebih dari 0.'
+							? 'Opsional. Harus lebih dari 0.'
 							: 'Kosongkan untuk mempertahankan dosis saat ini.'}
 					</p>
 				</div>

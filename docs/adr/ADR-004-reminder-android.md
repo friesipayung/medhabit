@@ -1,4 +1,4 @@
-# ADR-004 — Pengingat obat memakai AlarmManager lokal lewat patch host Android
+# ADR-004 - Pengingat obat memakai AlarmManager lokal lewat patch host Android
 
 Status: diterima (rancangan), tergantung spike S2 · Tanggal: 2026-12-22
 

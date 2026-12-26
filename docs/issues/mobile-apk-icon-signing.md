@@ -1,0 +1,85 @@
+# Logo APK dan update tanpa uninstall
+
+## Gejala
+
+- Ikon MedHabit di menu launcher Android masih memakai ikon bawaan template Wails.
+- APK hasil workflow baru tidak bisa dipasang sebagai update. Android menolak
+  dengan `INSTALL_FAILED_UPDATE_INCOMPATIBLE` karena sertifikat signing berbeda
+  dari APK yang sudah terpasang.
+- `versionCode` selalu `1`, sehingga build berikutnya tidak punya nomor versi
+  yang naik.
+
+## Penyebab
+
+- Workflow hanya menjalankan `assembleDebug`. Build debug memakai
+  `~/.android/debug.keystore` yang dibuat otomatis oleh Gradle di runner.
+  Runner GitHub Actions selalu baru, jadi debug keystore dan sertifikatnya
+  berbeda pada tiap run.
+- Resource `mipmap-*` masih berisi ikon template Wails dan belum ada
+  `mipmap-anydpi-v26` untuk adaptive icon.
+
+## Perbaikan
+
+### Ikon launcher
+
+- `scripts/generate-android-icons.py` menggambar ulang logo pill merah putih
+  dengan sunflower di tengah untuk semua density.
+- Foreground adaptive icon berukuran 108dp dengan logo di dalam safe zone 66dp.
+  Background memakai warna krem `#FBF8F2` lewat `@color/ic_launcher_background`.
+- `res/mipmap-anydpi-v26/ic_launcher.xml` dan `ic_launcher_round.xml` menunjuk
+  foreground baru. PNG lama tetap ada sebagai fallback.
+- `AndroidManifest.xml` sudah memakai `android:icon="@mipmap/ic_launcher"` dan
+  `android:roundIcon="@mipmap/ic_launcher_round"`, jadi tidak perlu diubah.
+
+### Signing tetap
+
+- `app/build.gradle` membaca `ANDROID_KEYSTORE_FILE`,
+  `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, dan `ANDROID_KEY_PASSWORD`.
+  Bila keystore tersedia, build debug ditandatangani dengan signing config yang
+  sama dengan release.
+- `versionCode` diambil dari `APP_VERSION_CODE` dan `versionName` dari
+  `APP_VERSION_NAME`. Workflow mengisi keduanya dari `github.run_number`.
+- Workflow menjalankan `Prepare stable signing key` sebelum build. Step ini
+  menggagalkan build dengan pesan jelas bila salah satu dari empat secrets
+  belum diatur. Ini sengaja, supaya tidak ada APK baru yang terbit dengan key
+  acak.
+- Setelah build, `apksigner verify --print-certs` mencetak SHA-256 sertifikat
+  ke log. Bandingkan nilai ini antar-run untuk memastikan key tidak berubah.
+
+## Menyiapkan secrets
+
+Jalankan dari root repo setelah `gh auth login`:
+
+```bash
+./scripts/setup-android-signing.sh
+```
+
+Script membuat `~/.config/medhabit/android-signing.p12` beserta password acak
+di `~/.config/medhabit/android-signing.pass` (keduanya mode 600, tidak masuk
+repo), lalu menyimpan empat secrets:
+
+- `ANDROID_KEYSTORE_BASE64`
+- `ANDROID_KEYSTORE_PASSWORD`
+- `ANDROID_KEY_ALIAS`
+- `ANDROID_KEY_PASSWORD`
+
+Secret bisa juga diisi manual lewat GitHub Settings, tetapi nilainya tidak boleh
+ditulis ke chat, issue, atau file repo.
+
+## Update tanpa uninstall
+
+Karena APK lama ditandatangani dengan debug key acak runner, versi yang sudah
+terpasang perlu di-uninstall **sekali** sebelum memasang APK bertanda tangan
+tetap. Setelah itu, APK dengan `versionCode` lebih besar dan sertifikat sama
+bisa dipasang sebagai update biasa tanpa menghapus data aplikasi.
+
+## Verifikasi
+
+- Ikon 108px sampai 432px sudah diperiksa secara visual. Logo pill dan
+  sunflower terbaca dan berada di tengah.
+- XML adaptive icon dan YAML workflow lolos parse.
+- Keystore PKCS12 hasil script bisa dibaca ulang oleh `keytool`.
+- Build APK belum dijalankan di host ini karena tidak ada Android SDK. Bukti
+  akhir tetap harus diambil dari run GitHub Actions setelah commit dan push:
+  login step `Prepare stable signing key` sukses, `apksigner verify` sukses,
+  lalu bandingkan SHA-256 sertifikat pada dua run berturut-turut.

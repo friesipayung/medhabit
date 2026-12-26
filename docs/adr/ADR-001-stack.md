@@ -1,4 +1,4 @@
-# ADR-001 — Stack client: Wails v3 + Svelte + Go, target Android
+# ADR-001 - Stack client: Wails v3 + Svelte + Go, target Android
 
 Status: diterima (rancangan) · Tanggal: 2026-12-22
 

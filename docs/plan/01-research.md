@@ -1,4 +1,4 @@
-# 01 — Riset
+# 01 - Riset
 
 Tanggal: 2026-12-22. Semua fakta platform di bawah dicek ke sumber primer atau source Wails v3.0.0
 yang diunduh ke module cache (`go get github.com/wailsapp/wails/v3@v3.0.0`). Yang belum dicek
@@ -25,7 +25,7 @@ Riset pasar Indonesia (kebiasaan pengobatan, caregiver, UI/UX, laporan dokter) d
 | Keterbatasan Android | satu window, tanpa dialog save/dir, tray/menu no-op, asset via `WebViewAssetLoader` | `v3/ANDROID.md` |
 | Host project | `build/android/` adalah Gradle project nyata, di-commit; task build hanya menambah overlay + `libwails.so` (tidak regenerate Java) | `internal/commands/build_assets/android/Taskfile.yml` |
 | Java host | `MainActivity.java`, `WailsBridge.java`, `WailsJSBridge.java`, `WailsPathHandler.java` (template) | sama |
-| Alternatif plugin pihak ketiga | ada `wails-mobile` plugin (notification/workmanager) tapi tidak resmi | pkg.go.dev — **ditolak** untuk fitur kritis |
+| Alternatif plugin pihak ketiga | ada `wails-mobile` plugin (notification/workmanager) tapi tidak resmi | pkg.go.dev - **ditolak** untuk fitur kritis |
 
 ### Android (yang menentukan desain notifikasi)
 
@@ -44,21 +44,21 @@ Riset pasar Indonesia (kebiasaan pengobatan, caregiver, UI/UX, laporan dokter) d
 
 ### Go dan tooling host
 
-- Go stable terbaru: **1.27.5** (8 Des 2026) — go.dev/dl. Host sekarang: `go1.26.4` → perlu upgrade.
+- Go stable terbaru: **1.27.5** (8 Des 2026) - go.dev/dl. Host sekarang: `go1.26.4` → perlu upgrade.
 - Node host: v22.23.2, pnpm 11.17.0. Wails v3 meminta Node 24 (skill/pengalaman) → perlu upgrade.
 - Wails CLI: `go install github.com/wailsapp/wails/v3/cmd/wails3@v3.0.0`, **setelah** pasang
   `libgtk-4-dev libwebkitgtk-6.0-dev libsoup-3.0-dev pkg-config` (CLI di-link ke GTK).
-- `wails3 generate bindings` meng-compile host (GTK) — di CI harus ada GTK dev headers atau
+- `wails3 generate bindings` meng-compile host (GTK) - di CI harus ada GTK dev headers atau
   bindings di-commit dan dependency generate dilepas.
 
 ### OIDC (untuk kesiapan, belum diimplementasi)
 
 - Library Go: `github.com/coreos/go-oidc/v3` + `golang.org/x/oauth2` (Authorization Code + PKCE).
 - Pola aman untuk mobile: login di **system browser** (server-side flow), lalu aplikasi dapat sesi
-  lewat handoff code yang di-poll dari server — tidak butuh integrasi deep-link. Ini penting karena
+  lewat handoff code yang di-poll dari server - tidak butuh integrasi deep-link. Ini penting karena
   Wails Android belum menyediakan penanganan deep-link siap pakai (**perlu spike** kalau mau dipakai).
 - Karena v1 belum OIDC, yang disiapkan hanya: model `identities`, endpoint `/auth/providers`,
-  interface `auth.Provider`, dan kolom `provider` — lihat ADR-003.
+  interface `auth.Provider`, dan kolom `provider` - lihat ADR-003.
 
 ## 2. Inventory spec lama (pantau-obat v2)
 
@@ -117,7 +117,7 @@ user + 7 halaman admin).
 | S5 | (kalau Q2 diputuskan) mode desktop Linux untuk dev cepat | `wails3 dev` jalan, binding ter-generate |
 
 S2 adalah risiko terbesar proyek; kalau S2 gagal, rencana cadangan: pakai FCM/server push atau
-foreground service (baterai boros, kurang bisa diandalkan) — putuskan setelah hasil spike.
+foreground service (baterai boros, kurang bisa diandalkan) - putuskan setelah hasil spike.
 
 ## 5. Referensi
 

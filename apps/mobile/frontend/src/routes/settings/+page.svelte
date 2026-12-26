@@ -87,7 +87,7 @@
 					<Users size={21} aria-hidden="true" />
 					<span class="setting-copy">
 						<b>Profil pasien</b>
-						<span>{app.patients.length} profil · sedang aktif: {app.activePatient?.displayName ?? '—'}</span>
+						<span>{app.patients.length} profil · sedang aktif: {app.activePatient?.displayName ?? '-'}</span>
 					</span>
 				</span>
 				<ChevronRight size={19} aria-hidden="true" />
@@ -98,9 +98,9 @@
 					<span class="setting-copy"><b>Zona waktu</b><span>Dipakai untuk jadwal harian pasien aktif.</span></span>
 				</span>
 				<select class="select" aria-label="Zona waktu" bind:value={timezone} disabled={saving}>
-					<option value="Asia/Jakarta">WIB — Asia/Jakarta</option>
-					<option value="Asia/Makassar">WITA — Asia/Makassar</option>
-					<option value="Asia/Jayapura">WIT — Asia/Jayapura</option>
+					<option value="Asia/Jakarta">WIB · Asia/Jakarta</option>
+					<option value="Asia/Makassar">WITA · Asia/Makassar</option>
+					<option value="Asia/Jayapura">WIT · Asia/Jayapura</option>
 				</select>
 			</div>
 			<div class="setting-row" style="flex-direction:column;align-items:stretch;gap:0.35rem">
@@ -166,7 +166,7 @@
 				<Logo width={58} />
 				<div class="grow">
 					<div class="dose-name">MedHabit</div>
-					<div class="tiny muted">Versi {app.boot?.version ?? '—'}</div>
+					<div class="tiny muted">Versi {app.boot?.version ?? '-'}</div>
 				</div>
 			</div>
 			<div class="divider"></div>

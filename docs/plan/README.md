@@ -1,4 +1,4 @@
-# Rencana MedHabit — indeks
+# Rencana MedHabit - indeks
 
 Tanggal riset: 2026-12-22. Status: **rancangan, belum implementasi**.
 Repo lama: `/home/friendly/Project/pantau-obat` @ `4f714fe` (dipakai sebagai sumber requirement).
@@ -30,15 +30,15 @@ Repo lama: `/home/friendly/Project/pantau-obat` @ `4f714fe` (dipakai sebagai sum
 | 04 | [04-implementation-plan.md](04-implementation-plan.md) | Fase 0–8 (termasuk 4B laporan dokter), tugas, file, verifikasi |
 | 05 | [05-riset-pasar-indonesia.md](05-riset-pasar-indonesia.md) | Riset pasar Indonesia: kebiasaan pengobatan, caregiver, UI/UX, laporan dokter |
 | 06 | [06-form-obat-multistep.md](06-form-obat-multistep.md) | Form obat multi-step, draft per langkah, dan state back Android |
-| — | [../design/prinsip-ui-ux-indonesia.md](../design/prinsip-ui-ux-indonesia.md) | Aturan UI/UX Indonesia yang mengikat wireframe/implementasi |
-| — | [../design/laporan-dokter.md](../design/laporan-dokter.md) | Spesifikasi isi, data, privasi, dan ekspor laporan dokter |
-| — | [../api/api-v3.md](../api/api-v3.md) | Endpoint + bentuk payload sync |
-| — | [../adr/](../adr/) | ADR-001 stack, 002 sync, 003 auth/OIDC, 004 reminder Android, 005 jadwal agregat, 006 profil pasien, 007 laporan dokter |
+| - | [../design/prinsip-ui-ux-indonesia.md](../design/prinsip-ui-ux-indonesia.md) | Aturan UI/UX Indonesia yang mengikat wireframe/implementasi |
+| - | [../design/laporan-dokter.md](../design/laporan-dokter.md) | Spesifikasi isi, data, privasi, dan ekspor laporan dokter |
+| - | [../api/api-v3.md](../api/api-v3.md) | Endpoint + bentuk payload sync |
+| - | [../adr/](../adr/) | ADR-001 stack, 002 sync, 003 auth/OIDC, 004 reminder Android, 005 jadwal agregat, 006 profil pasien, 007 laporan dokter |
 
 ## Keputusan yang sudah diambil
 
 1. **Mobile-first dengan Wails v3**, tetap bisa build desktop Linux untuk dev. Wails mobile masih
-   experimental — version pin `v3.0.0`, semua risiko platform di-spike dulu di Fase 0.
+   experimental - version pin `v3.0.0`, semua risiko platform di-spike dulu di Fase 0.
 2. **Satu Go module** (`github.com/friesipayung/medhabit`): `pkg/domain` (murni, tanpa IO)
    dipakai app client dan server. Tidak ada perhitungan jadwal/adherence di TypeScript.
 3. **Offline-first**. SQLite lokal adalah sumber kebenaran UI; server menerima mutasi lewat outbox.

@@ -780,7 +780,7 @@ public class WailsBridge {
     /**
      * Backing store for secure storage. Uses EncryptedSharedPreferences (AES via
      * the Android Keystore). Requires API 23+. Returns null if secure storage
-     * cannot be initialized — callers MUST check for null and report the error.
+     * cannot be initialized - callers MUST check for null and report the error.
      * The result is cached after the first call.
      */
     private SharedPreferences securePrefs() {

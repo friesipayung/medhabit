@@ -1,4 +1,4 @@
-# 04 — Implementation plan
+# 04 - Implementation plan
 
 Rencana eksekusi bertahap. Setiap fase punya **kriteria keluar** yang harus dibuktikan dengan
 output nyata (test, curl, adb, screenshot), bukan "kode sudah ditulis".
@@ -27,7 +27,7 @@ Paralel yang wajar: F2 dan F3 setelah F1; F5 setelah S2; F7 setelah API admin F2
 
 ---
 
-## Fase 0 — Toolchain + spike Android
+## Fase 0 - Toolchain + spike Android
 
 **Tujuan:** membuktikan stack jalan sebelum menulis domain/app. Risiko terbesar: pengingat Android.
 
@@ -38,7 +38,7 @@ Paralel yang wajar: F2 dan F3 setelah F1; F5 setelah S2; F7 setelah API admin F2
    - Node **24 LTS** via nvm + pnpm terbaru.
    - JDK **21** (`JAVA_HOME`).
    - Android cmdline-tools: `platform-tools`, `platforms;android-36`, `build-tools;36.0.0`,
-     `ndk;29.0.14206865` (atau versi NDK yang didukung template — cek `wails3 doctor`),
+     `ndk;29.0.14206865` (atau versi NDK yang didukung template - cek `wails3 doctor`),
      `emulator`, system image `google_apis;x86_64` (host x86_64) / `arm64-v8a`.
    - GTK dev headers untuk Wails CLI & generate bindings:
      `libgtk-4-dev libwebkitgtk-6.0-dev libsoup-3.0-dev pkg-config` (perlu sudo → jalankan manual).
@@ -71,7 +71,7 @@ catat perubahan di docs. `applicationId` tetap `com.wails.app`.
 
 ---
 
-## Fase 1 — `pkg/domain` (Go murni, TDD)
+## Fase 1 - `pkg/domain` (Go murni, TDD)
 
 **Tujuan:** satu-satunya tempat aturan jadwal/adherence/stok. Dipakai client & server.
 
@@ -113,14 +113,14 @@ catat perubahan di docs. `applicationId` tetap `com.wails.app`.
 
 ---
 
-## Fase 2 — Server (Go + PostgreSQL 18)
+## Fase 2 - Server (Go + PostgreSQL 18)
 
 **Tujuan:** API + DB yang menjadi authoritative untuk auth, sync, caregiver, admin.
 
 **File:** `services/server/...`, `deploy/docker-compose.yml`, `deploy/.env.example`,
 `services/server/migrations/`.
 
-### 2a — Skeleton, config, DB
+### 2a - Skeleton, config, DB
 
 - `cmd/api/main.go`: wiring config env (`APP_PORT`, `APP_PUBLIC_URL`, `DATABASE_URL`,
   `JWT_SECRET`, `RATE_LIMIT_*`), graceful shutdown, `/healthz`, `/readyz`.
@@ -129,7 +129,7 @@ catat perubahan di docs. `applicationId` tetap `com.wails.app`.
 - Repo pgx untuk semua tabel; transaction helper; error mapping.
 - Verifikasi: `docker compose up -d postgres`, `go run ./cmd/api`, `curl /readyz` → `{"status":"ready"}`.
 
-### 2b — Auth & akun
+### 2b - Auth & akun
 
 - Migrasi users/identities/sessions/devices.
 - Argon2id PHC encoder/verifier; rate limit middleware.
@@ -142,7 +142,7 @@ catat perubahan di docs. `applicationId` tetap `com.wails.app`.
   admin bootstrap.
 - Verifikasi live: alur curl register→login→me→refresh→logout dengan cookie/header.
 
-### 2c — Sync engine
+### 2c - Sync engine
 
 - Endpoint `POST /sync/push`, `GET /sync/pull`; `sync_changes`, `sync_mutations`,
   `user_sync_state`.
@@ -156,7 +156,7 @@ catat perubahan di docs. `applicationId` tetap `com.wails.app`.
   pasien; patient_id milik akun lain ditolak; patient_note sync.
 - Verifikasi live: curl push 3 mutasi, pull sejak 0, push ulang → `duplicate`; cek row DB.
 
-### 2d — Caregiver
+### 2d - Caregiver
 
 - `care_links` per `patient_id` (profil diri atau terkelola): invite + kode 8 karakter;
   accept/reject/revoke; update role; daftar tautan. Akun pengelola profil terkelola otomatis
@@ -176,7 +176,7 @@ catat perubahan di docs. `applicationId` tetap `com.wails.app`.
 - Verifikasi live: curl invite (patient_id) → accept → overview → helper log → manager edit →
   catatan → report-data.
 
-### 2e — Admin
+### 2e - Admin
 
 - Sesi admin cookie httpOnly (`POST /admin/login`, `POST /admin/logout`, middleware cookie).
 - Endpoint: `GET /admin/stats`, users list/detail/activate/deactivate, presets list/create/update/
@@ -187,12 +187,12 @@ catat perubahan di docs. `applicationId` tetap `com.wails.app`.
 - Seed preset contoh (file JSON + CLI `cmd/seed-catalog` atau migrasi data).
 - Test scope & audit; verifikasi curl dengan user admin dari bootstrap.
 
-### 2f — Katalog feed
+### 2f - Katalog feed
 
 - `GET /catalog/presets?updated_since=` (published saja), `GET /catalog/presets/{id}`.
 - Test cache feed.
 
-### 2g — Profil pasien & catatan
+### 2g - Profil pasien & catatan
 
 - Endpoint `/patients` (GET/POST/PATCH/DELETE) sesuai `docs/api/api-v3.md` §2.1; profil diri
   dibuat saat register, tidak bisa diarsipkan.
@@ -211,7 +211,7 @@ catat perubahan di docs. `applicationId` tetap `com.wails.app`.
 
 ---
 
-## Fase 3 — Client backend (Go embedded, SQLite)
+## Fase 3 - Client backend (Go embedded, SQLite)
 
 **Tujuan:** semua kemampuan offline + sync + sesi + plan reminder. Tanpa Android-specific dulu.
 
@@ -258,7 +258,7 @@ catat perubahan di docs. `applicationId` tetap `com.wails.app`.
 
 ---
 
-## Fase 4 — Mobile UI (SvelteKit SPA di Wails)
+## Fase 4 - Mobile UI (SvelteKit SPA di Wails)
 
 **Tujuan:** app yang bisa dipakai: welcome → login/mode lokal → hari ini → obat → riwayat →
 caregiver → pengaturan.
@@ -268,7 +268,7 @@ caregiver → pengaturan.
 **Tugas**
 
 0. Wireframe HTML interaktif per halaman dalam satu folder `docs/design/wireframes/` (user mobile
-   360px + admin), sesuai konvensi proyek — review user dulu sebelum komponen nyata. Daftar
+   360px + admin), sesuai konvensi proyek - review user dulu sebelum komponen nyata. Daftar
    halaman wajib ada di `docs/design/prinsip-ui-ux-indonesia.md` §7.
 1. Scaffold SvelteKit (Svelte 5, adapter-static, `ssr=false`, `prerender`, alias `#lib` sesuai
    skill) atau ikuti template Wails v3 + Svelte; pastikan `frontend/dist` ada untuk embed.
@@ -308,7 +308,7 @@ caregiver → pengaturan.
 
 ---
 
-## Fase 4B — Laporan dokter + catatan pasien
+## Fase 4B - Laporan dokter + catatan pasien
 
 **Tujuan:** pasien/pendamping bisa membuat, memeriksa, dan membagikan PDF laporan untuk dokter
 tanpa internet. Spesifikasi: `docs/design/laporan-dokter.md`; keputusan: ADR-007.
@@ -350,7 +350,7 @@ preview.
 
 ---
 
-## Fase 5 — Android reminder bridge
+## Fase 5 - Android reminder bridge
 
 **Tujuan:** pengingat yang benar-benar muncul saat app mati, aksi tercatat.
 
@@ -395,7 +395,7 @@ preview.
 
 ---
 
-## Fase 6 — Sync + caregiver end-to-end
+## Fase 6 - Sync + caregiver end-to-end
 
 **Tujuan:** membuktikan dua perangkat/user + server bekerja nyata, termasuk profil terkelola,
 catatan pasien, dan report-data.
@@ -427,7 +427,7 @@ menjalankan handler server + dua store SQLite), plus bukti manual untuk caregive
 
 ---
 
-## Fase 7 — Admin frontend
+## Fase 7 - Admin frontend
 
 **Tugas**
 - SvelteKit static (Svelte 5, Tailwind 4) di `apps/admin`; shell desktop-first (referensi
@@ -446,7 +446,7 @@ menjalankan handler server + dua store SQLite), plus bukti manual untuk caregive
 
 ---
 
-## Fase 8 — CI, packaging, deploy
+## Fase 8 - CI, packaging, deploy
 
 **Tugas**
 1. CI GitHub Actions:

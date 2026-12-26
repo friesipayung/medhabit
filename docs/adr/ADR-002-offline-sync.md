@@ -1,4 +1,4 @@
-# ADR-002 — Offline-first dengan outbox dan change feed per user
+# ADR-002 - Offline-first dengan outbox dan change feed per user
 
 Status: diterima (rancangan) · Tanggal: 2026-12-22
 

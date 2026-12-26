@@ -253,7 +253,7 @@ func (s *Service) Refresh(ctx context.Context, rawRefresh string) (AuthResult, e
 		if err := tx.Commit(ctx); err != nil {
 			return AuthResult{}, err
 		}
-		return AuthResult{}, apperr.Unauthenticated("sesi sudah dicabut; silakan masuk kembali")
+		return AuthResult{}, apperr.Unauthenticated("sesi sudah dicabut. Silakan masuk kembali")
 	}
 	if !expiresAt.After(time.Now()) {
 		return AuthResult{}, apperr.Unauthenticated("refresh token kedaluwarsa")

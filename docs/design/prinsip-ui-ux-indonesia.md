@@ -1,4 +1,4 @@
-# Prinsip UI/UX Indonesia — MedHabit
+# Prinsip UI/UX Indonesia - MedHabit
 
 Status: rancangan · Tanggal: 2026-12-23 · Dasar: `docs/plan/05-riset-pasar-indonesia.md`
 
@@ -34,7 +34,7 @@ yang sama, tetapi kepadatan desktop boleh lebih tinggi.
 - Label jadwal memakai kebiasaan makan: "Sesudah sarapan", "Sesudah makan siang",
   "Sesudah makan malam", "Sebelum makan", "Saat makan". Jam tetap ditampilkan.
 - Istilah "pengawas" boleh muncul untuk konteks TB/pengawasan minum; "pendamping" untuk umum.
-- Pesan galat konkret: "Belum tersimpan — coba lagi" bukan "Error 500". Jangan tampilkan kode error.
+- Pesan galat konkret: "Belum tersimpan - coba lagi" bukan "Error 500". Jangan tampilkan kode error.
 - Jangan gunakan istilah diagnosis atau klaim medis: tidak ada "Anda terkena…", tidak ada
   kalkulator dosis, tidak ada saran mengubah obat.
 
@@ -63,7 +63,7 @@ yang sama, tetapi kepadatan desktop boleh lebih tinggi.
 - **Lewati** membuka pilihan alasan sederhana (tidak ada obat, efek samping, disuruh dokter,
   lainnya); alasan disimpan dan masuk laporan.
 - **Tunda** menampilkan sisa kesempatan tunda (maks 3).
-- Banner offline kecil dan tidak menutupi tombol: "Belum tersinkron — 2 perubahan menunggu".
+- Banner offline kecil dan tidak menutupi tombol: "Belum tersinkron - 2 perubahan menunggu".
 - Kosong: "Belum ada obat hari ini" + satu tombol "Tambah obat".
 - Tombol ganti pasien di header bila akun punya >1 profil.
 
@@ -101,7 +101,7 @@ yang sama, tetapi kepadatan desktop boleh lebih tinggi.
   catatan, laporan.
 - Undangan: tampilkan kode 8 karakter + tombol **Bagikan via WhatsApp** (teks siap kirim);
   tidak wajib email. Sebelum menerima, jelaskan izin yang akan diberikan.
-- Izin ditampilkan sebagai kalimat, mis. "Bantu catat minum — boleh mencatat dosis, tidak bisa
+- Izin ditampilkan sebagai kalimat, mis. "Bantu catat minum - boleh mencatat dosis, tidak bisa
   mengubah obat."
 
 ## 5. Aksesibilitas (lansia & layar kecil)
@@ -120,7 +120,7 @@ yang sama, tetapi kepadatan desktop boleh lebih tinggi.
 
 ## 6. Pengingat
 
-- Pesan contoh: "Waktunya minum obat, Bapak Surya — Amoxicillin 500 mg, 1 tablet, sesudah makan."
+- Pesan contoh: "Waktunya minum obat, Bapak Surya - Amoxicillin 500 mg, 1 tablet, sesudah makan."
 - Untuk harus-habiskan: tambahkan "Habiskan sampai hari ke-5."
 - Jam sunyi dan tunda mengikuti pengaturan; jangan melebihi 3× tunda per dosis.
 - Izin notifikasi/exact alarm dijelaskan dengan bahasa alasan, bukan jargon.
@@ -129,16 +129,16 @@ yang sama, tetapi kepadatan desktop boleh lebih tinggi.
 
 Folder `docs/design/wireframes/`; viewport 360 px; interaktif; review user sebelum komponen nyata.
 
-1. `01-welcome.html` — masuk/daftar/mode lokal.
-2. `02-hari-ini.html` — profil aktif, dosis berikutnya, daftar status.
-3. `03-obat-tambah.html` — form bertahap + preset jadwal.
-4. `04-obat-detail.html` — detail, stok, riwayat, arsip.
-5. `05-riwayat.html` — kalender/timeline + koreksi.
-6. `06-catatan.html` — tambah/lihat catatan keluhan.
-7. `07-laporan-dokter.html` — pilih periode, preview A4, tombol berbagi.
-8. `08-pendamping.html` — undangan, kode, izin, daftar pasien.
-9. `09-pasien.html` — kelolas profil (diri + terkelola).
-10. `10-pengaturan.html` — teks besar, notifikasi, sync, mode lokal.
+1. `01-welcome.html` - masuk/daftar/mode lokal.
+2. `02-hari-ini.html` - profil aktif, dosis berikutnya, daftar status.
+3. `03-obat-tambah.html` - form bertahap + preset jadwal.
+4. `04-obat-detail.html` - detail, stok, riwayat, arsip.
+5. `05-riwayat.html` - kalender/timeline + koreksi.
+6. `06-catatan.html` - tambah/lihat catatan keluhan.
+7. `07-laporan-dokter.html` - pilih periode, preview A4, tombol berbagi.
+8. `08-pendamping.html` - undangan, kode, izin, daftar pasien.
+9. `09-pasien.html` - kelolas profil (diri + terkelola).
+10. `10-pengaturan.html` - teks besar, notifikasi, sync, mode lokal.
 
 ## 8. Anti-pola yang dilarang
 

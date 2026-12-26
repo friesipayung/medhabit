@@ -55,7 +55,7 @@ func (s *Server) requireAdmin(next http.Handler) http.Handler {
 			return
 		}
 		if !s.apiLimiter.Allow("admin:" + u.ID) {
-			writeError(w, apperr.RateLimited("terlalu banyak permintaan admin; coba lagi sebentar"))
+			writeError(w, apperr.RateLimited("terlalu banyak permintaan admin. Coba lagi sebentar"))
 			return
 		}
 		ac := adminContext{User: u, SessionID: claims.SID}
@@ -100,7 +100,7 @@ func (s *Server) adminLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !s.loginLimiter.Allow("admin-login:" + clientIP(r)) {
-		writeError(w, apperr.RateLimited("terlalu banyak percobaan masuk admin; coba lagi nanti"))
+		writeError(w, apperr.RateLimited("terlalu banyak percobaan masuk admin. Coba lagi nanti"))
 		return
 	}
 	res, err := s.admin.Login(r.Context(), req.Email, req.Password)

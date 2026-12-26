@@ -37,7 +37,7 @@
 	}
 </script>
 
-<svelte:head><title>MedHabit — Catatan obat pribadi</title></svelte:head>
+<svelte:head><title>MedHabit: Catatan obat pribadi</title></svelte:head>
 
 <div class="app">
 	<div class="welcome-screen">
@@ -87,9 +87,9 @@
 			<label class="field" for="onboard-tz">
 				<span class="label">Zona waktu <span class="optional">untuk jadwal harian</span></span>
 				<select id="onboard-tz" class="select" bind:value={timezone} disabled={busy}>
-					<option value="Asia/Jakarta">WIB — Jakarta, Sumatera, Jawa, Kalimantan Barat</option>
-					<option value="Asia/Makassar">WITA — Bali, Sulawesi, Kalimantan Timur</option>
-					<option value="Asia/Jayapura">WIT — Maluku, Papua</option>
+					<option value="Asia/Jakarta">WIB · Jakarta, Sumatera, Jawa, Kalimantan Barat</option>
+					<option value="Asia/Makassar">WITA · Bali, Sulawesi, Kalimantan Timur</option>
+					<option value="Asia/Jayapura">WIT · Maluku, Papua</option>
 				</select>
 			</label>
 			{#if error}

@@ -39,7 +39,7 @@ Tanggal: 2026-12-25
 
 - `MedicationForm.svelte`: datalist diganti tombol `.unit-trigger` yang membuka bottom sheet
   `.sheet-backdrop` + `.sheet` (pola yang sama dengan sheet profil pasien).
-- Enam opsi kartu 2 kolom: Tablet, Kapsul, mL, Tetes, Sachet, Unit — masing-masing dengan
+- Enam opsi kartu 2 kolom: Tablet, Kapsul, mL, Tetes, Sachet, Unit - masing-masing dengan
   judul, keterangan, dan tanda centang untuk opsi terpilih.
 - Tersedia input **Satuan lain** (opsional) + tombol **Pakai**. Escape, tombol tutup, dan
   scrim menutup sheet. Nilai disimpan tetap `tablet/kapsul/ml/tetes/sachet/unit` atau teks

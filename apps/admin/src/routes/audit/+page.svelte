@@ -269,19 +269,19 @@
 								</td>
 								<td>
 									<div class="mono" style="font-size: 12.5px;">{shortId(entry.actor_id)}</div>
-									<div class="cell-sub">{entry.actor_role ? roleLabel(entry.actor_role) : '—'}</div>
+									<div class="cell-sub">{entry.actor_role ? roleLabel(entry.actor_role) : '-'}</div>
 								</td>
 								<td>
 									<div class="cell-main">{humanAction(entry.action)}</div>
 									<div class="cell-sub mono">{entry.action}</div>
 								</td>
 								<td>
-									<div>{entry.entity_type ? entityLabel(entry.entity_type) : '—'}</div>
+									<div>{entry.entity_type ? entityLabel(entry.entity_type) : '-'}</div>
 									<div class="cell-sub mono">{shortId(entry.entity_id)}</div>
 								</td>
 								<td style="max-width: 300px;">
 									<span class="muted" title={entry.reason ?? undefined} style="display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
-										{entry.reason || '—'}
+										{entry.reason || '-'}
 									</span>
 								</td>
 								<td style="text-align: right;">
@@ -329,7 +329,7 @@
 				<div>
 					<div class="kv-label">Aktor</div>
 					<div class="kv-value mono">{selected.actor_id}</div>
-					<div class="cell-sub">{selected.actor_role ? roleLabel(selected.actor_role) : '—'}</div>
+					<div class="cell-sub">{selected.actor_role ? roleLabel(selected.actor_role) : '-'}</div>
 				</div>
 				<div>
 					<div class="kv-label">Aksi</div>
@@ -338,8 +338,8 @@
 				</div>
 				<div>
 					<div class="kv-label">Entitas</div>
-					<div class="kv-value">{selected.entity_type ? entityLabel(selected.entity_type) : '—'}</div>
-					<div class="cell-sub mono">{selected.entity_id || '—'}</div>
+					<div class="kv-value">{selected.entity_type ? entityLabel(selected.entity_type) : '-'}</div>
+					<div class="cell-sub mono">{selected.entity_id || '-'}</div>
 				</div>
 			</div>
 

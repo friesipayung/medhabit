@@ -1,18 +1,18 @@
-# F7 Console admin — progres & bukti (2026-12-25)
+# F7 Console admin - progres & bukti (2026-12-25)
 
 ## Status fase
-- **F7 admin frontend** — selesai: SvelteKit 3 + Svelte 5 runes + Tailwind 4, static adapter (`fallback: spa.html`), base `/admin`, SPA (`ssr=false`, `prerender=false`).
-- **Embed ke server Go** — selesai: `services/server/internal/httpapi/adminui.go` (`//go:embed all:adminui/dist`), route `GET /admin` + `GET /admin/{path...}`; fallback SPA untuk rute tanpa ekstensi, 404 untuk aset yang hilang, cache immutable untuk `_app/immutable/*`.
-- **Build** — `scripts/build-admin.sh` membangun `apps/admin` lalu menyalin `build/` ke `services/server/internal/httpapi/adminui/dist/`; `deploy/Dockerfile` multi-stage (Node 22 + Go 1.26) melakukan hal yang sama di dalam image.
-- **Rate limit** — API umum 120/menit/user (`RATE_LIMIT_API_PER_MINUTE`), sync 60/menit/user (`RATE_LIMIT_SYNC_PER_MINUTE`), login admin 5/menit/IP; admin memakai bucket `admin:<userID>`.
+- **F7 admin frontend** - selesai: SvelteKit 3 + Svelte 5 runes + Tailwind 4, static adapter (`fallback: spa.html`), base `/admin`, SPA (`ssr=false`, `prerender=false`).
+- **Embed ke server Go** - selesai: `services/server/internal/httpapi/adminui.go` (`//go:embed all:adminui/dist`), route `GET /admin` + `GET /admin/{path...}`; fallback SPA untuk rute tanpa ekstensi, 404 untuk aset yang hilang, cache immutable untuk `_app/immutable/*`.
+- **Build** - `scripts/build-admin.sh` membangun `apps/admin` lalu menyalin `build/` ke `services/server/internal/httpapi/adminui/dist/`; `deploy/Dockerfile` multi-stage (Node 22 + Go 1.26) melakukan hal yang sama di dalam image.
+- **Rate limit** - API umum 120/menit/user (`RATE_LIMIT_API_PER_MINUTE`), sync 60/menit/user (`RATE_LIMIT_SYNC_PER_MINUTE`), login admin 5/menit/IP; admin memakai bucket `admin:<userID>`.
 
 ## Halaman
-- `/admin/login` — login dua langkah: pertama hanya email, lalu kata sandi (email diringkas + tombol "Ubah"); toggle lihat sandi, fokus otomatis ke kolom sandi setelah email valid, pesan 429/401/403. Endpoint server tetap menerima email + kata sandi sekaligus dan tidak membocorkan apakah email terdaftar.
-- `/admin` — ringkasan: 4 kartu agregat (`users_total`, `users_active`, `medications_active`, `sync_pending`), daftar review berbasis scope, feed audit terbaru.
-- `/admin/users` — filter cari/status/peran, tabel, drawer detail + identitas, aktif/nonaktifkan dengan alasan wajib (tidak bisa menonaktifkan diri sendiri).
-- `/admin/catalog` — tab status, cari, drawer preset (JSON jadwal/metadata), buat draft, ubah, terbitkan, arsipkan; read-only bila scope bukan `catalog`.
-- `/admin/audit` — filter aktor/aksi/entitas/rentang tanggal, tabel, drawer snapshot sebelum/sesudah.
-- `/admin/jobs` — membaca `/api/v1/admin/jobs`; state kosong menjelaskan worker latar belum tersedia (endpoint placeholder sesuai kontrak).
+- `/admin/login` - login dua langkah: pertama hanya email, lalu kata sandi (email diringkas + tombol "Ubah"); toggle lihat sandi, fokus otomatis ke kolom sandi setelah email valid, pesan 429/401/403. Endpoint server tetap menerima email + kata sandi sekaligus dan tidak membocorkan apakah email terdaftar.
+- `/admin` - ringkasan: 4 kartu agregat (`users_total`, `users_active`, `medications_active`, `sync_pending`), daftar review berbasis scope, feed audit terbaru.
+- `/admin/users` - filter cari/status/peran, tabel, drawer detail + identitas, aktif/nonaktifkan dengan alasan wajib (tidak bisa menonaktifkan diri sendiri).
+- `/admin/catalog` - tab status, cari, drawer preset (JSON jadwal/metadata), buat draft, ubah, terbitkan, arsipkan; read-only bila scope bukan `catalog`.
+- `/admin/audit` - filter aktor/aksi/entitas/rentang tanggal, tabel, drawer snapshot sebelum/sesudah.
+- `/admin/jobs` - membaca `/api/v1/admin/jobs`; state kosong menjelaskan worker latar belum tersedia (endpoint placeholder sesuai kontrak).
 
 ## Bukti yang dijalankan
 - `npm run check` di `apps/admin`: **0 errors, 0 warnings** (svelte-check + TypeScript 7 + `@sveltejs/ts-content-mapper`).

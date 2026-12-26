@@ -554,7 +554,7 @@ public class MainActivity extends AppCompatActivity {
                     // Multiple selection (<input type="file" multiple>) is
                     // returned as ClipData. FileChooserParams.parseResult only
                     // reads getData(), so it would drop all but one (and return
-                    // null when getData() is empty) — read every item explicitly.
+                    // null when getData() is empty) - read every item explicitly.
                     int count = data.getClipData().getItemCount();
                     java.util.List<Uri> validated = new java.util.ArrayList<>(count);
                     for (int i = 0; i < count; i++) {
@@ -622,7 +622,7 @@ public class MainActivity extends AppCompatActivity {
         String scheme = uri.getScheme();
         // content:// URIs are the standard, safe output of document pickers.
         if ("content".equals(scheme)) return true;
-        // Reject file:// URIs — they can point at app-private data.
+        // Reject file:// URIs - they can point at app-private data.
         // Also reject anything else (null scheme, unknown schemes).
         if (DEBUG) Log.w(TAG, "Rejected unsafe file-chooser URI: " + uri);
         return false;

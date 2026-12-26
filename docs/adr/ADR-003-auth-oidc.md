@@ -1,4 +1,4 @@
-# ADR-003 — Auth provider-agnostic; OIDC disiapkan, belum diimplementasi
+# ADR-003 - Auth provider-agnostic; OIDC disiapkan, belum diimplementasi
 
 Status: diterima (rancangan) · Tanggal: 2026-12-22
 
@@ -18,7 +18,7 @@ mengubah tabel user, sesi, dan UI login.
 - Sesi tetap sesi aplikasi: mobile = JWT access 15m + refresh opaque 30d (rotasi, reuse detection,
   secure storage); admin = cookie httpOnly.
 - Rencana OIDC: Authorization Code + PKCE server-side, `identities` diisi `provider=oidc:<id>`,
-  `subject=iss|sub`; mobile = buka system browser lalu exchange handoff code (polling) — tidak
+  `subject=iss|sub`; mobile = buka system browser lalu exchange handoff code (polling) - tidak
   butuh deep-link di v1-OIDC.
 
 ## Konsekuensi

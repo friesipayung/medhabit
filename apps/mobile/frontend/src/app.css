@@ -181,20 +181,22 @@ body {
 	position: fixed;
 	inset: 0;
 	z-index: 90;
-	display: grid;
-	place-items: end center;
+	display: flex;
+	align-items: flex-end;
+	justify-content: center;
 	background: var(--overlay);
 	padding: 0;
 }
 .sheet {
-	width: min(100%, 520px);
+	width: 100%;
+	max-width: 520px;
 	max-height: 88dvh;
 	overflow-y: auto;
 	background: var(--background);
 	border: 1px solid var(--border);
 	border-bottom: 0;
 	border-radius: var(--radius-xl) var(--radius-xl) 0 0;
-	padding: 1rem 1rem calc(1rem + var(--safe-bottom));
+	padding: 1rem 1rem calc(1.25rem + var(--safe-bottom));
 	box-shadow: var(--shadow-lg);
 }
 .sheet-head {

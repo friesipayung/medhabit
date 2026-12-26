@@ -1,4 +1,4 @@
-# ADR-005 — Jadwal disimpan sebagai agregate JSON pada `medications`
+# ADR-005 - Jadwal disimpan sebagai agregate JSON pada `medications`
 
 Status: diterima (rancangan) · Tanggal: 2026-12-22
 
