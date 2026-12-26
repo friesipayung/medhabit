@@ -9,6 +9,7 @@ import (
 	"github.com/shopspring/decimal"
 
 	"github.com/friesipayung/medhabit/apps/mobile/internal/store"
+	"github.com/friesipayung/medhabit/apps/mobile/internal/sync"
 	"github.com/friesipayung/medhabit/pkg/domain"
 )
 
@@ -37,8 +38,9 @@ func (a *App) Bootstrap() (Bootstrap, error) {
 		active = views[0].ID
 	}
 	if active != "" && active != st.ActivePatientID {
-		st.ActivePatientID = active
-		_ = a.st.UpdateSettings(st)
+		if err := a.st.SetActivePatientID(active); err != nil {
+			return Bootstrap{}, err
+		}
 		sv.ActivePatientID = active
 	}
 	return Bootstrap{Onboarded: sv.Onboarded, Settings: sv, Patients: views, Version: Version}, nil
@@ -59,8 +61,32 @@ func (a *App) Onboard(displayName, timezone string) (Bootstrap, error) {
 	if _, err := time.LoadLocation(timezone); err != nil {
 		timezone = "Asia/Jakarta"
 	}
+	oldSettings, err := a.st.GetSettings()
+	if err != nil {
+		return Bootstrap{}, err
+	}
+	oldSelfRev := 0
+	if list, err := a.st.ListPatients(); err == nil {
+		for _, p := range list {
+			if p.IsSelf {
+				oldSelfRev = p.Rev
+			}
+		}
+	}
 	if err := a.st.Onboard(name, timezone); err != nil {
 		return Bootstrap{}, err
+	}
+	if connected, _ := a.st.ConnectedUserID(); connected != "" {
+		if list, err := a.st.ListPatients(); err == nil {
+			for _, p := range list {
+				if p.IsSelf {
+					a.track("patient", p.ID, "upsert", oldSelfRev, sync.PatientPayload(p))
+				}
+			}
+		}
+		if st, err := a.st.GetSettings(); err == nil {
+			a.track("settings", connected, "upsert", oldSettings.Rev, sync.SettingsPayload(st))
+		}
 	}
 	return a.Bootstrap()
 }
@@ -83,12 +109,10 @@ func (a *App) SetActivePatient(id string) error {
 	if _, err := a.st.GetPatient(id); err != nil {
 		return err
 	}
-	st, err := a.st.GetSettings()
-	if err != nil {
+	if _, err := a.st.GetSettings(); err != nil {
 		return err
 	}
-	st.ActivePatientID = id
-	return a.st.UpdateSettings(st)
+	return a.st.SetActivePatientID(id)
 }
 
 // SavePatient menambah atau mengubah profil pasien.
@@ -134,7 +158,12 @@ func (a *App) SavePatient(in PatientInput) (PatientView, error) {
 		if err != nil {
 			return PatientView{}, err
 		}
+		a.track("patient", created.ID, "upsert", 0, sync.PatientPayload(created))
 		return patientView(created), nil
+	}
+	old, err := a.st.GetPatient(in.ID)
+	if err != nil {
+		return PatientView{}, err
 	}
 	updated, err := a.st.UpdatePatient(store.Patient{
 		ID: in.ID, DisplayName: in.DisplayName, BirthDate: in.BirthDate, Sex: in.Sex,
@@ -143,11 +172,22 @@ func (a *App) SavePatient(in PatientInput) (PatientView, error) {
 	if err != nil {
 		return PatientView{}, err
 	}
+	a.track("patient", updated.ID, "upsert", old.Rev, sync.PatientPayload(updated))
 	return patientView(updated), nil
 }
 
 // DeletePatient menghapus profil terkelola.
-func (a *App) DeletePatient(id string) error { return a.st.DeletePatient(id) }
+func (a *App) DeletePatient(id string) error {
+	old, err := a.st.GetPatient(id)
+	if err != nil {
+		return err
+	}
+	if err := a.st.DeletePatient(id); err != nil {
+		return err
+	}
+	a.track("patient", id, "delete", old.Rev, map[string]any{})
+	return nil
+}
 
 // SaveSettings menyimpan preferensi lokal.
 func (a *App) SaveSettings(in SettingsView) (SettingsView, error) {
@@ -175,8 +215,14 @@ func (a *App) SaveSettings(in SettingsView) (SettingsView, error) {
 	old.QuietEnd = in.QuietEnd
 	old.AdvanceMinutes = in.AdvanceMinutes
 	old.RefillReminder = in.RefillReminder
+	oldRev := old.Rev
 	if err := a.st.UpdateSettings(old); err != nil {
 		return SettingsView{}, err
+	}
+	if connected, _ := a.st.ConnectedUserID(); connected != "" {
+		if updated, err := a.st.GetSettings(); err == nil {
+			a.track("settings", connected, "upsert", oldRev, sync.SettingsPayload(updated))
+		}
 	}
 	sv, _, err := a.settingsView()
 	return sv, err
@@ -279,12 +325,14 @@ func (a *App) SaveMedication(in MedicationInput) (MedicationView, error) {
 		return MedicationView{}, err
 	}
 	active := true
+	oldRev := 0
 	if in.ID != "" {
 		old, err := a.st.GetMedication(in.ID)
 		if err != nil {
 			return MedicationView{}, err
 		}
 		active = old.Active
+		oldRev = old.Rev
 	}
 	m := store.Medication{
 		ID: in.ID, PatientID: in.PatientID, Name: in.Name, DoseValue: dose.String(),
@@ -302,12 +350,14 @@ func (a *App) SaveMedication(in MedicationInput) (MedicationView, error) {
 		if err != nil {
 			return MedicationView{}, err
 		}
+		a.track("medication", saved.ID, "upsert", 0, sync.MedicationPayload(saved))
 		return a.medicationView(saved)
 	}
 	saved, err := a.st.UpdateMedication(m)
 	if err != nil {
 		return MedicationView{}, err
 	}
+	a.track("medication", saved.ID, "upsert", oldRev, sync.MedicationPayload(saved))
 	return a.medicationView(saved)
 }
 
@@ -322,11 +372,31 @@ func jsonMarshalSchedule(s domain.Schedule) (string, error) {
 
 // SetMedicationActive mengaktifkan atau mengarsipkan obat.
 func (a *App) SetMedicationActive(id string, active bool) error {
-	return a.st.SetMedicationActive(id, active)
+	old, err := a.st.GetMedication(id)
+	if err != nil {
+		return err
+	}
+	if err := a.st.SetMedicationActive(id, active); err != nil {
+		return err
+	}
+	if saved, err := a.st.GetMedication(id); err == nil {
+		a.track("medication", id, "upsert", old.Rev, sync.MedicationPayload(saved))
+	}
+	return nil
 }
 
 // DeleteMedication menghapus obat.
-func (a *App) DeleteMedication(id string) error { return a.st.DeleteMedication(id) }
+func (a *App) DeleteMedication(id string) error {
+	old, err := a.st.GetMedication(id)
+	if err != nil {
+		return err
+	}
+	if err := a.st.DeleteMedication(id); err != nil {
+		return err
+	}
+	a.track("medication", id, "delete", old.Rev, map[string]any{})
+	return nil
+}
 
 // Stock mengembalikan saldo dan riwayat stok satu obat.
 func (a *App) Stock(medID string) (StockView, error) {
@@ -391,12 +461,13 @@ func (a *App) AddStock(in StockInput) (StockView, error) {
 	if balance.Add(delta).IsNegative() {
 		return StockView{}, errors.New("stok tidak boleh negatif")
 	}
-	_, err = a.st.InsertStockTransaction(store.StockTransaction{
+	tx, err := a.st.InsertStockTransaction(store.StockTransaction{
 		PatientID: m.PatientID, MedicationID: m.ID, Kind: in.Kind, Delta: delta.String(),
 		Reason: strings.TrimSpace(in.Reason), OccurredAt: time.Now().UTC().Format(time.RFC3339Nano),
 	})
 	if err != nil {
 		return StockView{}, err
 	}
+	a.track("stock_tx", tx.ID, "append", 0, sync.StockPayload(tx))
 	return a.Stock(in.MedicationID)
 }

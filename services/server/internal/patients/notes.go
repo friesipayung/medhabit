@@ -11,6 +11,7 @@ import (
 
 	"github.com/friesipayung/medhabit/pkg/domain"
 	"github.com/friesipayung/medhabit/services/server/internal/apperr"
+	"github.com/friesipayung/medhabit/services/server/internal/syncengine"
 )
 
 // Note adalah catatan pasien milik akun.
@@ -113,11 +114,22 @@ func (s *Service) CreateNote(ctx context.Context, accountID, patientID string, i
 		return Note{}, err
 	}
 	id := domain.NewID()
-	_, err = s.pool.Exec(ctx, `INSERT INTO patient_notes
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return Note{}, err
+	}
+	defer tx.Rollback(ctx)
+	_, err = tx.Exec(ctx, `INSERT INTO patient_notes
 		(id, owner_id, patient_id, note_date, kind, text, source, recorded_by)
 		VALUES ($1, $2, $3, $4::date, $5::note_kind, $6, 'self', $2)`,
 		id, accountID, patientID, date, kind, text)
 	if err != nil {
+		return Note{}, err
+	}
+	if err := s.recordNoteChange(ctx, tx, accountID, patientID, id, "upsert"); err != nil {
+		return Note{}, err
+	}
+	if err := tx.Commit(ctx); err != nil {
 		return Note{}, err
 	}
 	return s.getNote(ctx, accountID, patientID, id)
@@ -155,7 +167,12 @@ func (s *Service) UpdateNote(ctx context.Context, accountID, patientID, noteID s
 	if noteDate == nil && kind == nil && text == nil {
 		return Note{}, apperr.Validation("tidak ada perubahan")
 	}
-	tag, err := s.pool.Exec(ctx, `UPDATE patient_notes SET
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return Note{}, err
+	}
+	defer tx.Rollback(ctx)
+	tag, err := tx.Exec(ctx, `UPDATE patient_notes SET
 			note_date = COALESCE($4::date, note_date),
 			kind = COALESCE($5::note_kind, kind),
 			text = COALESCE($6, text),
@@ -169,6 +186,12 @@ func (s *Service) UpdateNote(ctx context.Context, accountID, patientID, noteID s
 	if tag.RowsAffected() == 0 {
 		return Note{}, s.noteMutationMiss(ctx, accountID, patientID, noteID, in.BaseRev)
 	}
+	if err := s.recordNoteChange(ctx, tx, accountID, patientID, noteID, "upsert"); err != nil {
+		return Note{}, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return Note{}, err
+	}
 	return s.getNote(ctx, accountID, patientID, noteID)
 }
 
@@ -177,7 +200,12 @@ func (s *Service) DeleteNote(ctx context.Context, accountID, patientID, noteID s
 	if err := s.requireOwnedPatient(ctx, accountID, patientID); err != nil {
 		return err
 	}
-	tag, err := s.pool.Exec(ctx, `UPDATE patient_notes SET deleted_at = now(), rev = rev + 1, updated_at = now()
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	tag, err := tx.Exec(ctx, `UPDATE patient_notes SET deleted_at = now(), rev = rev + 1, updated_at = now()
 		WHERE id = $3 AND owner_id = $1 AND patient_id = $2 AND deleted_at IS NULL AND rev = $4`,
 		accountID, patientID, noteID, baseRev)
 	if err != nil {
@@ -186,7 +214,27 @@ func (s *Service) DeleteNote(ctx context.Context, accountID, patientID, noteID s
 	if tag.RowsAffected() == 0 {
 		return s.noteMutationMiss(ctx, accountID, patientID, noteID, baseRev)
 	}
-	return nil
+	if err := s.recordNoteChange(ctx, tx, accountID, patientID, noteID, "delete"); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
+
+// recordNoteChange mencatat perubahan catatan ke feed sync milik akun.
+func (s *Service) recordNoteChange(ctx context.Context, tx pgx.Tx, accountID, patientID, noteID, op string) error {
+	var rev int
+	if err := tx.QueryRow(ctx, `SELECT rev FROM patient_notes WHERE id = $1`, noteID).Scan(&rev); err != nil {
+		return err
+	}
+	row, err := syncengine.NewService(s.pool).SnapshotRow(ctx, tx, "patient_note", noteID)
+	if err != nil {
+		return err
+	}
+	if row == nil {
+		return apperr.NotFound("catatan pasien tidak ditemukan")
+	}
+	_, err = syncengine.RecordChange(ctx, tx, accountID, "patient_note", noteID, op, &rev, row)
+	return err
 }
 
 func (s *Service) getNote(ctx context.Context, accountID, patientID, noteID string) (Note, error) {

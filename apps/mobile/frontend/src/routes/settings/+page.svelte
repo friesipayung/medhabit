@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Sun, Moon, Type, Clock, Bell, Users, ChevronRight, Info, Database, Save } from '@lucide/svelte';
+	import { Sun, Moon, Type, Clock, Bell, Users, ChevronRight, Info, Database, Save, Cloud, CloudOff } from '@lucide/svelte';
 	import AppShell from '#lib/components/AppShell.svelte';
 	import { app } from '#lib/state.svelte.ts';
 	import { theme } from '#lib/theme.svelte.ts';
@@ -48,6 +48,24 @@
 		<h1>Pengaturan</h1>
 		<p class="sub">Berlaku untuk perangkat ini.</p>
 	</div>
+
+	<section class="stack-sm">
+		<div class="section-head"><h2>Akun</h2></div>
+		<a class="setting-row" href="/account">
+			<span class="setting-main">
+				{#if app.authenticated}
+					<Cloud size={21} aria-hidden="true" />
+				{:else}
+					<CloudOff size={21} aria-hidden="true" />
+				{/if}
+				<span class="setting-copy">
+					<b>{app.authenticated ? 'Tersambung ke akun' : 'Mode lokal'}</b>
+					<span>{app.authenticated ? (app.auth?.email ?? 'Sinkron aktif') : 'Pasang akun untuk cadangan dan sinkron'}</span>
+				</span>
+			</span>
+			<ChevronRight size={19} aria-hidden="true" />
+		</a>
+	</section>
 
 	<section class="stack-sm">
 		<div class="section-head"><h2>Tampilan</h2></div>
@@ -173,13 +191,19 @@
 			<div class="row-start">
 				<Database size={20} aria-hidden="true" />
 				<div class="grow">
-					<b style="font-size:0.93rem">Mode lokal</b>
-					<p class="tiny muted">Semua profil, obat, catatan, dan riwayat tersimpan di perangkat ini. Tidak ada data yang dikirim ke server.</p>
+					<b style="font-size:0.93rem">{app.authenticated ? 'Mode akun' : 'Mode lokal'}</b>
+					<p class="tiny muted">
+						{#if app.authenticated}
+							Data tersimpan di perangkat dan disinkronkan ke akun {app.auth?.email ?? ''}.
+						{:else}
+							Semua profil, obat, catatan, dan riwayat tersimpan di perangkat ini. Tidak ada data yang dikirim ke server.
+						{/if}
+					</p>
 				</div>
 			</div>
 			<div class="notice notice-info" style="margin-top:0.7rem">
 				<Info size={19} aria-hidden="true" />
-				<div class="grow"><p>Pengingat dosis dan sinkronisasi akun belum diaktifkan pada versi ini. Jadwal dan stok tetap tersimpan dengan aman.</p></div>
+				<div class="grow"><p>Akun bisa dipasang kapan saja dari Pengaturan lalu Akun. Data lokal akan diunggah ke akun tersebut.</p></div>
 			</div>
 		</div>
 	</section>

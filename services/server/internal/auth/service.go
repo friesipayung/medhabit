@@ -18,6 +18,7 @@ import (
 
 	"github.com/friesipayung/medhabit/pkg/domain"
 	"github.com/friesipayung/medhabit/services/server/internal/apperr"
+	"github.com/friesipayung/medhabit/services/server/internal/syncengine"
 )
 
 var emailPattern = regexp.MustCompile(`^[^@\s]+@[^@\s]+\.[^@\s]+$`)
@@ -41,6 +42,7 @@ type Settings struct {
 	AdvanceMinutes int             `json:"advance_minutes"`
 	SnoozeMinutes  json.RawMessage `json:"snooze_minutes"`
 	RefillReminder bool            `json:"refill_reminder"`
+	Rev            int             `json:"rev"`
 }
 
 // MeResult adalah respons GET /me.
@@ -140,6 +142,9 @@ func (s *Service) Register(ctx context.Context, displayName, email, password str
 	}
 	if err := txExec(`INSERT INTO user_sync_state (user_id) VALUES ($1)`, userID); err != nil {
 		return AuthResult{}, mapDBError(err)
+	}
+	if err := s.recordBootstrapChanges(ctx, tx, userID); err != nil {
+		return AuthResult{}, err
 	}
 	if err := txExec(`INSERT INTO sessions (id, user_id, client, refresh_hash, refresh_expires_at)
 		VALUES ($1, $2, 'mobile', $3, $4)`, sessionID, userID, refreshHash, now.Add(refreshTokenTTL)); err != nil {
@@ -334,12 +339,12 @@ func (s *Service) Me(ctx context.Context, userID string) (MeResult, error) {
 		}
 		return MeResult{}, err
 	}
-	settings := Settings{Timezone: user.Timezone, SnoozeMinutes: json.RawMessage(`[5,10,30]`), RefillReminder: true}
+	settings := Settings{Timezone: user.Timezone, SnoozeMinutes: json.RawMessage(`[5,10,30]`), RefillReminder: true, Rev: 1}
 	err = s.pool.QueryRow(ctx, `SELECT timezone, to_char(quiet_start, 'HH24:MI'), to_char(quiet_end, 'HH24:MI'),
-			advance_minutes, snooze_minutes::text, refill_reminder
+			advance_minutes, snooze_minutes::text, refill_reminder, rev
 		FROM settings WHERE id = $1`, userID).
 		Scan(&settings.Timezone, &settings.QuietStart, &settings.QuietEnd, &settings.AdvanceMinutes,
-			&settings.SnoozeMinutes, &settings.RefillReminder)
+			&settings.SnoozeMinutes, &settings.RefillReminder, &settings.Rev)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return MeResult{}, err
 	}
@@ -383,19 +388,83 @@ func (s *Service) UpdateMe(ctx context.Context, userID string, in UpdateMeInput)
 	if _, err := tx.Exec(ctx, `UPDATE patients SET
 			display_name = COALESCE($2, display_name),
 			timezone = COALESCE($3, timezone),
+			rev = rev + 1,
 			updated_at = now()
 		WHERE id = $1 AND is_self AND deleted_at IS NULL`, userID, displayName, timezone); err != nil {
 		return MeResult{}, err
 	}
 	if timezone != nil {
-		if _, err := tx.Exec(ctx, `UPDATE settings SET timezone = $2, updated_at = now() WHERE id = $1`, userID, *timezone); err != nil {
+		if _, err := tx.Exec(ctx, `UPDATE settings SET timezone = $2, rev = rev + 1, updated_at = now()
+			WHERE id = $1`, userID, *timezone); err != nil {
 			return MeResult{}, err
 		}
+	}
+	if err := s.recordMeChanges(ctx, tx, userID, timezone != nil); err != nil {
+		return MeResult{}, err
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return MeResult{}, err
 	}
 	return s.Me(ctx, userID)
+}
+
+// recordBootstrapChanges mencatat profil diri dan settings awal ke feed sync.
+func (s *Service) recordBootstrapChanges(ctx context.Context, tx pgx.Tx, userID string) error {
+	syncSvc := syncengine.NewService(s.pool)
+	for _, entity := range []string{"patient", "settings"} {
+		row, err := syncSvc.SnapshotRow(ctx, tx, entity, userID)
+		if err != nil {
+			return err
+		}
+		rev, err := rowRev(ctx, tx, entity, userID)
+		if err != nil {
+			return err
+		}
+		if _, err := syncengine.RecordChange(ctx, tx, userID, entity, userID, "upsert", &rev, row); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// recordMeChanges mencatat perubahan profil diri dan settings dari PATCH /me.
+func (s *Service) recordMeChanges(ctx context.Context, tx pgx.Tx, userID string, settingsChanged bool) error {
+	syncSvc := syncengine.NewService(s.pool)
+	patientRow, err := syncSvc.SnapshotRow(ctx, tx, "patient", userID)
+	if err != nil {
+		return err
+	}
+	patientRev, err := rowRev(ctx, tx, "patient", userID)
+	if err != nil {
+		return err
+	}
+	if _, err := syncengine.RecordChange(ctx, tx, userID, "patient", userID, "upsert", &patientRev, patientRow); err != nil {
+		return err
+	}
+	if settingsChanged {
+		settingsRow, err := syncSvc.SnapshotRow(ctx, tx, "settings", userID)
+		if err != nil {
+			return err
+		}
+		settingsRev, err := rowRev(ctx, tx, "settings", userID)
+		if err != nil {
+			return err
+		}
+		if _, err := syncengine.RecordChange(ctx, tx, userID, "settings", userID, "upsert", &settingsRev, settingsRow); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func rowRev(ctx context.Context, tx pgx.Tx, entity, id string) (int, error) {
+	table := "patients"
+	if entity == "settings" {
+		table = "settings"
+	}
+	var rev int
+	err := tx.QueryRow(ctx, `SELECT rev FROM `+table+` WHERE id = $1`, id).Scan(&rev)
+	return rev, err
 }
 
 // ChangePassword memverifikasi password saat ini, mengganti hash, dan mencabut sesi lain.

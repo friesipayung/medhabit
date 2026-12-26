@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/friesipayung/medhabit/apps/mobile/internal/store"
+	"github.com/friesipayung/medhabit/apps/mobile/internal/sync"
 	"github.com/friesipayung/medhabit/pkg/domain"
 )
 
@@ -56,18 +57,37 @@ func (a *App) SaveNote(in NoteInput) (NoteView, error) {
 		return NoteView{}, errors.New("jenis catatan tidak dikenal")
 	}
 	if in.ID != "" {
+		old, err := a.st.GetNote(in.ID)
+		if err != nil {
+			return NoteView{}, err
+		}
 		updated, err := a.st.UpdateNote(store.Note{ID: in.ID, NoteDate: in.Date, Kind: in.Kind, Text: text})
 		if err != nil {
 			return NoteView{}, err
 		}
+		a.track("patient_note", updated.ID, "upsert", old.Rev, sync.NotePayload(updated))
 		return noteView(updated), nil
 	}
 	created, err := a.st.InsertNote(store.Note{PatientID: in.PatientID, NoteDate: in.Date, Kind: in.Kind, Text: text})
 	if err != nil {
 		return NoteView{}, err
 	}
+	if saved, err := a.st.GetNote(created.ID); err == nil {
+		created = saved
+	}
+	a.track("patient_note", created.ID, "upsert", 0, sync.NotePayload(created))
 	return noteView(created), nil
 }
 
 // DeleteNote menghapus lunak catatan.
-func (a *App) DeleteNote(id string) error { return a.st.DeleteNote(id) }
+func (a *App) DeleteNote(id string) error {
+	old, err := a.st.GetNote(id)
+	if err != nil {
+		return err
+	}
+	if err := a.st.DeleteNote(id); err != nil {
+		return err
+	}
+	a.track("patient_note", id, "delete", old.Rev, map[string]any{})
+	return nil
+}

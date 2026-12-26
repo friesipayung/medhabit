@@ -99,7 +99,14 @@
 				{busy ? 'Menyiapkan…' : 'Mulai pakai MedHabit'}
 				{#if !busy}<ArrowRight size={20} aria-hidden="true" />{/if}
 			</button>
-			<p class="help center">Data lokal bisa dipindahkan ke akun saat dukungan sinkronisasi tersedia.</p>
+			<div class="welcome-auth">
+				<p class="help center">Punya akun atau ingin mencadangkan data?</p>
+				<div class="btn-row">
+					<a class="btn btn-secondary" href="/account">Masuk</a>
+					<a class="btn btn-secondary" href="/account?mode=register">Daftar</a>
+				</div>
+			</div>
+			<p class="help center">Akun bisa dipasang kapan saja dari Pengaturan. Data lokal akan ikut dipindahkan.</p>
 		</form>
 	</div>
 </div>

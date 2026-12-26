@@ -10,6 +10,7 @@ import (
 	"github.com/shopspring/decimal"
 
 	"github.com/friesipayung/medhabit/apps/mobile/internal/store"
+	"github.com/friesipayung/medhabit/apps/mobile/internal/sync"
 	"github.com/friesipayung/medhabit/pkg/domain"
 )
 
@@ -265,15 +266,16 @@ func (a *App) RecordDose(in DoseActionInput) (TodayView, error) {
 			return TodayView{}, fmt.Errorf("batas pemakaian PRN hari ini (%d×) sudah tercapai", dm.Schedule.PRNMaxPerDay)
 		}
 		localNow := now.In(loc)
-		_, err = a.st.InsertPRNLog(store.Log{
+		saved, err := a.st.InsertPRNLog(store.Log{
 			ID: domain.NewID(), PatientID: patient.ID, MedicationID: med.ID, SlotDate: dateStr,
-			ScheduledHour: localNow.Hour(), ScheduledMinute: localNow.Minute(), Status: string(domain.StatusTaken),
-			TakenAt: now.Format(time.RFC3339Nano), Note: strings.TrimSpace(in.Note),
+			ScheduledHour: localNow.Hour(), ScheduledMinute: localNow.Minute(), ScheduledTZ: patient.Timezone,
+			Status: string(domain.StatusTaken), TakenAt: now.Format(time.RFC3339Nano), Note: strings.TrimSpace(in.Note),
 			Source: string(domain.SourceSelf), CreatedAt: now.Format(time.RFC3339Nano),
 		})
 		if err != nil {
 			return TodayView{}, err
 		}
+		a.track("medication_log", saved.ID, "append", 0, sync.LogPayload(saved))
 		_ = a.consumeStock(patient.ID, med)
 		return a.Today(patient.ID, dateStr)
 	}
@@ -302,8 +304,9 @@ func (a *App) RecordDose(in DoseActionInput) (TodayView, error) {
 	l := store.Log{
 		ID: domain.OccurrenceUUID(key), PatientID: patient.ID, MedicationID: med.ID,
 		ScheduleTimeID: in.TimeID, SlotDate: in.SlotDate, ScheduledHour: in.Hour,
-		ScheduledMinute: in.Minute, ScheduledAt: slot.ScheduledAt.Format(time.RFC3339Nano),
-		Source: string(domain.SourceSelf), Note: strings.TrimSpace(in.Note),
+		ScheduledMinute: in.Minute, ScheduledTZ: patient.Timezone,
+		ScheduledAt: slot.ScheduledAt.Format(time.RFC3339Nano),
+		Source:      string(domain.SourceSelf), Note: strings.TrimSpace(in.Note),
 	}
 	if in.Action == "taken" {
 		l.Status = string(domain.TakenStatus(slot, now, dm.Schedule.ToleranceMinutes))
@@ -315,9 +318,32 @@ func (a *App) RecordDose(in DoseActionInput) (TodayView, error) {
 			l.SkippedReason = "Tidak disebutkan"
 		}
 	}
-	if _, err := a.st.UpsertLog(l); err != nil {
+	if hasExisting {
+		same := false
+		if in.Action == "taken" && (existing.Status == string(domain.StatusTaken) || existing.Status == string(domain.StatusLate)) && existing.Note == l.Note {
+			same = true
+		}
+		if in.Action == "skipped" && existing.Status == string(domain.StatusSkipped) && existing.SkippedReason == l.SkippedReason && existing.Note == l.Note {
+			same = true
+		}
+		if same {
+			return a.Today(patient.ID, in.SlotDate)
+		}
+	}
+	op := "append"
+	if hasExisting {
+		if err := a.st.DeleteLog(existing.ID); err != nil {
+			return TodayView{}, err
+		}
+		l.ID = domain.NewID()
+		l.SupersedesID = existing.ID
+		op = "supersede"
+	}
+	saved, err := a.st.UpsertLog(l)
+	if err != nil {
 		return TodayView{}, err
 	}
+	a.track("medication_log", saved.ID, op, 0, sync.LogPayload(saved))
 	// Kurangi stok hanya saat berubah menjadi diminum, bukan saat mengubah catatan.
 	if in.Action == "taken" && !(hasExisting && (existing.Status == string(domain.StatusTaken) || existing.Status == string(domain.StatusLate))) {
 		_ = a.consumeStock(patient.ID, med)
@@ -338,11 +364,15 @@ func (a *App) consumeStock(patientID string, med store.Medication) error {
 	if balance.LessThan(qty) {
 		return nil
 	}
-	_, err = a.st.InsertStockTransaction(store.StockTransaction{
+	tx, err := a.st.InsertStockTransaction(store.StockTransaction{
 		PatientID: patientID, MedicationID: med.ID, Kind: string(domain.StockDose),
 		Delta: qty.Neg().String(), Reason: "Dosis diminum", OccurredAt: store.Now(),
 	})
-	return err
+	if err != nil {
+		return err
+	}
+	a.track("stock_tx", tx.ID, "append", 0, sync.StockPayload(tx))
+	return nil
 }
 
 // History mengembalikan ringkasan kepatuhan dan riwayat dosis beberapa hari terakhir.

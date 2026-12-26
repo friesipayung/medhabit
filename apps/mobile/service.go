@@ -9,7 +9,9 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 
 	"github.com/friesipayung/medhabit/apps/mobile/internal/app"
+	"github.com/friesipayung/medhabit/apps/mobile/internal/session"
 	"github.com/friesipayung/medhabit/apps/mobile/internal/store"
+	syncengine "github.com/friesipayung/medhabit/apps/mobile/internal/sync"
 )
 
 // MedHabitService adalah permukaan binding Wails untuk frontend.
@@ -227,6 +229,96 @@ func (s *MedHabitService) History(patientID string, days int) (app.HistoryView, 
 		return app.HistoryView{}, err
 	}
 	return a.History(patientID, days)
+}
+
+// AuthState mengembalikan status sesi tanpa jaringan.
+func (s *MedHabitService) AuthState() session.State {
+	a, err := s.ensure()
+	if err != nil {
+		return session.State{}
+	}
+	return a.AuthState()
+}
+
+// RestoreSession memuat sesi tersimpan lalu mencoba refresh token.
+func (s *MedHabitService) RestoreSession() (session.State, error) {
+	a, err := s.ensure()
+	if err != nil {
+		return session.State{}, err
+	}
+	return a.RestoreSession()
+}
+
+// Register membuat akun dan menghubungkan data lokal.
+func (s *MedHabitService) Register(displayName, email, password string) (session.State, error) {
+	a, err := s.ensure()
+	if err != nil {
+		return session.State{}, err
+	}
+	return a.Register(displayName, email, password)
+}
+
+// Login masuk ke akun dan menggabungkan data lokal.
+func (s *MedHabitService) Login(email, password string) (session.State, error) {
+	a, err := s.ensure()
+	if err != nil {
+		return session.State{}, err
+	}
+	return a.Login(email, password)
+}
+
+// Logout keluar dan membersihkan data akun dari perangkat.
+func (s *MedHabitService) Logout() error {
+	a, err := s.ensure()
+	if err != nil {
+		return err
+	}
+	return a.Logout()
+}
+
+// SyncStatus mengembalikan ringkasan sinkronisasi.
+func (s *MedHabitService) SyncStatus() (syncengine.Status, error) {
+	a, err := s.ensure()
+	if err != nil {
+		return syncengine.Status{}, err
+	}
+	return a.SyncStatus()
+}
+
+// SyncNow menjalankan push dan pull.
+func (s *MedHabitService) SyncNow() (syncengine.Status, error) {
+	a, err := s.ensure()
+	if err != nil {
+		return syncengine.Status{}, err
+	}
+	return a.SyncNow()
+}
+
+// HasLocalData menandakan ada data lokal untuk dikonfirmasi saat klaim.
+func (s *MedHabitService) HasLocalData() bool {
+	a, err := s.ensure()
+	if err != nil {
+		return false
+	}
+	return a.HasLocalData()
+}
+
+// Conflicts membaca konflik yang belum ditutup.
+func (s *MedHabitService) Conflicts() ([]store.Conflict, error) {
+	a, err := s.ensure()
+	if err != nil {
+		return nil, err
+	}
+	return a.Conflicts()
+}
+
+// DismissConflict menutup satu konflik.
+func (s *MedHabitService) DismissConflict(id string) error {
+	a, err := s.ensure()
+	if err != nil {
+		return err
+	}
+	return a.DismissConflict(id)
 }
 
 // ListNotes mengembalikan catatan pasien.

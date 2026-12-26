@@ -16,6 +16,7 @@
 	onMount(() => {
 		(window as any).__medhabitBackHandler = handleBack;
 		void app.init();
+		void app.restoreAuth();
 		return () => {
 			if ((window as any).__medhabitBackHandler === handleBack) {
 				delete (window as any).__medhabitBackHandler;

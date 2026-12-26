@@ -3,16 +3,13 @@ package syncengine
 import (
 	"context"
 	"encoding/json"
-	"fmt"
 	"os"
-	"strings"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
 
 	"github.com/friesipayung/medhabit/pkg/domain"
-	"github.com/friesipayung/medhabit/services/server/internal/auth"
 	"github.com/friesipayung/medhabit/services/server/internal/db"
 	"github.com/friesipayung/medhabit/services/server/internal/migrate"
 )
@@ -49,21 +46,20 @@ func TestSyncIntegration(t *testing.T) {
 		t.Fatalf("db: %v", err)
 	}
 	defer pool.Close()
-	authSvc := auth.NewService(pool, strings.Repeat("s", 32))
-	suffix := time.Now().UnixNano()
-	reg1, err := authSvc.Register(ctx, "Sync Satu", fmt.Sprintf("sync1-%d@example.com", suffix), "rahasia123")
-	if err != nil {
-		t.Fatalf("register 1: %v", err)
+	user1 := domain.NewID()
+	user2 := domain.NewID()
+	for _, id := range []string{user1, user2} {
+		if _, err := pool.Exec(ctx, `INSERT INTO users (id, display_name) VALUES ($1, 'Sync Test')`, id); err != nil {
+			t.Fatalf("buat user: %v", err)
+		}
+		if _, err := pool.Exec(ctx, `INSERT INTO user_sync_state (user_id) VALUES ($1)`, id); err != nil {
+			t.Fatalf("buat sync state: %v", err)
+		}
+		defer pool.Exec(ctx, `DELETE FROM users WHERE id = $1`, id)
 	}
-	defer pool.Exec(ctx, `DELETE FROM users WHERE id = $1`, reg1.User.ID)
-	reg2, err := authSvc.Register(ctx, "Sync Dua", fmt.Sprintf("sync2-%d@example.com", suffix), "rahasia123")
-	if err != nil {
-		t.Fatalf("register 2: %v", err)
-	}
-	defer pool.Exec(ctx, `DELETE FROM users WHERE id = $1`, reg2.User.ID)
 
 	svc := NewService(pool)
-	pull, err := svc.Pull(ctx, reg1.User.ID, 0, 200)
+	pull, err := svc.Pull(ctx, user1, 0, 200)
 	if err != nil || len(pull.Changes) != 0 || pull.NextSeq != 0 {
 		t.Fatalf("pull awal: %+v err=%v", pull, err)
 	}
@@ -88,7 +84,7 @@ func TestSyncIntegration(t *testing.T) {
 	noteMutation := mutation(t, "m-"+domain.NewID(), "patient_note", "upsert", noteID, intPtr(0), map[string]any{
 		"patient_id": patientID, "note_date": "2026-12-25", "kind": "symptom", "text": "Batuk",
 	})
-	res, err := svc.Push(ctx, reg1.User.ID, PushRequest{Mutations: []Mutation{patientMutation, noteMutation, medMutation}})
+	res, err := svc.Push(ctx, user1, PushRequest{Mutations: []Mutation{patientMutation, noteMutation, medMutation}})
 	if err != nil {
 		t.Fatalf("push batch: %v", err)
 	}
@@ -108,13 +104,13 @@ func TestSyncIntegration(t *testing.T) {
 		"status": "taken", "taken_at": "2026-12-25T07:05:00+07:00",
 	}
 	log1 := domain.NewID()
-	res, err = svc.Push(ctx, reg1.User.ID, PushRequest{Mutations: []Mutation{
+	res, err = svc.Push(ctx, user1, PushRequest{Mutations: []Mutation{
 		mutation(t, "m-"+domain.NewID(), "medication_log", "append", log1, nil, logPayload)}})
 	if err != nil || res.Results[0].Status != "applied" || *res.Results[0].Seq != 4 {
 		t.Fatalf("log append: %+v err=%v", res, err)
 	}
 	log2 := domain.NewID()
-	res, _ = svc.Push(ctx, reg1.User.ID, PushRequest{Mutations: []Mutation{
+	res, _ = svc.Push(ctx, user1, PushRequest{Mutations: []Mutation{
 		mutation(t, "m-"+domain.NewID(), "medication_log", "append", log2, nil, logPayload)}})
 	if res.Results[0].Status != "duplicate" || res.Results[0].Seq != nil {
 		t.Fatalf("log duplicate: %+v", res.Results[0])
@@ -128,25 +124,25 @@ func TestSyncIntegration(t *testing.T) {
 	sup["status"] = "late"
 	sup["taken_at"] = "2026-12-25T08:30:00+07:00"
 	sup["supersedes_id"] = log1
-	res, _ = svc.Push(ctx, reg1.User.ID, PushRequest{Mutations: []Mutation{
+	res, _ = svc.Push(ctx, user1, PushRequest{Mutations: []Mutation{
 		mutation(t, "m-"+domain.NewID(), "medication_log", "supersede", log3, nil, sup)}})
 	if res.Results[0].Status != "applied" || *res.Results[0].Seq != 6 {
 		t.Fatalf("supersede: %+v", res.Results[0])
 	}
 
 	// replay mutasi pertama: hasil sama, tidak ada change baru.
-	res, _ = svc.Push(ctx, reg1.User.ID, PushRequest{Mutations: []Mutation{patientMutation}})
+	res, _ = svc.Push(ctx, user1, PushRequest{Mutations: []Mutation{patientMutation}})
 	if res.Results[0].Status != "applied" || *res.Results[0].Seq != 1 {
 		t.Fatalf("replay bukan hasil lama: %+v", res.Results[0])
 	}
-	tail, _ := svc.Pull(ctx, reg1.User.ID, 4, 200)
+	tail, _ := svc.Pull(ctx, user1, 4, 200)
 	if len(tail.Changes) != 2 || tail.Changes[0].Op != "delete" || tail.Changes[1].Op != "append" ||
 		tail.Changes[0].EntityID != log1 || tail.Changes[1].EntityID != log3 {
 		t.Fatalf("change supersede salah: %+v", tail.Changes)
 	}
 
 	// conflict rev basi.
-	res, _ = svc.Push(ctx, reg1.User.ID, PushRequest{Mutations: []Mutation{
+	res, _ = svc.Push(ctx, user1, PushRequest{Mutations: []Mutation{
 		mutation(t, "m-"+domain.NewID(), "patient", "upsert", patientID, intPtr(0), map[string]any{
 			"display_name": "Basi", "relation": "child", "timezone": "Asia/Jakarta",
 		})}})
@@ -156,7 +152,7 @@ func TestSyncIntegration(t *testing.T) {
 
 	// stok: restock 30 lalu dosis -30 diterima, dosis -1 ditolak.
 	stock := func(delta int, kind string) Result {
-		r, err := svc.Push(ctx, reg1.User.ID, PushRequest{Mutations: []Mutation{
+		r, err := svc.Push(ctx, user1, PushRequest{Mutations: []Mutation{
 			mutation(t, "m-"+domain.NewID(), "stock_tx", "append", domain.NewID(), nil, map[string]any{
 				"patient_id": patientID, "medication_id": medID, "kind": kind,
 				"delta": delta, "occurred_at": "2026-12-25T09:00:00+07:00",
@@ -177,7 +173,7 @@ func TestSyncIntegration(t *testing.T) {
 	}
 
 	// isolasi akun lain.
-	res, _ = svc.Push(ctx, reg2.User.ID, PushRequest{Mutations: []Mutation{
+	res, _ = svc.Push(ctx, user2, PushRequest{Mutations: []Mutation{
 		mutation(t, "m-"+domain.NewID(), "medication", "upsert", domain.NewID(), intPtr(0), map[string]any{
 			"patient_id": patientID, "name": "Curian", "dose_value": 1, "dose_unit": "mg",
 			"start_date": "2026-12-25", "start_time": "07:00", "schedule": schedule,
@@ -185,17 +181,17 @@ func TestSyncIntegration(t *testing.T) {
 	if res.Results[0].Status != "error" || res.Results[0].Error.Code != "FORBIDDEN" {
 		t.Fatalf("isolasi akun gagal: %+v", res.Results[0])
 	}
-	other, _ := svc.Pull(ctx, reg2.User.ID, 0, 200)
+	other, _ := svc.Pull(ctx, user2, 0, 200)
 	if len(other.Changes) != 0 {
 		t.Fatalf("pull akun lain bocor: %+v", other.Changes)
 	}
 
 	// pagination dan urutan ketat.
-	page1, _ := svc.Pull(ctx, reg1.User.ID, 0, 2)
+	page1, _ := svc.Pull(ctx, user1, 0, 2)
 	if len(page1.Changes) != 2 || page1.NextSeq != 2 || !page1.HasMore {
 		t.Fatalf("pull limit 2: %+v", page1)
 	}
-	all, _ := svc.Pull(ctx, reg1.User.ID, 0, 500)
+	all, _ := svc.Pull(ctx, user1, 0, 500)
 	for i := 1; i < len(all.Changes); i++ {
 		if all.Changes[i].Seq <= all.Changes[i-1].Seq {
 			t.Fatalf("seq tidak naik: %+v", all.Changes)

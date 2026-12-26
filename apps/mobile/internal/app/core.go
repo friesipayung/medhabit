@@ -6,11 +6,14 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+	stdsync "sync"
 	"time"
 
 	"github.com/shopspring/decimal"
 
+	"github.com/friesipayung/medhabit/apps/mobile/internal/session"
 	"github.com/friesipayung/medhabit/apps/mobile/internal/store"
+	syncengine "github.com/friesipayung/medhabit/apps/mobile/internal/sync"
 	"github.com/friesipayung/medhabit/pkg/domain"
 )
 
@@ -18,11 +21,29 @@ const Version = "0.1.0"
 
 // App adalah lapisan layanan yang dipanggil frontend lewat binding Wails.
 type App struct {
-	st *store.Store
+	st     *store.Store
+	sess   *session.Client
+	syncer *syncengine.Engine
+
+	autoMu     stdsync.Mutex
+	autoSync   bool
+	autoTimer  *time.Timer
+	tickerOnce stdsync.Once
 }
 
 // New membuat App dengan basis data yang sudah dibuka.
-func New(st *store.Store) *App { return &App{st: st} }
+func New(st *store.Store) *App {
+	sess := session.New(st)
+	syncer := syncengine.New(st, sess)
+	return &App{st: st, sess: sess, syncer: syncer, autoSync: true}
+}
+
+// SetAutoSync dipakai test untuk mematikan sinkronisasi latar.
+func (a *App) SetAutoSync(enabled bool) {
+	a.autoMu.Lock()
+	defer a.autoMu.Unlock()
+	a.autoSync = enabled
+}
 
 // Store mengembalikan store untuk kebutuhan internal/test.
 func (a *App) Store() *store.Store { return a.st }

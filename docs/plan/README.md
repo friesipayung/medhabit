@@ -34,6 +34,8 @@ Repo lama: `/home/friendly/Project/pantau-obat` @ `4f714fe` (dipakai sebagai sum
 | - | [../design/laporan-dokter.md](../design/laporan-dokter.md) | Spesifikasi isi, data, privasi, dan ekspor laporan dokter |
 | - | [../api/api-v3.md](../api/api-v3.md) | Endpoint + bentuk payload sync |
 | - | [../adr/](../adr/) | ADR-001 stack, 002 sync, 003 auth/OIDC, 004 reminder Android, 005 jadwal agregat, 006 profil pasien, 007 laporan dokter |
+| - | [../TODO-integrasi-server.md](../TODO-integrasi-server.md) | TODO integrasi mobile dengan server: session, outbox, sync, klaim data lokal, verifikasi |
+| - | [../issues/sync-e2e.md](../issues/sync-e2e.md) | Bukti pengujian sync mobile dan server |
 
 ## Keputusan yang sudah diambil
 

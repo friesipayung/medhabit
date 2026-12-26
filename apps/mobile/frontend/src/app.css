@@ -115,6 +115,19 @@ body {
 	flex-direction: column;
 	gap: 0.7rem;
 }
+.welcome-auth {
+	display: flex;
+	flex-direction: column;
+	gap: 0.55rem;
+	padding-top: 0.9rem;
+	border-top: 1px solid var(--border);
+}
+.sheet-actions {
+	display: flex;
+	flex-direction: column;
+	gap: 0.4rem;
+	margin-top: 1rem;
+}
 
 /* Toggle sederhana */
 .toggle-row {

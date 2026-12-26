@@ -44,6 +44,7 @@ type Log struct {
 	SlotDate        string
 	ScheduledHour   int
 	ScheduledMinute int
+	ScheduledTZ     string
 	ScheduledAt     string
 	Status          string
 	TakenAt         string
@@ -73,14 +74,17 @@ type StockTransaction struct {
 
 // Note adalah baris tabel patient_notes.
 type Note struct {
-	ID        string
-	PatientID string
-	NoteDate  string
-	Kind      string
-	Text      string
-	CreatedAt string
-	UpdatedAt string
-	DeletedAt string
+	ID         string
+	PatientID  string
+	NoteDate   string
+	Kind       string
+	Text       string
+	CreatedAt  string
+	UpdatedAt  string
+	DeletedAt  string
+	Rev        int
+	Source     string
+	RecordedBy string
 }
 
 const medColumns = `id, patient_id, name, dose_value, dose_unit, strength_note, route, dosage_form,
@@ -207,14 +211,14 @@ func (s *Store) DeleteMedication(id string) error {
 }
 
 const logColumns = `id, patient_id, medication_id, schedule_time_id, slot_date, scheduled_hour,
-	scheduled_minute, scheduled_at, status, taken_at, skipped_reason, note, source, recorded_by,
-	supersedes_id, created_at, updated_at, deleted_at`
+	scheduled_minute, scheduled_tz, scheduled_at, status, taken_at, skipped_reason, note, source,
+	recorded_by, supersedes_id, created_at, updated_at, deleted_at`
 
 func scanLog(sc interface{ Scan(...any) error }) (Log, error) {
 	var l Log
 	var deleted sql.NullString
 	err := sc.Scan(&l.ID, &l.PatientID, &l.MedicationID, &l.ScheduleTimeID, &l.SlotDate,
-		&l.ScheduledHour, &l.ScheduledMinute, &l.ScheduledAt, &l.Status, &l.TakenAt,
+		&l.ScheduledHour, &l.ScheduledMinute, &l.ScheduledTZ, &l.ScheduledAt, &l.Status, &l.TakenAt,
 		&l.SkippedReason, &l.Note, &l.Source, &l.RecordedBy, &l.SupersedesID, &l.CreatedAt,
 		&l.UpdatedAt, &deleted)
 	l.DeletedAt = deleted.String
@@ -263,11 +267,11 @@ func (s *Store) UpsertLog(l Log) (Log, error) {
 		l.Source = "self"
 	}
 	if l.ScheduleTimeID != "" {
-		res, err := s.db.Exec(`UPDATE medication_logs SET scheduled_at = ?, status = ?, taken_at = ?,
+		res, err := s.db.Exec(`UPDATE medication_logs SET scheduled_tz = ?, scheduled_at = ?, status = ?, taken_at = ?,
 			skipped_reason = ?, note = ?, source = ?, updated_at = ? WHERE medication_id = ? AND
 			schedule_time_id = ? AND slot_date = ? AND scheduled_hour = ? AND scheduled_minute = ?
 			AND deleted_at IS NULL`,
-			l.ScheduledAt, l.Status, l.TakenAt, l.SkippedReason, l.Note, l.Source, now,
+			l.ScheduledTZ, l.ScheduledAt, l.Status, l.TakenAt, l.SkippedReason, l.Note, l.Source, now,
 			l.MedicationID, l.ScheduleTimeID, l.SlotDate, l.ScheduledHour, l.ScheduledMinute)
 		if err != nil {
 			return Log{}, err
@@ -278,11 +282,11 @@ func (s *Store) UpsertLog(l Log) (Log, error) {
 		}
 	}
 	_, err := s.db.Exec(`INSERT INTO medication_logs (id, patient_id, medication_id, schedule_time_id,
-		slot_date, scheduled_hour, scheduled_minute, scheduled_at, status, taken_at, skipped_reason, note,
-		source, recorded_by, supersedes_id, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		slot_date, scheduled_hour, scheduled_minute, scheduled_tz, scheduled_at, status, taken_at,
+		skipped_reason, note, source, recorded_by, supersedes_id, created_at, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		l.ID, l.PatientID, l.MedicationID, l.ScheduleTimeID, l.SlotDate, l.ScheduledHour,
-		l.ScheduledMinute, l.ScheduledAt, l.Status, l.TakenAt, l.SkippedReason, l.Note, l.Source,
+		l.ScheduledMinute, l.ScheduledTZ, l.ScheduledAt, l.Status, l.TakenAt, l.SkippedReason, l.Note, l.Source,
 		l.RecordedBy, l.SupersedesID, now, now)
 	if err != nil {
 		return Log{}, err
@@ -352,12 +356,14 @@ func (s *Store) InsertStockTransaction(t StockTransaction) (StockTransaction, er
 	return t, nil
 }
 
-const noteColumns = `id, patient_id, note_date, kind, text, created_at, updated_at, deleted_at`
+const noteColumns = `id, patient_id, note_date, kind, text, created_at, updated_at, deleted_at,
+	rev, source, recorded_by`
 
 func scanNote(sc interface{ Scan(...any) error }) (Note, error) {
 	var n Note
 	var deleted sql.NullString
-	err := sc.Scan(&n.ID, &n.PatientID, &n.NoteDate, &n.Kind, &n.Text, &n.CreatedAt, &n.UpdatedAt, &deleted)
+	err := sc.Scan(&n.ID, &n.PatientID, &n.NoteDate, &n.Kind, &n.Text, &n.CreatedAt, &n.UpdatedAt,
+		&deleted, &n.Rev, &n.Source, &n.RecordedBy)
 	n.DeletedAt = deleted.String
 	return n, err
 }
@@ -381,6 +387,15 @@ func (s *Store) ListNotes(patientID string) ([]Note, error) {
 	return out, rows.Err()
 }
 
+// GetNote membaca satu catatan aktif.
+func (s *Store) GetNote(id string) (Note, error) {
+	n, err := scanNote(s.db.QueryRow(`SELECT `+noteColumns+` FROM patient_notes WHERE id = ? AND deleted_at IS NULL`, id))
+	if errors.Is(err, sql.ErrNoRows) {
+		return Note{}, ErrNotFound
+	}
+	return n, err
+}
+
 // InsertNote menyimpan catatan baru.
 func (s *Store) InsertNote(n Note) (Note, error) {
 	if n.ID == "" {
@@ -390,8 +405,8 @@ func (s *Store) InsertNote(n Note) (Note, error) {
 		n.Kind = "other"
 	}
 	now := Now()
-	_, err := s.db.Exec(`INSERT INTO patient_notes (id, patient_id, note_date, kind, text, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?)`, n.ID, n.PatientID, n.NoteDate, n.Kind, n.Text, now, now)
+	_, err := s.db.Exec(`INSERT INTO patient_notes (id, patient_id, note_date, kind, text, source, recorded_by, rev, created_at, updated_at)
+		VALUES (?, ?, ?, ?, ?, 'self', '', 1, ?, ?)`, n.ID, n.PatientID, n.NoteDate, n.Kind, n.Text, now, now)
 	if err != nil {
 		return Note{}, err
 	}
@@ -401,7 +416,7 @@ func (s *Store) InsertNote(n Note) (Note, error) {
 
 // UpdateNote mengubah catatan.
 func (s *Store) UpdateNote(n Note) (Note, error) {
-	res, err := s.db.Exec(`UPDATE patient_notes SET note_date = ?, kind = ?, text = ?, updated_at = ?
+	res, err := s.db.Exec(`UPDATE patient_notes SET note_date = ?, kind = ?, text = ?, updated_at = ?, rev = rev + 1
 		WHERE id = ? AND deleted_at IS NULL`, n.NoteDate, n.Kind, n.Text, Now(), n.ID)
 	if err != nil {
 		return Note{}, err

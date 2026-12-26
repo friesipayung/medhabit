@@ -13,6 +13,7 @@ import (
 
 	"github.com/friesipayung/medhabit/pkg/domain"
 	"github.com/friesipayung/medhabit/services/server/internal/apperr"
+	"github.com/friesipayung/medhabit/services/server/internal/syncengine"
 )
 
 // Patient adalah profil pasien yang dikelola sebuah akun.
@@ -125,11 +126,22 @@ func (s *Service) Create(ctx context.Context, accountID string, in CreateInput) 
 		timezone = "Asia/Jakarta"
 	}
 	id := domain.NewID()
-	_, err = s.pool.Exec(ctx, `INSERT INTO patients
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return Patient{}, err
+	}
+	defer tx.Rollback(ctx)
+	_, err = tx.Exec(ctx, `INSERT INTO patients
 		(id, account_id, display_name, birth_date, sex, relation, is_self, timezone)
 		VALUES ($1, $2, $3, $4::date, $5::sex, $6, false, $7)`,
 		id, accountID, displayName, birthDate, sex, relation, timezone)
 	if err != nil {
+		return Patient{}, err
+	}
+	if err := s.recordPatientChange(ctx, tx, accountID, id, "upsert"); err != nil {
+		return Patient{}, err
+	}
+	if err := tx.Commit(ctx); err != nil {
 		return Patient{}, err
 	}
 	return s.Get(ctx, accountID, id)
@@ -164,7 +176,12 @@ func (s *Service) Update(ctx context.Context, accountID, patientID string, in Up
 	if displayName == nil && birthDate == nil && sex == nil && timezone == nil {
 		return Patient{}, apperr.Validation("tidak ada perubahan")
 	}
-	tag, err := s.pool.Exec(ctx, `UPDATE patients SET
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return Patient{}, err
+	}
+	defer tx.Rollback(ctx)
+	tag, err := tx.Exec(ctx, `UPDATE patients SET
 			display_name = COALESCE($3, display_name),
 			birth_date = COALESCE($4::date, birth_date),
 			sex = COALESCE($5::sex, sex),
@@ -178,6 +195,12 @@ func (s *Service) Update(ctx context.Context, accountID, patientID string, in Up
 	}
 	if tag.RowsAffected() == 0 {
 		return Patient{}, apperr.NotFound("profil pasien tidak ditemukan")
+	}
+	if err := s.recordPatientChange(ctx, tx, accountID, patientID, "upsert"); err != nil {
+		return Patient{}, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return Patient{}, err
 	}
 	return s.Get(ctx, accountID, patientID)
 }
@@ -196,8 +219,36 @@ func (s *Service) Archive(ctx context.Context, accountID, patientID string) erro
 	if isSelf {
 		return apperr.Validation("profil diri tidak dapat diarsipkan")
 	}
-	_, err = s.pool.Exec(ctx, `UPDATE patients SET deleted_at = now(), rev = rev + 1, updated_at = now()
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	_, err = tx.Exec(ctx, `UPDATE patients SET deleted_at = now(), rev = rev + 1, updated_at = now()
 		WHERE id = $1 AND account_id = $2 AND deleted_at IS NULL`, patientID, accountID)
+	if err != nil {
+		return err
+	}
+	if err := s.recordPatientChange(ctx, tx, accountID, patientID, "delete"); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
+
+// recordPatientChange mencatat perubahan profil ke feed sync milik akun.
+func (s *Service) recordPatientChange(ctx context.Context, tx pgx.Tx, accountID, patientID, op string) error {
+	var rev int
+	if err := tx.QueryRow(ctx, `SELECT rev FROM patients WHERE id = $1`, patientID).Scan(&rev); err != nil {
+		return err
+	}
+	row, err := syncengine.NewService(s.pool).SnapshotRow(ctx, tx, "patient", patientID)
+	if err != nil {
+		return err
+	}
+	if row == nil {
+		return apperr.NotFound("profil pasien tidak ditemukan")
+	}
+	_, err = syncengine.RecordChange(ctx, tx, accountID, "patient", patientID, op, &rev, row)
 	return err
 }
 

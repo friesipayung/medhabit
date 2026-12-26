@@ -135,6 +135,55 @@ CREATE TABLE IF NOT EXISTS settings (
 );
 `
 
+const schemaV2 = `
+ALTER TABLE patient_notes ADD COLUMN rev INTEGER NOT NULL DEFAULT 1;
+ALTER TABLE patient_notes ADD COLUMN source TEXT NOT NULL DEFAULT 'self';
+ALTER TABLE patient_notes ADD COLUMN recorded_by TEXT NOT NULL DEFAULT '';
+ALTER TABLE settings ADD COLUMN rev INTEGER NOT NULL DEFAULT 1;
+ALTER TABLE medication_logs ADD COLUMN scheduled_tz TEXT NOT NULL DEFAULT '';
+
+CREATE TABLE IF NOT EXISTS meta (
+	key TEXT PRIMARY KEY,
+	value TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS sync_state (
+	user_id TEXT PRIMARY KEY,
+	cursor INTEGER NOT NULL DEFAULT 0,
+	last_push_at TEXT NOT NULL DEFAULT '',
+	last_pull_at TEXT NOT NULL DEFAULT '',
+	last_error TEXT NOT NULL DEFAULT '',
+	connected INTEGER NOT NULL DEFAULT 0,
+	updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS sync_outbox (
+	id TEXT PRIMARY KEY,
+	entity TEXT NOT NULL,
+	entity_id TEXT NOT NULL,
+	op TEXT NOT NULL,
+	base_rev INTEGER NOT NULL DEFAULT 0,
+	payload_json TEXT NOT NULL,
+	client_at TEXT NOT NULL,
+	attempts INTEGER NOT NULL DEFAULT 0,
+	next_attempt_at TEXT NOT NULL DEFAULT '',
+	created_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS sync_outbox_order_idx ON sync_outbox (created_at);
+
+CREATE TABLE IF NOT EXISTS sync_conflicts (
+	id TEXT PRIMARY KEY,
+	mutation_id TEXT NOT NULL DEFAULT '',
+	entity TEXT NOT NULL,
+	entity_id TEXT NOT NULL,
+	server_row_json TEXT NOT NULL DEFAULT '',
+	message TEXT NOT NULL DEFAULT '',
+	created_at TEXT NOT NULL,
+	resolved_at TEXT NOT NULL DEFAULT ''
+);
+`
+
 // Store membungkus koneksi SQLite.
 type Store struct {
 	db   *sql.DB
@@ -187,14 +236,25 @@ func (s *Store) migrate() error {
 	if err := s.db.QueryRow(`PRAGMA user_version`).Scan(&version); err != nil {
 		return fmt.Errorf("baca versi skema: %w", err)
 	}
-	if version >= 1 {
+	run := func(version int, sqlText string) error {
+		if _, err := s.db.Exec(sqlText); err != nil {
+			return fmt.Errorf("migrasi skema v%d: %w", version, err)
+		}
+		if _, err := s.db.Exec(fmt.Sprintf(`PRAGMA user_version = %d`, version)); err != nil {
+			return fmt.Errorf("simpan versi skema v%d: %w", version, err)
+		}
 		return nil
 	}
-	if _, err := s.db.Exec(schemaV1); err != nil {
-		return fmt.Errorf("migrasi skema: %w", err)
+	if version < 1 {
+		if err := run(1, schemaV1); err != nil {
+			return err
+		}
+		version = 1
 	}
-	if _, err := s.db.Exec(`PRAGMA user_version = 1`); err != nil {
-		return fmt.Errorf("simpan versi skema: %w", err)
+	if version < 2 {
+		if err := run(2, schemaV2); err != nil {
+			return err
+		}
 	}
 	return nil
 }

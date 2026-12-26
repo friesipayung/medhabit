@@ -31,6 +31,7 @@
 
 	let stockOpen = $state(false);
 	let stockKind = $state<'restock' | 'adjust' | 'expire'>('restock');
+	let stockDirection = $state<'add' | 'subtract'>('add');
 	let stockAmount = $state('');
 	let stockReason = $state('');
 	let stockError = $state('');
@@ -95,6 +96,7 @@
 
 	function openStock() {
 		stockKind = 'restock';
+		stockDirection = 'add';
 		stockAmount = '';
 		stockReason = '';
 		stockError = '';
@@ -105,17 +107,28 @@
 		event.preventDefault();
 		if (!med) return;
 		stockError = '';
-		if (!stockAmount.trim()) {
+		const rawAmount = stockAmount.trim().replace(',', '.');
+		if (!rawAmount) {
 			stockError = 'Jumlah wajib diisi.';
 			return;
 		}
+		if (rawAmount.startsWith('-')) {
+			stockError = 'Tulis jumlah tanpa tanda minus. Pilih Tambah atau Kurangi.';
+			return;
+		}
+		const amountText = rawAmount.replace(/^\+/, '');
+		if (!/^\d+(\.\d+)?$/.test(amountText) || Number(amountText) <= 0) {
+			stockError = 'Jumlah harus berupa angka lebih dari 0.';
+			return;
+		}
+		const signedAmount = stockKind === 'adjust' && stockDirection === 'subtract' ? `-${amountText}` : amountText;
 		stockBusy = true;
 		try {
 			stock = await Service.AddStock({
 				patientId: med.patientId,
 				medicationId: med.id,
 				kind: stockKind,
-				amount: stockAmount.trim(),
+				amount: signedAmount,
 				reason: stockReason.trim()
 			});
 			med = await Service.GetMedication(med.id);
@@ -316,11 +329,23 @@
 						<button class="choice-pill" type="button" aria-pressed={stockKind === 'expire'} onclick={() => (stockKind = 'expire')}>Kadaluarsa</button>
 					</div>
 					<p class="help">
-						{stockKind === 'restock' ? 'Tambahkan jumlah yang baru dibeli atau diterima.' : stockKind === 'expire' ? 'Kurangi jumlah obat yang dibuang karena kadaluarsa.' : 'Boleh negatif untuk mengurangi, positif untuk menambah.'}
+						{stockKind === 'restock' ? 'Tambahkan jumlah yang baru dibeli atau diterima.' : stockKind === 'expire' ? 'Kurangi jumlah obat yang dibuang karena kadaluarsa.' : 'Pilih arah penyesuaian di bawah, lalu tulis jumlah positif.'}
 					</p>
 				</div>
+				{#if stockKind === 'adjust'}
+					<div class="field">
+						<span class="label" id="stock-direction-label">Arah penyesuaian</span>
+						<div class="segmented" role="group" aria-labelledby="stock-direction-label">
+							<button class="seg-btn" type="button" aria-pressed={stockDirection === 'add'} onclick={() => (stockDirection = 'add')}>Tambah stok</button>
+							<button class="seg-btn" type="button" aria-pressed={stockDirection === 'subtract'} onclick={() => (stockDirection = 'subtract')}>Kurangi stok</button>
+						</div>
+					</div>
+				{/if}
 				<div class="field">
-					<label class="label" for="stock-amount">Jumlah ({med.doseUnit})</label>
+					<label class="label" for="stock-amount">
+						{stockKind === 'adjust' ? (stockDirection === 'add' ? 'Jumlah ditambahkan' : 'Jumlah dikurangi') : stockKind === 'expire' ? 'Jumlah kadaluarsa' : 'Jumlah masuk'}
+						({med.doseUnit})
+					</label>
 					<input id="stock-amount" class="input" inputmode="decimal" placeholder="Contoh: 30" bind:value={stockAmount} disabled={stockBusy} />
 				</div>
 				<div class="field">

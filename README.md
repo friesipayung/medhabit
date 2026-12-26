@@ -1,6 +1,6 @@
 # MedHabit
 
-Status: **server F1–F2 + F7 console admin berjalan; app mobile Wails v3 sudah jalan di desktop (onboarding, CRUD obat, stok, catat dosis, riwayat, catatan, profil). Build APK Android via GitHub Actions sudah berjalan dan menerbitkan release tag `build`; pengingat alarm + sinkronisasi akun belum aktif.**
+Status: **server F1–F2 + F7 console admin berjalan; app mobile Wails v3 sudah jalan di desktop (onboarding, CRUD obat, stok, catat dosis, riwayat, catatan, profil). Akun, klaim data lokal, outbox, dan sinkronisasi multi device sudah aktif. Build APK Android via GitHub Actions sudah berjalan dan menerbitkan release tag `build`; pengingat alarm belum aktif.**
 
 Rebuild dari nol `pantau-obat` (v2, Go + SvelteKit web) dengan pendekatan mobile:
 
@@ -21,6 +21,8 @@ Rebuild dari nol `pantau-obat` (v2, Go + SvelteKit web) dengan pendekatan mobile
 8. [`docs/design/laporan-dokter.md`](docs/design/laporan-dokter.md) - spesifikasi laporan dokter
 9. [`docs/api/api-v3.md`](docs/api/api-v3.md) - kontrak endpoint + protokol sync
 10. [`docs/adr/`](docs/adr/) - ADR-001..007
+11. [`docs/TODO-integrasi-server.md`](docs/TODO-integrasi-server.md) - todo integrasi mobile dengan server: session, outbox, sync, klaim data lokal, verifikasi
+12. [`docs/issues/sync-e2e.md`](docs/issues/sync-e2e.md) - bukti pengujian sync mobile dan server
 
 Spec produk lama (referensi requirement): `/home/friendly/Project/pantau-obat/docs/trd-v2/TRD-v2.md`.
 
@@ -63,7 +65,9 @@ go build -o ../../bin/medhabit-mobile .
 ```
 
 - Data lokal: `~/.local/share/medhabit/medhabit.db` (SQLite, pure Go).
+- Akun dan sinkronisasi: buka `Pengaturan` lalu `Akun`. Bisa masuk atau daftar. Data lokal yang sudah ada akan dikonfirmasi lalu diklaim ke akun. Server default `https://medhabit.fhs.my.id`, override dengan `MEDHABIT_SERVER_URL` untuk dev atau test.
+- Sinkronisasi berjalan otomatis setelah tulis (debounce 1,5 detik), saat app start, lewat tombol `Sinkronkan sekarang`, dan ticker 60 detik. Konflik rev basi memakai versi server dan tercatat di halaman Akun.
 - Build APK Android: workflow `.github/workflows/android.yml` hanya jalan untuk push tag `build` atau `workflow_dispatch` (tidak setiap commit), hasil artifact `medhabit-android-debug-apk` + GitHub Release tag `build` (`medhabit-debug.apk`). APK ditandatangani dengan key tetap dari secrets agar bisa di-update tanpa uninstall. Jalankan `./scripts/setup-android-signing.sh` sekali sebelum build. Tanpa secrets, workflow sengaja gagal. Detail: [`docs/issues/mobile-apk-icon-signing.md`](docs/issues/mobile-apk-icon-signing.md).
-- Pengingat alarm lokal + sinkronisasi akun belum aktif di versi ini.
+- Pengingat alarm lokal belum aktif di versi ini.
 
 Catatan: `apps/admin/build/` dan `services/server/internal/httpapi/adminui/dist/*` (kecuali `placeholder.txt`) tidak di-commit; jalankan `./scripts/build-admin.sh` sebelum `go build`/cross-compile. Binary yang sudah dibangun membawa UI admin di dalamnya.

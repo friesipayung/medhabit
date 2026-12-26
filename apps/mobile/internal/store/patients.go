@@ -34,6 +34,7 @@ type Settings struct {
 	RefillReminder  bool
 	Onboarded       bool
 	ActivePatientID string
+	Rev             int
 	UpdatedAt       string
 }
 
@@ -84,9 +85,10 @@ func (s *Store) GetSettings() (Settings, error) {
 	var st Settings
 	var refill, onboarded int
 	err := s.db.QueryRow(`SELECT timezone, quiet_start, quiet_end, advance_minutes, snooze_minutes,
-		refill_reminder, onboarded, active_patient_id, updated_at FROM settings WHERE id = 'local'`).
+		refill_reminder, onboarded, active_patient_id, rev, updated_at FROM settings
+		WHERE id = (SELECT id FROM settings LIMIT 1)`).
 		Scan(&st.Timezone, &st.QuietStart, &st.QuietEnd, &st.AdvanceMinutes, &st.SnoozeMinutes,
-			&refill, &onboarded, &st.ActivePatientID, &st.UpdatedAt)
+			&refill, &onboarded, &st.ActivePatientID, &st.Rev, &st.UpdatedAt)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Settings{}, ErrNotFound
 	}
@@ -98,11 +100,19 @@ func (s *Store) GetSettings() (Settings, error) {
 	return st, nil
 }
 
+// SetActivePatientID menyimpan pilihan profil aktif tanpa menaikkan rev settings server.
+func (s *Store) SetActivePatientID(id string) error {
+	_, err := s.db.Exec(`UPDATE settings SET active_patient_id = ?, updated_at = ?
+		WHERE id = (SELECT id FROM settings LIMIT 1)`, id, Now())
+	return err
+}
+
 // UpdateSettings menyimpan preferensi lokal.
 func (s *Store) UpdateSettings(st Settings) error {
 	_, err := s.db.Exec(`UPDATE settings SET timezone = ?, quiet_start = ?, quiet_end = ?,
-		advance_minutes = ?, snooze_minutes = ?, refill_reminder = ?, active_patient_id = ?, updated_at = ?
-		WHERE id = 'local'`,
+		advance_minutes = ?, snooze_minutes = ?, refill_reminder = ?, active_patient_id = ?,
+		updated_at = ?, rev = rev + 1
+		WHERE id = (SELECT id FROM settings LIMIT 1)`,
 		st.Timezone, st.QuietStart, st.QuietEnd, st.AdvanceMinutes, st.SnoozeMinutes,
 		Bool(st.RefillReminder), st.ActivePatientID, Now())
 	return err
@@ -122,7 +132,8 @@ func (s *Store) Onboard(displayName, timezone string) error {
 		WHERE is_self = 1 AND deleted_at IS NULL`, displayName, timezone, Now()); err != nil {
 		return err
 	}
-	if _, err := tx.Exec(`UPDATE settings SET timezone = ?, onboarded = 1, updated_at = ? WHERE id = 'local'`,
+	if _, err := tx.Exec(`UPDATE settings SET timezone = ?, onboarded = 1, updated_at = ?, rev = rev + 1
+		WHERE id = (SELECT id FROM settings LIMIT 1)`,
 		timezone, Now()); err != nil {
 		return err
 	}
