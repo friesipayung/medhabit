@@ -79,7 +79,17 @@ bisa dipasang sebagai update biasa tanpa menghapus data aplikasi.
   sunflower terbaca dan berada di tengah.
 - XML adaptive icon dan YAML workflow lolos parse.
 - Keystore PKCS12 hasil script bisa dibaca ulang oleh `keytool`.
-- Build APK belum dijalankan di host ini karena tidak ada Android SDK. Bukti
-  akhir tetap harus diambil dari run GitHub Actions setelah commit dan push:
-  login step `Prepare stable signing key` sukses, `apksigner verify` sukses,
-  lalu bandingkan SHA-256 sertifikat pada dua run berturut-turut.
+- Run GitHub Actions `51930223703` (run #4) selesai `success`. Step
+  `Prepare stable signing key`, `Assemble debug APK`, `Verify APK (debug)`,
+  upload artifact, dan publish release semuanya sukses.
+- Asset release `build`: `medhabit-debug.apk` 49.810.809 B, SHA-256
+  `52dc6a417f0df98ce785a54780854208bcddf5fa9e96033050d37d435745ea85`,
+  versi `1.0.4` dengan versionCode `4`.
+- Log `apksigner` mencatat Signer #1 `CN=MedHabit Debug` dengan SHA-256
+  `62edfd449794c0d34745f0c2fa69b92946f01691cbe6540143429c6acd10159d`.
+  Nilai ini sama dengan fingerprint keystore lokal, jadi build berikutnya
+  memakai sertifikat yang sama.
+- Isi APK memuat `res/mipmap-anydpi-v26/ic_launcher.xml`,
+  `ic_launcher_round.xml`, dan foreground semua density.
+- Belum diuji pasang dan update langsung di HP karena tidak ada device di host.
+  Verifikasi device tetap perlu dilakukan sekali setelah uninstall APK lama.
