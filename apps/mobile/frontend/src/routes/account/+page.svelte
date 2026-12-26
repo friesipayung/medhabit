@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { LogIn, RefreshCw, LogOut, UserRound, TriangleAlert, X } from '@lucide/svelte';
+	import { LogIn, RefreshCw, LogOut, UserRound, TriangleAlert, X, Check } from '@lucide/svelte';
 	import AppShell from '#lib/components/AppShell.svelte';
 	import { app } from '#lib/state.svelte.ts';
 	import { errMessage } from '#lib/api.ts';
@@ -119,7 +119,18 @@
 		return names[entity] ?? entity;
 	}
 
+	function conflictHint(message: string): string {
+		const text = message.trim().toLowerCase();
+		if (!text || text.includes('basi') || text.includes('rev') || text.includes('server')) {
+			return 'Data di server lebih baru. Versi server sudah dipakai.';
+		}
+		return message;
+	}
+
 	const conflicts = $derived(app.conflicts ?? []);
+	const conflictCount = $derived(app.sync?.conflicts ?? conflicts.length);
+	const pendingCount = $derived(app.sync?.pending ?? 0);
+	const reviewCount = $derived(conflicts.length);
 </script>
 
 <svelte:head><title>Akun & sinkronisasi · MedHabit</title></svelte:head>
@@ -188,16 +199,16 @@
 				</div>
 				<div class="divider"></div>
 				<div class="stat-list" style="margin-top:0.8rem">
-					<div class="stat-tile">
-						<b>{app.sync?.lastError ? 'Perlu dicek' : 'Tersambung'}</b>
-						<span>Status</span>
+					<div class="stat-tile" class:stat-err={Boolean(app.sync?.lastError)}>
+						<b>{app.sync?.lastError ? 'Gagal' : 'Aktif'}</b>
+						<span>{app.sync?.lastError ? 'Perlu dicek' : 'Tersambung'}</span>
 					</div>
-					<div class="stat-tile">
-						<b>{app.sync?.pending ?? 0}</b>
+					<div class="stat-tile" class:stat-warn={pendingCount > 0}>
+						<b>{pendingCount}</b>
 						<span>Menunggu</span>
 					</div>
-					<div class="stat-tile">
-						<b>{app.sync?.conflicts ?? app.conflicts.length}</b>
+					<div class="stat-tile" class:stat-err={conflictCount > 0}>
+						<b>{conflictCount}</b>
 						<span>Konflik</span>
 					</div>
 				</div>
@@ -218,17 +229,20 @@
 
 		{#if conflicts.length > 0}
 			<section class="stack-sm">
-				<div class="section-head"><h2>Perlu ditinjau</h2></div>
+				<div class="section-head">
+					<h2>Perlu ditinjau</h2>
+					<span class="count">{reviewCount} konflik</span>
+				</div>
 				{#each conflicts as item (item.id)}
-					<div class="card">
+					<div class="card conflict-card">
 						<div class="row-start" style="align-items:center">
 							<div class="grow">
 								<b>{entityLabel(item.entity)}</b>
-								<p class="tiny muted">{item.message || 'Versi server dipakai.'}</p>
+								<p class="tiny muted">{conflictHint(item.message || '')}</p>
 								<p class="tiny muted">{clockLabel(item.createdAt)}</p>
 							</div>
-							<button class="btn btn-secondary" type="button" onclick={() => dismiss(item.id)}>
-								<X size={17} aria-hidden="true" /> Tutup
+							<button class="btn btn-secondary btn-sm" type="button" onclick={() => dismiss(item.id)}>
+								<Check size={17} aria-hidden="true" /> Tandai selesai
 							</button>
 						</div>
 					</div>
@@ -239,7 +253,12 @@
 		<section class="stack-sm">
 			<div class="section-head"><h2>Keluar</h2></div>
 			<div class="card">
-				<p class="help">Keluar menghapus data akun dari perangkat ini. Data di server tetap aman.</p>
+				<p class="help">
+					Keluar menghapus data akun dari perangkat ini. Data di server tetap aman.
+					{#if conflicts.length > 0}
+						{conflicts.length} konflik yang belum ditandai selesai ikut dihapus dari perangkat ini.
+					{/if}
+				</p>
 				<button class="btn btn-danger btn-block" type="button" onclick={() => (logoutOpen = true)} disabled={busy}>
 					<LogOut size={19} aria-hidden="true" /> Keluar dari akun
 				</button>

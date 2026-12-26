@@ -9,6 +9,7 @@
 		Package,
 		Pill,
 		Plus,
+		RefreshCw,
 		ChevronRight
 	} from '@lucide/svelte';
 	import AppShell from '#lib/components/AppShell.svelte';
@@ -143,7 +144,28 @@
 	const items = $derived(view?.items ?? []);
 	const prnList = $derived(view?.prn ?? []);
 	const lowStock = $derived(view?.lowStock ?? []);
-	const others = $derived(items.filter((it) => it.key !== view?.next?.key));
+	const remaining = $derived(items.filter((it) => it.key !== view?.next?.key));
+	const groups = $derived.by(() => {
+		const map = new Map<string, { key: string; time: string; label: string; items: DoseView[] }>();
+		for (const item of remaining) {
+			const existing = map.get(item.time);
+			if (existing) {
+				existing.items.push(item);
+			} else {
+				map.set(item.time, { key: item.time, time: item.time, label: item.label, items: [item] });
+			}
+		}
+		return [...map.values()].sort((a, b) => a.time.localeCompare(b.time));
+	});
+	const syncSummary = $derived.by(() => {
+		if (!app.authenticated) return '';
+		const parts: string[] = [];
+		if (app.sync?.pending) parts.push(`${app.sync.pending} menunggu`);
+		if ((app.sync?.conflicts ?? app.conflicts.length) > 0) parts.push(`${app.sync?.conflicts ?? app.conflicts.length} konflik`);
+		if (app.sync?.lastError) parts.push('perlu dicek');
+		return parts.length > 0 ? parts.join(' · ') : 'Tersinkron';
+	});
+	const syncWarn = $derived(Boolean(app.sync?.lastError) || (app.sync?.conflicts ?? app.conflicts.length) > 0);
 
 	async function openSkip(item: DoseView) {
 		skipItem = item;
@@ -164,11 +186,19 @@
 			<p class="sub">{view.dateLabel}</p>
 		</div>
 
-		<div class="sync-line">
-			<Package size={17} aria-hidden="true" />
-			<span class="grow">Mode lokal: data hanya di perangkat ini.</span>
-			<a class="link" href="/settings">Pengaturan</a>
-		</div>
+		{#if app.authenticated}
+			<div class="sync-line" class:warn={syncWarn}>
+				<RefreshCw size={17} aria-hidden="true" />
+				<span class="grow">Akun {app.auth?.displayName ?? 'aktif'} · {syncSummary}</span>
+				<a class="link" href="/account">Akun</a>
+			</div>
+		{:else}
+			<div class="sync-line">
+				<Package size={17} aria-hidden="true" />
+				<span class="grow">Mode lokal: data hanya di perangkat ini.</span>
+				<a class="link" href="/account">Hubungkan</a>
+			</div>
+		{/if}
 
 		<section class="card day-card" aria-label="Progres hari ini">
 			<div class="day-date">
@@ -305,36 +335,51 @@
 			{/each}
 		{/if}
 
-		{#if others.length > 0}
-			<div class="section-head"><h2>Dosis lain hari ini</h2></div>
-			{#each others as item (item.key)}
-				<div class={rowClass(item.status)}>
-					<div class="dose-time">{item.time}</div>
-					<div class="dose-body">
-						<div class="dose-name">{item.name} <span class="muted" style="font-weight:500">{item.strengthNote}</span></div>
-						<div class="dose-meta">{item.doseText} · {item.label}</div>
-						<div class="dose-statusline">
-							<span class={chipClass(item.status)}>{statusText(item.status)}</span>
-							{#if item.status === 'taken' || item.status === 'late'}
-								<span class="tiny">
-									{item.takenAt ? `Dicatat ${timeFromISO(item.takenAt)}` : 'Dicatat'}{item.recordedBy === 'self' ? ' · sendiri' : ''}
-								</span>
-							{:else if item.status === 'skipped'}
-								<span class="tiny">Alasan: {item.reason || 'Tidak disebutkan'}</span>
-							{:else if item.status === 'missed' || item.status === 'due'}
-								<button class="text-btn" type="button" onclick={() => record(item, 'taken')} disabled={busyKey !== ''}>
-									<Check size={16} aria-hidden="true" /> Catat diminum
-								</button>
-								<button class="text-btn danger-link" type="button" onclick={() => openSkip(item)} disabled={busyKey !== ''}>
-									Lewati
-								</button>
-							{:else}
-								<span class="tiny">Belum waktunya</span>
-							{/if}
+		{#if remaining.length > 0}
+			<div class="section-head">
+				<h2>{view.next ? 'Dosis lain hari ini' : 'Jadwal hari ini'}</h2>
+				<span class="count">{remaining.length} dosis</span>
+			</div>
+			<div class="time-groups">
+				{#each groups as group, gi (group.key)}
+					<section class="time-group" aria-labelledby={`schedule-group-${gi}`}>
+						<div class="time-group-head">
+							<span class="time-group-time" id={`schedule-group-${gi}`}>{group.time}</span>
+							<span class="time-group-label">{group.label}</span>
+							<span class="count">{group.items.length} obat</span>
 						</div>
-					</div>
-				</div>
-			{/each}
+						<div class="dose-list">
+							{#each group.items as item (item.key)}
+								<div class={rowClass(item.status)}>
+									<div class="dose-body">
+										<div class="dose-name">{item.name} <span class="muted" style="font-weight:500">{item.strengthNote}</span></div>
+										<div class="dose-meta">{item.doseText}</div>
+										<div class="dose-statusline">
+											<span class={chipClass(item.status)}>{statusText(item.status)}</span>
+											{#if item.status === 'taken' || item.status === 'late'}
+												<span class="tiny">
+													{item.takenAt ? `Dicatat ${timeFromISO(item.takenAt)}` : 'Dicatat'}{item.recordedBy === 'self' ? ' · sendiri' : ''}
+												</span>
+											{:else if item.status === 'skipped'}
+												<span class="tiny">Alasan: {item.reason || 'Tidak disebutkan'}</span>
+											{:else if item.status === 'missed' || item.status === 'due'}
+												<button class="text-btn" type="button" onclick={() => record(item, 'taken')} disabled={busyKey !== ''}>
+													<Check size={16} aria-hidden="true" /> Catat diminum
+												</button>
+												<button class="text-btn danger-link" type="button" onclick={() => openSkip(item)} disabled={busyKey !== ''}>
+													Lewati
+												</button>
+											{:else}
+												<span class="tiny">Belum waktunya</span>
+											{/if}
+										</div>
+									</div>
+								</div>
+							{/each}
+						</div>
+					</section>
+				{/each}
+			</div>
 		{/if}
 
 		{#if items.length === 0 && prnList.length === 0}

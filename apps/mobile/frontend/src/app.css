@@ -368,3 +368,69 @@ body {
 	color: var(--muted-foreground);
 	margin-bottom: 1rem;
 }
+
+/* Ringkasan akun */
+.stat-tile.stat-warn {
+	background: var(--warn-soft);
+	border-color: color-mix(in oklab, var(--warn) 25%, transparent);
+}
+.stat-tile.stat-warn b,
+.stat-tile.stat-warn span {
+	color: var(--warn);
+}
+.stat-tile.stat-err {
+	background: var(--err-soft);
+	border-color: color-mix(in oklab, var(--err) 25%, transparent);
+}
+.stat-tile.stat-err b,
+.stat-tile.stat-err span {
+	color: var(--err);
+}
+.conflict-card {
+	border-color: color-mix(in oklab, var(--warn) 30%, var(--border));
+}
+.conflict-card .btn {
+	flex: none;
+}
+
+/* Jadwal dikelompokkan per waktu */
+.time-groups {
+	display: flex;
+	flex-direction: column;
+	gap: 0.95rem;
+}
+.time-group {
+	display: flex;
+	flex-direction: column;
+	gap: 0.45rem;
+}
+.time-group-head {
+	display: flex;
+	align-items: baseline;
+	gap: 0.5rem;
+	padding: 0.05rem 0.15rem 0;
+}
+.time-group-time {
+	font-family: var(--font-mono);
+	font-size: 1.08rem;
+	font-weight: 700;
+	letter-spacing: -0.02em;
+}
+.time-group-label {
+	font-size: 0.82rem;
+	color: var(--muted-foreground);
+}
+.time-group-head .count {
+	margin-left: auto;
+	font-size: 0.78rem;
+	color: var(--muted-foreground);
+}
+
+@media (max-width: 360px) {
+	.stat-tile {
+		padding: 0.5rem 0.35rem;
+	}
+	.stat-tile b {
+		font-size: 1.05rem;
+	}
+}

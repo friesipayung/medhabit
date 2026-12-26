@@ -282,7 +282,7 @@ func (s *Service) conflictResult(ctx context.Context, tx pgx.Tx, mutationID, ent
 		return errorResult(mutationID, "SYNC_RETRYABLE", "data belum ada di server")
 	}
 	return Result{ID: mutationID, Status: "conflict", Row: row,
-		Error: &SyncError{Code: "SYNC_CONFLICT", Message: "rev basi"}}
+		Error: &SyncError{Code: "SYNC_CONFLICT", Message: "data di server lebih baru"}}
 }
 
 func (s *Service) duplicateResult(ctx context.Context, tx pgx.Tx, mutationID, entity, id string) Result {

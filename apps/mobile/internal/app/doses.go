@@ -40,6 +40,21 @@ func doseLabel(l domain.TimeLabel) string {
 	}
 }
 
+func doseText(value, unit string) string {
+	v := strings.TrimSpace(value)
+	if d, err := decimal.NewFromString(strings.ReplaceAll(v, ",", ".")); err == nil {
+		v = d.String()
+	}
+	u := strings.TrimSpace(unit)
+	if v == "" {
+		return u
+	}
+	if u == "" {
+		return v
+	}
+	return v + " " + u
+}
+
 func formatDateID(t time.Time) string {
 	hari := [...]string{"Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"}
 	bulan := [...]string{"", "Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli",
@@ -133,7 +148,7 @@ func (a *App) Today(patientID, date string) (TodayView, error) {
 			max := dm.Schedule.PRNMaxPerDay
 			view.PRN = append(view.PRN, PRNView{
 				MedicationID: m.ID, Name: m.Name, StrengthNote: m.StrengthNote,
-				DoseText: m.DoseValue + " " + m.DoseUnit, UsedToday: used, MaxPerDay: max,
+				DoseText: doseText(m.DoseValue, m.DoseUnit), UsedToday: used, MaxPerDay: max,
 				CanRecord: max == 0 || used < max, Stock: mv.Stock, StockLow: mv.StockLow,
 			})
 			continue
@@ -157,7 +172,7 @@ func (a *App) Today(patientID, date string) (TodayView, error) {
 			}
 			dv := DoseView{
 				Key: key, MedicationID: m.ID, Name: m.Name, StrengthNote: m.StrengthNote,
-				DoseText: m.DoseValue + " " + m.DoseUnit, TimeID: slot.ScheduleTimeID,
+				DoseText: doseText(m.DoseValue, m.DoseUnit), TimeID: slot.ScheduleTimeID,
 				Time: fmt.Sprintf("%02d:%02d", slot.Hour, slot.Minute), Label: doseLabel(slot.Label),
 				Status: status, ScheduledAt: slot.ScheduledAt.Format(time.RFC3339),
 				ToleranceMinutes: dm.Schedule.ToleranceMinutes,
@@ -443,7 +458,7 @@ func (a *App) History(patientID string, days int) (HistoryView, error) {
 		}
 		view.Medications = append(view.Medications, MedAdherenceView{
 			MedicationID: m.MedicationID, Name: names[m.MedicationID],
-			DoseText: dm.DoseValue + " " + dm.DoseUnit, Scheduled: m.ScheduledDoses,
+			DoseText: doseText(dm.DoseValue, dm.DoseUnit), Scheduled: m.ScheduledDoses,
 			Taken: m.TakenDoses, Late: m.LateDoses, Skipped: m.SkippedDoses,
 			Missed: m.MissedDoses, Pending: m.PendingDoses, Percent: roundPercent(m.Ratio),
 		})
@@ -468,7 +483,7 @@ func (a *App) History(patientID string, days int) (HistoryView, error) {
 		}
 		hv := HistoryLogView{
 			ID: l.ID, MedicationID: l.MedicationID, Name: names[l.MedicationID],
-			DoseText: mv.DoseValue + " " + mv.DoseUnit, Date: l.SlotDate,
+			DoseText: doseText(mv.DoseValue, mv.DoseUnit), Date: l.SlotDate,
 			Time:   fmt.Sprintf("%02d:%02d", l.ScheduledHour, l.ScheduledMinute),
 			Status: l.Status, Reason: l.SkippedReason, Note: l.Note, TakenAt: l.TakenAt,
 			PRN: l.ScheduleTimeID == "",
