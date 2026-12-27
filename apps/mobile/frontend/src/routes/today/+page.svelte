@@ -14,11 +14,12 @@
 		ChevronRight
 	} from '@lucide/svelte';
 	import AppShell from '#lib/components/AppShell.svelte';
+	import RecordedByIcon from '#lib/components/RecordedByIcon.svelte';
 	import Time24Input from '#lib/components/Time24Input.svelte';
 	import { app } from '#lib/state.svelte.ts';
 	import { Service, errMessage, type TodayView, type DoseView } from '#lib/api.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
-	import { timeFromISO } from '#lib/utils.ts';
+	import { formatQty, timeFromISO } from '#lib/utils.ts';
 
 	let view = $state<TodayView | null>(null);
 	let loading = $state(true);
@@ -296,8 +297,8 @@
 				<div class="grow">
 					<b>Stok menipis{lowStock.length > 1 ? ` (${lowStock.length} obat)` : ''}</b>
 					<p>
-						{lowStock[0]!.name} sisa {lowStock[0]!.stock} {lowStock[0]!.doseUnit}
-						· ambang {lowStock[0]!.refillThresholdQty}
+						{lowStock[0]!.name} sisa {formatQty(lowStock[0]!.stock)} {lowStock[0]!.doseUnit}
+						· ambang {formatQty(lowStock[0]!.refillThresholdQty)}
 						<a class="link" href={`/meds/${lowStock[0]!.id}`}>Atur stok</a>
 					</p>
 				</div>
@@ -366,7 +367,7 @@
 						<div class="grow">
 							<div class="prn-name">{p.name} <span class="muted"> {p.strengthNote}</span></div>
 							<div class="prn-meta">
-								Sesuai kebutuhan{p.maxPerDay > 0 ? ` · Maks ${p.maxPerDay}× sehari` : ''} · Stok {p.stock}{p.stockLow ? ' · stok menipis' : ''}
+								Sesuai kebutuhan{p.maxPerDay > 0 ? ` · Maks ${p.maxPerDay}× sehari` : ''} · Stok {formatQty(p.stock)}{p.stockLow ? ' · stok menipis' : ''}
 							</div>
 						</div>
 					</div>
@@ -409,8 +410,9 @@
 											<span class={chipClass(item.status)}>{statusText(item.status)}</span>
 											{#if item.status === 'taken' || item.status === 'late'}
 												<span class="tiny">
-													{item.takenAt ? `Diminum ${timeFromISO(item.takenAt)}` : 'Diminum'}{item.recordedBy === 'self' ? ' · sendiri' : ''}
+													{item.takenAt ? `Diminum ${timeFromISO(item.takenAt)}` : 'Diminum'}
 												</span>
+												<RecordedByIcon source={item.recordedBy} />
 												<button
 													class="text-btn"
 													type="button"
@@ -429,8 +431,6 @@
 												<button class="text-btn danger-link" type="button" onclick={() => openSkip(item)} disabled={busyKey !== ''}>
 													Lewati
 												</button>
-											{:else}
-												<span class="tiny">Belum waktunya</span>
 											{/if}
 										</div>
 									</div>

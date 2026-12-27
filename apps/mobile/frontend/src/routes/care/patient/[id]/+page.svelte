@@ -24,7 +24,7 @@
 		type CareStockView
 	} from '#lib/api.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
-	import { careRoleLabel, careRoleDesc, initials, shortDate } from '#lib/utils.ts';
+	import { careRoleLabel, careRoleDesc, formatQty, initials, shortDate } from '#lib/utils.ts';
 
 	let patientID = $state('');
 	let detail = $state<CarePatientDetail | null>(null);
@@ -124,9 +124,9 @@
 	function openMed(med: CareMedicationView) {
 		medTarget = med;
 		medName = med.name;
-		medDose = med.doseValue;
+		medDose = formatQty(med.doseValue);
 		medUnit = med.doseUnit;
-		medTimes = med.times.join(', ');
+		medTimes = (med.times ?? []).join(', ');
 		medActive = med.active;
 	}
 
@@ -252,14 +252,14 @@
 				<h2>Dosis hari ini</h2>
 				<span class="count">{shortDate(detail.today.date)}</span>
 			</div>
-			{#if detail.today.items.length === 0}
+			{#if (detail.today.items ?? []).length === 0}
 				<div class="card empty-state">
 					<span class="ic"><Clock size={26} aria-hidden="true" /></span>
 					<p>Belum ada dosis terjadwal untuk hari ini.</p>
 				</div>
 			{:else}
 				<div class="stack-sm">
-					{#each detail.today.items as item (item.key)}
+					{#each detail.today.items ?? [] as item (item.key)}
 						<div class="care-med-row">
 							<span>
 								<span class="name">{item.medicationName}</span>
@@ -311,20 +311,20 @@
 		<section class="stack-sm">
 			<div class="section-head">
 				<h2>Sisa obat</h2>
-				<span class="count">{detail.stock.length} catatan stok</span>
+				<span class="count">{(detail.stock ?? []).length} catatan stok</span>
 			</div>
-			{#if detail.stock.length === 0}
+			{#if (detail.stock ?? []).length === 0}
 				<div class="card empty-state">
 					<span class="ic"><PillBottle size={26} aria-hidden="true" /></span>
 					<p>Belum ada data sisa obat.</p>
 				</div>
 			{:else}
 				<div class="stack-sm">
-					{#each detail.stock as stock (stock.medicationId)}
+					{#each detail.stock ?? [] as stock (stock.medicationId)}
 						<div class="care-stock-row" class:low={stock.refillNeeded}>
 							<span>
 								<span class="name">{stock.name}</span>
-								<span class="meta">Sisa {stock.currentQty} {stock.unit}{stock.refillNeeded ? ' · perlu isi ulang' : ''}</span>
+								<span class="meta">Sisa {formatQty(stock.currentQty)} {stock.unit}{stock.refillNeeded ? ' · perlu isi ulang' : ''}</span>
 							</span>
 							<span class="row" style="align-items:center;gap:0.4rem">
 								<span class="chip" class:chip-warn={stock.refillNeeded} class:chip-ok={!stock.refillNeeded}>
@@ -345,16 +345,16 @@
 		<section class="stack-sm">
 			<div class="section-head">
 				<h2>Catatan pasien</h2>
-				<span class="count">{detail.notes.length} catatan</span>
+				<span class="count">{(detail.notes ?? []).length} catatan</span>
 			</div>
-			{#if detail.notes.length === 0}
+			{#if (detail.notes ?? []).length === 0}
 				<div class="card empty-state">
 					<span class="ic"><StickyNote size={26} aria-hidden="true" /></span>
 					<p>Belum ada catatan yang dibagikan.</p>
 				</div>
 			{:else}
 				<div class="stack-sm">
-					{#each detail.notes as note (note.id)}
+					{#each detail.notes ?? [] as note (note.id)}
 						<div class="card">
 							<div class="row" style="justify-content:space-between;align-items:center">
 								<span class="dose-name">{note.kind || 'Catatan'}</span>

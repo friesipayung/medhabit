@@ -34,13 +34,13 @@ func TestHistoryTimelineItems(t *testing.T) {
 	logs := []store.Log{
 		{
 			MedicationID: "med-a", ScheduleTimeID: "t-a", SlotDate: "2026-12-26",
-			ScheduledHour: 8, ScheduledMinute: 0, Status: "taken",
+			ScheduledHour: 8, ScheduledMinute: 0, Status: "taken", Source: "self",
 			TakenAt: "2026-12-26T08:05:00+07:00", Note: "Sesudah makan",
 			CreatedAt: "2026-12-26T08:05:00+07:00",
 		},
 		{
 			MedicationID: "med-b", ScheduleTimeID: "t-b", SlotDate: "2026-12-26",
-			ScheduledHour: 12, ScheduledMinute: 0, Status: "late",
+			ScheduledHour: 12, ScheduledMinute: 0, Status: "late", Source: "caregiver",
 			TakenAt:   "2026-12-26T13:30:00+07:00",
 			CreatedAt: "2026-12-26T13:30:00+07:00",
 		},
@@ -71,10 +71,10 @@ func TestHistoryTimelineItems(t *testing.T) {
 	if len(day) != 5 {
 		t.Fatalf("item 2026-12-26 = %d, mau 5: %+v", len(day), day)
 	}
-	if day[0].Name != "Amoxicillin" || day[0].Status != "taken" || day[0].TakenTime != "08:05" || day[0].Note != "Sesudah makan" {
+	if day[0].Name != "Amoxicillin" || day[0].Status != "taken" || day[0].TakenTime != "08:05" || day[0].Note != "Sesudah makan" || day[0].RecordedBy != "self" {
 		t.Fatalf("item taken salah: %+v", day[0])
 	}
-	if day[1].Name != "Paracetamol" || day[1].Status != "late" || day[1].TakenTime != "13:30" {
+	if day[1].Name != "Paracetamol" || day[1].Status != "late" || day[1].TakenTime != "13:30" || day[1].RecordedBy != "caregiver" {
 		t.Fatalf("item late salah: %+v", day[1])
 	}
 	if day[2].Name != "Vitamin D" || day[2].Status != "missed" || day[2].TakenTime != "" {

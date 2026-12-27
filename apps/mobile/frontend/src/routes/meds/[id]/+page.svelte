@@ -17,7 +17,7 @@
 	import AppShell from '#lib/components/AppShell.svelte';
 	import { Service, errMessage, type MedicationView, type StockView } from '#lib/api.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
-	import { scheduleSummary, shortDate } from '#lib/utils.ts';
+	import { formatQty, scheduleSummary, shortDate, signedQty } from '#lib/utils.ts';
 
 	let med = $state<MedicationView | null>(null);
 	let stock = $state<StockView | null>(null);
@@ -167,7 +167,7 @@
 				<div class="grow">
 					<div class="next-name" style="font-size:1.2rem">{med.name}</div>
 					{#if med.strengthNote}<div class="next-strength">{med.strengthNote}</div>{/if}
-					<div class="next-meta"><span>{med.doseValue} {med.doseUnit}</span>{#if med.dosageForm}<span class="sep">·</span><span>{med.dosageForm}</span>{/if}</div>
+					<div class="next-meta"><span>{formatQty(med.doseValue)} {med.doseUnit}</span>{#if med.dosageForm}<span class="sep">·</span><span>{med.dosageForm}</span>{/if}</div>
 				</div>
 			</div>
 			<div class="row-wrap" style="margin-top:0.6rem">
@@ -176,7 +176,7 @@
 				{#if med.stockLow}
 					<span class="chip chip-warn"><CircleAlert size={14} aria-hidden="true" /> Stok menipis</span>
 				{:else}
-					<span class="chip chip-muted">Stok {med.stock}</span>
+					<span class="chip chip-muted">Stok {formatQty(med.stock)}</span>
 				{/if}
 				{#if med.mustFinish}<span class="chip chip-info">Habiskan</span>{/if}
 			</div>
@@ -239,9 +239,9 @@
 					<Package size={22} aria-hidden="true" />
 				</span>
 				<div class="grow">
-					<div class="next-name" style="font-size:1.1rem">{stock?.balance ?? med.stock} <span class="muted" style="font-size:0.9rem;font-weight:500">{med.doseUnit}</span></div>
+					<div class="next-name" style="font-size:1.1rem">{formatQty(stock?.balance ?? med.stock)} <span class="muted" style="font-size:0.9rem;font-weight:500">{med.doseUnit}</span></div>
 					<div class="tiny muted">
-						{med.refillThresholdQty ? `Ambang peringatan ${med.refillThresholdQty} ${med.doseUnit}` : 'Ambang peringatan belum diatur'}
+						{med.refillThresholdQty ? `Ambang peringatan ${formatQty(med.refillThresholdQty)} ${med.doseUnit}` : 'Ambang peringatan belum diatur'}
 					</div>
 				</div>
 			</div>
@@ -255,7 +255,7 @@
 								{#if tx.reason}<span class="muted"> · {tx.reason}</span>{/if}
 							</span>
 							<span class="chip" class:chip-ok={tx.kind === 'restock'} class:chip-muted={tx.kind !== 'restock'}>
-								{Number(tx.delta) > 0 ? '+' : ''}{tx.delta}
+								{signedQty(tx.delta)}
 							</span>
 						</div>
 					{/each}

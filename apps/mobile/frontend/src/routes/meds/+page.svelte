@@ -4,7 +4,7 @@
 	import { app } from '#lib/state.svelte.ts';
 	import { Service, errMessage, type MedicationView } from '#lib/api.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
-	import { scheduleSummary, shortDate } from '#lib/utils.ts';
+	import { formatQty, scheduleSummary, shortDate } from '#lib/utils.ts';
 
 	let meds = $state<MedicationView[]>([]);
 	let loading = $state(true);
@@ -75,7 +75,7 @@
 							<b>{m.name}</b>
 							{#if m.strengthNote}<span class="strength">{m.strengthNote}</span>{/if}
 						</span>
-						<span class="med-card-meta">{m.doseValue} {m.doseUnit} · {scheduleSummary(m.schedule.pattern, m.schedule.times ?? [])}</span>
+						<span class="med-card-meta">{formatQty(m.doseValue)} {m.doseUnit} · {scheduleSummary(m.schedule.pattern, m.schedule.times ?? [])}</span>
 						<span class="med-card-foot">
 							{#if m.asNeeded}
 								<span class="chip chip-private">Sesuai kebutuhan</span>
@@ -83,9 +83,9 @@
 								<span class="chip chip-muted">Mulai {shortDate(m.startDate)}</span>
 							{/if}
 							{#if m.stockLow}
-								<span class="chip chip-warn"><CircleAlert size={14} aria-hidden="true" /> Stok {m.stock}</span>
+								<span class="chip chip-warn"><CircleAlert size={14} aria-hidden="true" /> Stok {formatQty(m.stock)}</span>
 							{:else if m.refillThresholdQty}
-								<span class="chip chip-ok">Stok {m.stock}</span>
+								<span class="chip chip-ok">Stok {formatQty(m.stock)}</span>
 							{/if}
 							{#if !m.active}<span class="chip chip-muted">Arsip</span>{/if}
 						</span>

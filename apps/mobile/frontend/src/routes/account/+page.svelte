@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { goto } from '$app/navigation';
 	import { LogIn, RefreshCw, LogOut, UserRound, TriangleAlert, X, Check } from '@lucide/svelte';
 	import AppShell from '#lib/components/AppShell.svelte';
 	import { app } from '#lib/state.svelte.ts';
@@ -60,6 +61,7 @@
 				toasts.ok('Masuk berhasil.');
 			}
 			password = '';
+			await goto('/today', { replaceState: true });
 		} catch (e) {
 			error = errMessage(e);
 		} finally {

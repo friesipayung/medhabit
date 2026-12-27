@@ -45,6 +45,7 @@ func historyTimelineItems(slots []domain.Slot, logs []store.Log, names, doseText
 			domainLog = &converted
 			item.Reason = l.SkippedReason
 			item.Note = l.Note
+			item.RecordedBy = l.Source
 			if l.TakenAt != "" {
 				if taken := store.ParseTime(l.TakenAt); !taken.IsZero() {
 					item.TakenTime = taken.In(loc).Format("15:04")
@@ -70,6 +71,7 @@ func historyTimelineItems(slots []domain.Slot, logs []store.Log, names, doseText
 			Status:       l.Status,
 			Reason:       l.SkippedReason,
 			Note:         l.Note,
+			RecordedBy:   l.Source,
 			PRN:          true,
 		}
 		if item.Status == "" {

@@ -73,6 +73,22 @@ export function patientSub(p: { isSelf: boolean; relation: string } | null | und
 	return `Dirawat: ${relationLabel(p.relation)}`;
 }
 
+/** Tampilkan angka tanpa nol desimal yang tidak perlu, mis. "1.000" jadi "1" dan "0.500" jadi "0.5". */
+export function formatQty(value: string | number | null | undefined): string {
+	if (value === null || value === undefined) return '';
+	const raw = String(value).trim();
+	if (!raw) return '';
+	const normalized = raw.replace(',', '.');
+	if (!/^-?\d+(\.\d+)?$/.test(normalized)) return raw;
+	return normalized.replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '');
+}
+
+export function signedQty(value: string | number | null | undefined): string {
+	const qty = formatQty(value);
+	if (!qty) return '';
+	return Number(qty) > 0 ? `+${qty}` : qty;
+}
+
 export function pad2(n: number): string {
 	return String(n).padStart(2, '0');
 }

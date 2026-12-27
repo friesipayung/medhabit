@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { History as HistoryIcon, Pill, CircleAlert, CircleCheck, Clock, Ban, ChevronRight, Circle, X } from '@lucide/svelte';
 	import AppShell from '#lib/components/AppShell.svelte';
+	import RecordedByIcon from '#lib/components/RecordedByIcon.svelte';
 	import { app } from '#lib/state.svelte.ts';
 	import { Service, errMessage, type DayAdherenceView, type HistoryDoseView, type HistoryView } from '#lib/api.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
@@ -69,7 +70,7 @@
 		}
 		if (item.status === 'skipped') return item.reason ? `Alasan: ${item.reason}` : 'Dilewati';
 		if (item.status === 'missed') return 'Tidak ada catatan';
-		return 'Belum jatuh tempo';
+		return '';
 	}
 
 	function openDayDetail(day: DayAdherenceView) {
@@ -133,6 +134,18 @@
 
 	const dailyRecent = $derived((history?.daily ?? []).slice().reverse());
 	const selectedDay = $derived((history?.daily ?? []).find((d) => d.date === selectedDate) ?? null);
+	const selectedGroups = $derived.by(() => {
+		const groups: { time: string; items: HistoryDoseView[] }[] = [];
+		for (const item of selectedDay?.items ?? []) {
+			const last = groups[groups.length - 1];
+			if (last && last.time === item.time) {
+				last.items.push(item);
+			} else {
+				groups.push({ time: item.time, items: [item] });
+			}
+		}
+		return groups;
+	});
 	const meds = $derived(history?.medications ?? []);
 	const logs = $derived(history?.logs ?? []);
 	const hasData = $derived(Boolean(history && history.summary.scheduled > 0));
@@ -235,28 +248,42 @@
 								<p>Tidak ada dosis terjadwal pada hari ini.</p>
 							</div>
 						{:else}
-							<ol class="day-timeline" aria-label={`Timeline dosis ${dayTitle(selectedDay)}`}>
-								{#each selectedDay.items ?? [] as item}
-									<li class="timeline-row">
-										<span class="timeline-time">{item.time}</span>
-										<span class="timeline-rail" aria-hidden="true"><span class={`timeline-dot dot-${item.status}`}></span></span>
-										<div class="timeline-card">
-											<div class="row-between">
-												<div class="grow">
-													<div class="dose-name">{item.name} {#if item.prn}<span class="chip chip-private">PRN</span>{/if}</div>
-													<div class="dose-meta">{item.doseText}</div>
-												</div>
-												<span class={chipClass(item.status)}>
-													{#if item.status === 'taken'}<CircleCheck size={14} aria-hidden="true" />{:else if item.status === 'late'}<Clock size={14} aria-hidden="true" />{:else if item.status === 'skipped'}<Ban size={14} aria-hidden="true" />{:else if item.status === 'missed'}<CircleAlert size={14} aria-hidden="true" />{:else}<Circle size={14} aria-hidden="true" />{/if}
-													{statusLabel(item.status)}
-												</span>
-											</div>
-											<div class="timeline-detail">{itemDetail(item)}</div>
-											{#if item.note}<div class="tiny muted">Catatan: {item.note}</div>{/if}
+							<div class="day-time-groups">
+								{#each selectedGroups as group (group.time)}
+									<section class="day-time-group">
+										<div class="time-group-head">
+											<span class="time-group-time">{group.time}</span>
+											<span class="count">{group.items.length} dosis</span>
 										</div>
-									</li>
+										<ol class="day-timeline" aria-label={`Dosis ${group.time} ${dayTitle(selectedDay)}`}>
+											{#each group.items as item}
+												<li class="timeline-row">
+													<span class="timeline-rail" aria-hidden="true"><span class={`timeline-dot dot-${item.status}`}></span></span>
+													<div class="timeline-card">
+														<div class="row-between">
+															<div class="grow">
+																<div class="dose-name">{item.name} {#if item.prn}<span class="chip chip-private">PRN</span>{/if}</div>
+																<div class="dose-meta">{item.doseText}</div>
+															</div>
+															<span class={chipClass(item.status)}>
+																{#if item.status === 'taken'}<CircleCheck size={14} aria-hidden="true" />{:else if item.status === 'late'}<Clock size={14} aria-hidden="true" />{:else if item.status === 'skipped'}<Ban size={14} aria-hidden="true" />{:else if item.status === 'missed'}<CircleAlert size={14} aria-hidden="true" />{:else}<Circle size={14} aria-hidden="true" />{/if}
+																{statusLabel(item.status)}
+															</span>
+														</div>
+														{#if itemDetail(item)}
+															<div class="timeline-detail">
+																<span>{itemDetail(item)}</span>
+																<RecordedByIcon source={item.recordedBy} />
+															</div>
+														{/if}
+														{#if item.note}<div class="tiny muted">Catatan: {item.note}</div>{/if}
+													</div>
+												</li>
+											{/each}
+										</ol>
+									</section>
 								{/each}
-							</ol>
+							</div>
 						{/if}
 					</div>
 				</div>
@@ -296,7 +323,7 @@
 							<div class="row-between">
 								<div class="grow">
 									<div class="dose-name">{l.name} {#if l.prn}<span class="chip chip-private">PRN</span>{/if}</div>
-									<div class="dose-meta">{shortDate(l.date)} · {l.time} · {l.doseText}</div>
+									<div class="dose-meta log-meta">{shortDate(l.date)} · {l.time} · {l.doseText} <RecordedByIcon source={l.recordedBy} /></div>
 									{#if l.reason}<div class="tiny muted">Alasan: {l.reason}</div>{/if}
 								</div>
 								<span class={chipClass(l.status)}>
@@ -388,28 +415,34 @@
 		padding: 1.2rem 0 0.5rem;
 	}
 
+	.day-time-groups {
+		display: flex;
+		flex-direction: column;
+		gap: 0.95rem;
+		margin-top: 0.45rem;
+	}
+
+	.day-time-group {
+		min-width: 0;
+	}
+
+	.day-time-group .time-group-head {
+		padding: 0;
+	}
+
 	.day-timeline {
 		display: flex;
 		flex-direction: column;
-		gap: 0.7rem;
-		margin: 0.4rem 0 0;
+		gap: 0.6rem;
+		margin: 0.35rem 0 0;
 		padding: 0;
 		list-style: none;
 	}
 
 	.timeline-row {
 		display: grid;
-		grid-template-columns: 3.1rem 1rem minmax(0, 1fr);
+		grid-template-columns: 1rem minmax(0, 1fr);
 		column-gap: 0.55rem;
-	}
-
-	.timeline-time {
-		padding-top: 0.18rem;
-		text-align: right;
-		font-size: 0.82rem;
-		font-weight: 650;
-		font-variant-numeric: tabular-nums;
-		color: var(--muted-foreground);
 	}
 
 	.timeline-rail {
@@ -478,8 +511,17 @@
 	}
 
 	.timeline-detail {
+		display: flex;
+		align-items: center;
+		gap: 0.3rem;
 		font-size: 0.83rem;
 		color: var(--muted-foreground);
 		line-height: 1.4;
+	}
+
+	.log-meta {
+		display: flex;
+		align-items: center;
+		gap: 0.3rem;
 	}
 </style>

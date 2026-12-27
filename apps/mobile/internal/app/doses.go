@@ -511,7 +511,8 @@ func (a *App) History(patientID string, days int) (HistoryView, error) {
 			DoseText: doseText(mv.DoseValue, mv.DoseUnit), Date: l.SlotDate,
 			Time:   fmt.Sprintf("%02d:%02d", l.ScheduledHour, l.ScheduledMinute),
 			Status: l.Status, Reason: l.SkippedReason, Note: l.Note, TakenAt: l.TakenAt,
-			PRN: l.ScheduleTimeID == "",
+			RecordedBy: l.Source,
+			PRN:        l.ScheduleTimeID == "",
 		}
 		if l.TakenAt != "" {
 			if t := store.ParseTime(l.TakenAt); !t.IsZero() {

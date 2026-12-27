@@ -16,6 +16,7 @@ apps/admin/build/
 apps/mobile/frontend/dist/
 apps/mobile/frontend/.svelte-kit/
 apps/mobile/frontend/bindings/
+apps/mobile/.task/
 services/server/internal/httpapi/adminui/dist/*
 !services/server/internal/httpapi/adminui/dist/placeholder.txt
 

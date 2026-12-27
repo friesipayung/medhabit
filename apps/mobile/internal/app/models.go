@@ -220,6 +220,7 @@ type HistoryDoseView struct {
 	Time         string `json:"time"`
 	Status       string `json:"status"`
 	TakenTime    string `json:"takenTime"`
+	RecordedBy   string `json:"recordedBy"`
 	Reason       string `json:"reason"`
 	Note         string `json:"note"`
 	PRN          bool   `json:"prn"`
@@ -265,6 +266,7 @@ type HistoryLogView struct {
 	Reason       string `json:"reason"`
 	Note         string `json:"note"`
 	TakenAt      string `json:"takenAt"`
+	RecordedBy   string `json:"recordedBy"`
 	PRN          bool   `json:"prn"`
 }
 
