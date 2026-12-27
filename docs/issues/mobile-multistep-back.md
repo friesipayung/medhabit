@@ -47,9 +47,10 @@ Tanggal: 2026-12-25
 
 - Langkah 2 tidak lagi menampilkan jam dari `scheduleSummary`; teks bantuan hanya
   menjelaskan pola dan menyebut jam diatur di langkah berikutnya.
-- `Time24Input` diganti dari input teks menjadi tombol pemicu bottom sheet picker
-  jam 00–23 dan menit 00–59, preview format 24 jam, tombol `Pilih`, dan dukungan
-  tombol back/Escape untuk menutup sheet.
+- `Time24Input` diganti dari input teks menjadi tombol pemicu dialog picker
+  jam 00–23 dan menit 00–59. Dialog terpusat, punya pita pilihan tetap di tengah,
+  daftar angka scrollable dengan scroll snap, preview format 24 jam, tombol `Batal`
+  dan `Pilih`, serta dukungan tombol back/Escape untuk menutup dialog.
 - Form tambah obat menambahkan field `Stok awal` di langkah 4. Setelah obat
   tersimpan, `AddStock` dipanggil dengan `kind: restock`, `amount`, dan
   `reason: Stok awal`. Field tidak tampil saat mengubah obat karena stok diubah

@@ -14,7 +14,7 @@ Pengguna sering mencatat dosis yang terlewat beberapa jam setelah benar-benar mi
 - Koreksi memakai log baru dengan `supersede`, bukan mengubah baris lama. Stok tidak dikurangi dua kali. Catatan lama ikut dipertahankan.
 - Menyimpan menit yang sama tidak membuat log koreksi baru.
 - `DoseView` membawa `note` agar koreksi waktu tidak menghapus catatan.
-- Layar Hari ini menambah tombol **Ubah waktu** pada dosis yang sudah diminum. Bottom sheet memakai `Time24Input`.
+- Layar Hari ini menambah tombol **Ubah waktu** pada dosis yang sudah diminum. Sheet ubah waktu memakai `Time24Input` yang membuka dialog pemilih terpusat.
 - Label waktu berubah dari **Dicatat** menjadi **Diminum**.
 - Server tidak perlu diubah karena payload `taken_at`, `status`, dan operasi `supersede` sudah didukung.
 

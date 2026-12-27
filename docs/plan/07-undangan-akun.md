@@ -43,8 +43,8 @@ profil tanpa akun tetap ada sebagai opsi sekunder. Aksi utama di halaman Profil 
 2. Tekan **Undang akun pendamping**.
 3. Pilih peran. Default **Bantu catat minum**.
 4. Tekan **Buat undangan**.
-5. Layar undangan siap menampilkan QR, kode 6 karakter, masa berlaku, tombol bagikan WhatsApp,
-   tombol salin, dan tombol batalkan.
+5. Layar undangan siap menampilkan QR, kode 6 karakter, masa berlaku, tombol bagikan,
+   salin, batalkan, dan selesai.
 6. Undangan berstatus `pending` sampai penerima menerima atau menolak.
 
 ### 3.2 Penerima menerima undangan
@@ -315,7 +315,8 @@ ditutup, data diambil ulang dari server.
   - Lembar **Undangan butuh akun**.
 - `routes/care/invite/+page.svelte`
   - Pilih peran.
-  - Undangan siap dengan QR, kode, bagikan, salin, batalkan.
+  - Undangan siap dengan QR, kode, bagikan, salin, batalkan, dan selesai.
+  - Kartu peran dengan judul dan subjudul satu baris.
 - `routes/care/accept/+page.svelte`
   - Pilihan scan QR atau masukkan kode.
   - Pratinjau undangan.
@@ -347,9 +348,11 @@ membuat alur buntu.
 - Kode ditampilkan `XXX-XXX` dengan font monospace.
 - Masa berlaku: **Berlaku 15 menit**.
 - Peringatan: **Belum ada akses sampai diterima**.
-- Tombol bagikan: **Bagikan via WhatsApp**.
-- Tombol salin: **Salin kode**.
-- Tombol batalkan: **Batalkan undangan**.
+- Tombol bagikan: **Bagikan**.
+- Tombol salin: **Salin**.
+- Tombol batalkan: **Batalkan**.
+- Tombol selesai: **Selesai**.
+- Bagikan membawa gambar QR, teks, dan URL undangan.
 - Gerbang lokal: **Undangan butuh akun**.
 - Semua copy mengikuti `docs/design/undangan-akun.md` dan tidak memakai em dash atau titik koma.
 

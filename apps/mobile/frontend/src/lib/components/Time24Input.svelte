@@ -16,6 +16,7 @@
 
 	const hours = Array.from({ length: 24 }, (_, index) => index);
 	const minutes = Array.from({ length: 60 }, (_, index) => index);
+	const ITEM_HEIGHT = 44;
 
 	let open = $state(false);
 	let draftHour = $state(8);
@@ -31,10 +32,27 @@
 
 	const preview = $derived(clockLabel(draftHour, draftMinute));
 
-	async function scrollSelectedIntoView() {
+	async function scrollToSelected() {
 		await tick();
-		hourList?.querySelector<HTMLElement>('[aria-pressed="true"]')?.scrollIntoView({ block: 'center' });
-		minuteList?.querySelector<HTMLElement>('[aria-pressed="true"]')?.scrollIntoView({ block: 'center' });
+		if (hourList) hourList.scrollTop = draftHour * ITEM_HEIGHT;
+		if (minuteList) minuteList.scrollTop = draftMinute * ITEM_HEIGHT;
+	}
+
+	function handleScroll(kind: 'hour' | 'minute', event: Event) {
+		const el = event.currentTarget as HTMLDivElement;
+		const index = Math.max(0, Math.round(el.scrollTop / ITEM_HEIGHT));
+		if (kind === 'hour') draftHour = Math.min(23, index);
+		else draftMinute = Math.min(59, index);
+	}
+
+	function selectHour(hour: number) {
+		draftHour = hour;
+		hourList?.scrollTo({ top: hour * ITEM_HEIGHT, behavior: 'auto' });
+	}
+
+	function selectMinute(minute: number) {
+		draftMinute = minute;
+		minuteList?.scrollTo({ top: minute * ITEM_HEIGHT, behavior: 'auto' });
 	}
 
 	function openPicker() {
@@ -49,7 +67,7 @@
 			closePicker();
 			return true;
 		});
-		void scrollSelectedIntoView();
+		void scrollToSelected();
 	}
 
 	function closePicker() {
@@ -95,10 +113,9 @@
 </button>
 
 {#if open}
-	<div class="sheet-backdrop">
+	<div class="sheet-backdrop time-backdrop">
 		<button class="time-sheet-scrim" type="button" aria-label="Tutup pemilih jam" onclick={closePicker}></button>
 		<div class="sheet time-sheet" role="dialog" aria-modal="true" aria-label={`${ariaLabel}, pilih jam`}>
-			<div class="sheet-handle"></div>
 			<div class="sheet-head">
 				<div>
 					<h2 class="sheet-title">Pilih jam</h2>
@@ -117,32 +134,38 @@
 			<div class="time-columns">
 				<div class="time-column">
 					<span class="time-caption">Jam</span>
-					<div class="time-list" bind:this={hourList} role="group" aria-label="Jam 00 sampai 23">
-						{#each hours as hour (hour)}
-							<button
-								class="time-item"
-								type="button"
-								aria-pressed={draftHour === hour}
-								onclick={() => (draftHour = hour)}
-							>
-								{pad2(hour)}
-							</button>
-						{/each}
+					<div class="time-list-wrap">
+						<div class="time-list-band" aria-hidden="true"></div>
+						<div class="time-list" bind:this={hourList} role="group" aria-label="Jam 00 sampai 23" onscroll={(e) => handleScroll('hour', e)}>
+							{#each hours as hour (hour)}
+								<button
+									class="time-item"
+									type="button"
+									aria-pressed={draftHour === hour}
+									onclick={() => selectHour(hour)}
+								>
+									{pad2(hour)}
+								</button>
+							{/each}
+						</div>
 					</div>
 				</div>
 				<div class="time-column">
 					<span class="time-caption">Menit</span>
-					<div class="time-list" bind:this={minuteList} role="group" aria-label="Menit 00 sampai 59">
-						{#each minutes as minute (minute)}
-							<button
-								class="time-item"
-								type="button"
-								aria-pressed={draftMinute === minute}
-								onclick={() => (draftMinute = minute)}
-							>
-								{pad2(minute)}
-							</button>
-						{/each}
+					<div class="time-list-wrap">
+						<div class="time-list-band" aria-hidden="true"></div>
+						<div class="time-list" bind:this={minuteList} role="group" aria-label="Menit 00 sampai 59" onscroll={(e) => handleScroll('minute', e)}>
+							{#each minutes as minute (minute)}
+								<button
+									class="time-item"
+									type="button"
+									aria-pressed={draftMinute === minute}
+									onclick={() => selectMinute(minute)}
+								>
+									{pad2(minute)}
+								</button>
+							{/each}
+						</div>
 					</div>
 				</div>
 			</div>
@@ -189,6 +212,11 @@
 		white-space: nowrap;
 	}
 
+	.time-backdrop {
+		align-items: center;
+		padding: 1rem;
+	}
+
 	.time-sheet-scrim {
 		position: absolute;
 		inset: 0;
@@ -201,6 +229,11 @@
 	.time-sheet {
 		position: relative;
 		z-index: 1;
+		width: min(100%, 380px);
+		max-height: min(88dvh, 640px);
+		border-bottom: 1px solid var(--border);
+		border-radius: var(--radius-xl);
+		padding-bottom: 1rem;
 	}
 
 	.time-preview {
@@ -244,24 +277,77 @@
 		color: var(--muted-foreground);
 	}
 
-	.time-list {
-		display: flex;
-		flex-direction: column;
-		gap: 0.3rem;
-		height: min(38dvh, 280px);
-		overflow-y: auto;
-		overscroll-behavior: contain;
-		padding: 0.25rem;
+	.time-list-wrap {
+		position: relative;
+		height: 220px;
 		border: 1px solid var(--border);
 		border-radius: var(--radius-lg);
 		background: var(--card);
+		overflow: hidden;
+	}
+	.time-list-wrap::before,
+	.time-list-wrap::after {
+		content: '';
+		position: absolute;
+		left: 0;
+		right: 0;
+		height: 52px;
+		pointer-events: none;
+		z-index: 2;
+	}
+	.time-list-wrap::before {
+		top: 0;
+		background: linear-gradient(to bottom, var(--card), transparent);
+	}
+	.time-list-wrap::after {
+		bottom: 0;
+		background: linear-gradient(to top, var(--card), transparent);
+	}
+
+	.time-list-band {
+		position: absolute;
+		left: 0.35rem;
+		right: 0.35rem;
+		top: 50%;
+		height: 44px;
+		transform: translateY(-50%);
+		border: 1px solid color-mix(in oklab, var(--primary) 45%, transparent);
+		border-radius: var(--radius-md);
+		background: var(--primary-soft);
+		pointer-events: none;
+		z-index: 0;
+	}
+
+	.time-list {
+		position: relative;
+		z-index: 1;
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		scroll-snap-type: y mandatory;
+		scrollbar-width: none;
+		touch-action: pan-y;
+		padding: 0 0.25rem;
+		background: transparent;
+	}
+	.time-list::-webkit-scrollbar {
+		display: none;
+	}
+	.time-list::before,
+	.time-list::after {
+		content: '';
+		flex: none;
+		height: 88px;
 	}
 
 	.time-item {
 		flex: none;
+		height: 44px;
 		min-height: 44px;
-		border: 1px solid transparent;
-		border-radius: var(--radius-md);
+		border: 0;
+		border-radius: 0;
 		background: transparent;
 		color: var(--foreground);
 		font: inherit;
@@ -269,15 +355,15 @@
 		font-weight: 600;
 		font-variant-numeric: tabular-nums;
 		cursor: pointer;
+		scroll-snap-align: center;
 	}
 
 	.time-item:hover {
-		background: var(--muted);
+		color: var(--primary);
 	}
 
 	.time-item[aria-pressed='true'] {
-		border-color: var(--primary);
-		background: var(--primary-soft);
+		background: transparent;
 		color: var(--primary);
 		font-weight: 750;
 	}

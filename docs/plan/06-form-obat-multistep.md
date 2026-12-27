@@ -30,7 +30,7 @@ Tanggal: 2026-12-25
 |---|---|---|
 | 1 | Nama & dosis | Nama obat, kekuatan/keterangan, bentuk obat, dosis, satuan |
 | 2 | Aturan pakai | Pola jadwal, hari mingguan, interval, siklus, batas PRN, hubungan makan, habiskan obat |
-| 3 | Jam minum | Jam minum/jam jangkar, tanggal mulai, tanggal akhir, toleransi terlambat |
+| 3 | Jam minum | Jam minum/jam jangkar dengan pemilih waktu terpusat dan daftar angka scrollable, tanggal mulai, tanggal akhir, toleransi terlambat |
 | 4 | Stok & catatan | Stok awal (khusus tambah obat baru), jumlah per dosis, ambang stok, pengingat stok, catatan pribadi, catatan pengingat |
 
 Untuk pola `prn`, langkah 3 tidak menampilkan jam; tampil penjelasan bahwa obat

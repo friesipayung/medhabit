@@ -49,3 +49,11 @@ Tanggal: 2026-12-25
 
 - Tampilan/inset di perangkat Android nyata; host tidak punya Android SDK.
   Perlu build APK lewat CI lalu cek di HP.
+
+## Pembaruan 2026-12-27
+
+- `Time24Input` bukan lagi input teks. Komponen sekarang tombol yang membuka dialog
+  pemilih waktu terpusat.
+- Dialog punya kolom jam dan menit yang scrollable, pita pilihan tetap di tengah,
+  scroll snap, fade di tepi atas dan bawah, serta tombol `Batal` dan `Pilih`.
+- Tombol back Android dan Escape menutup dialog. Scroll halaman di belakang dialog dikunci.

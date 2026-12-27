@@ -97,18 +97,54 @@
 		}
 	}
 
+	function qrFile(): File | null {
+		if (!qrData) return null;
+		const comma = qrData.indexOf(',');
+		if (comma < 0) return null;
+		const mime = /^data:([^;]+);base64/.exec(qrData)?.[1] ?? 'image/png';
+		const binary = atob(qrData.slice(comma + 1));
+		const bytes = new Uint8Array(binary.length);
+		for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+		return new File([bytes], `medhabit-undangan-${invite?.code ?? 'kode'}.png`, { type: mime });
+	}
+
 	async function share() {
 		if (!invite) return;
-		const text = `Halo, saya mengundang Anda menjadi pendamping ${patient?.displayName ?? 'pasien'} di MedHabit.\n\nBuka aplikasi MedHabit, pilih Pendamping lalu Terima undangan.\n\nKode: ${codeDisplay}\nBerlaku sampai ${new Date(invite.expiresAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}.`;
+		const text = `Halo, saya mengundang Anda menjadi pendamping ${patient?.displayName ?? 'pasien'} di MedHabit.
+
+Pindai QR di gambar atau masukkan kode ${codeDisplay}.
+Buka MedHabit, pilih Pendamping lalu Terima undangan.
+Berlaku sampai ${new Date(invite.expiresAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}.`;
+		const url = invite.qrPayload;
+
+		try {
+			if (await Service.ShareInvite(text, url, qrData)) return;
+		} catch {
+			// lanjut ke Web Share API
+		}
+
+		const file = qrFile();
+		const base = { title: 'Undangan MedHabit', text, url };
 		if (navigator.share) {
+			if (file) {
+				const withFile = { ...base, files: [file] };
+				if (navigator.canShare?.(withFile)) {
+					try {
+						await navigator.share(withFile);
+						return;
+					} catch (e) {
+						if (e instanceof DOMException && e.name === 'AbortError') return;
+					}
+				}
+			}
 			try {
-				await navigator.share({ title: 'Undangan MedHabit', text });
+				await navigator.share(base);
 				return;
-			} catch {
-				// pengguna menutup lembar bagikan
+			} catch (e) {
+				if (e instanceof DOMException && e.name === 'AbortError') return;
 			}
 		}
-		await copy(text, 'Pesan undangan disalin.');
+		await copy(`${text}\n\n${url}`, 'Pesan undangan disalin.');
 	}
 
 	async function cancel() {
@@ -130,9 +166,9 @@
 <svelte:head><title>Undang pendamping · MedHabit</title></svelte:head>
 
 <AppShell title="Undang pendamping" back="/care" noNav>
-	<div class="page-head">
+	<div class="page-head invite-page-head">
 		<h1>Undang akun pendamping</h1>
-		<p class="sub">Bagikan kode atau QR ke akun MedHabit lain. Undangan berlaku 15 menit.</p>
+		<p class="sub">Bagikan kode atau QR. Berlaku 15 menit.</p>
 	</div>
 
 	{#if !app.authenticated}
@@ -214,7 +250,7 @@
 			{/if}
 		</button>
 	{:else}
-		<div class="card invite-qr-card">
+		<div class="card invite-compact-card">
 			<div class="invite-qr-frame">
 				{#if qrData}
 					<img src={qrData} alt={`QR undangan untuk ${patient.displayName}`} width="560" height="560" />
@@ -222,31 +258,26 @@
 					<p class="muted">Menyiapkan QR…</p>
 				{/if}
 			</div>
-			<p class="invite-qr-label">Pindai QR ini dari ponsel pendamping. QR hanya berlaku untuk satu undangan.</p>
-		</div>
-
-		<div class="invite-code-card">
 			<div class="invite-code">{codeDisplay}</div>
-			<p class="invite-code-hint">Atau masukkan kode enam karakter di menu Terima undangan.</p>
+			<p class="invite-code-hint">Pindai QR atau masukkan kode.</p>
+			<div class="invite-expiry-row">
+				{#if secondsLeft > 0}
+					<span class="invite-expiry"><Clock size={15} aria-hidden="true" /> Berlaku {countdown}</span>
+				{:else}
+					<span class="chip chip-warn">Kedaluwarsa</span>
+				{/if}
+			</div>
 		</div>
 
-		<div class="row row-wrap" style="justify-content:center">
-			{#if secondsLeft > 0}
-				<span class="invite-expiry"><Clock size={16} aria-hidden="true" /> Berlaku {countdown}</span>
-			{:else}
-				<span class="chip chip-warn">Undangan kedaluwarsa</span>
-			{/if}
-		</div>
-
-		<div class="btn-row">
+		<div class="btn-row invite-actions">
 			<button class="btn btn-primary btn-block" type="button" disabled={secondsLeft <= 0} onclick={share}>
-				<Share2 size={19} aria-hidden="true" /> Bagikan undangan
+				<Share2 size={18} aria-hidden="true" /> Bagikan
 			</button>
 			<button class="btn btn-secondary btn-block" type="button" disabled={secondsLeft <= 0} onclick={() => copy(codeDisplay, 'Kode undangan disalin.')}>
-				<Copy size={19} aria-hidden="true" /> Salin kode
+				<Copy size={18} aria-hidden="true" /> Salin
 			</button>
 			<button class="btn btn-ghost btn-block danger-link" type="button" disabled={busy} onclick={cancel}>
-				<Trash2 size={18} aria-hidden="true" /> Batalkan undangan
+				<Trash2 size={18} aria-hidden="true" /> Batalkan
 			</button>
 			<button class="btn btn-secondary btn-block" type="button" onclick={() => goto('/care')}>Selesai</button>
 		</div>

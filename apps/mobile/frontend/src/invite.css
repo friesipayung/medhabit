@@ -1,5 +1,91 @@
 /* Undangan akun - wireframe MedHabit */
 
+.invite-page-head {
+  gap: 0.1rem;
+}
+.invite-page-head h1 {
+  font-size: 1.24rem;
+}
+.invite-page-head .sub {
+  font-size: 0.84rem;
+  line-height: 1.35;
+}
+
+.invite-compact-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background: var(--card);
+}
+.invite-compact-card .invite-qr-frame {
+  width: min(100%, 172px);
+  padding: 0.5rem;
+  border-radius: var(--radius-lg);
+  background: #fff;
+  border: 1px solid var(--border);
+}
+.invite-compact-card .invite-code {
+  font-size: 1.65rem;
+  letter-spacing: 0.14em;
+  line-height: 1.1;
+}
+.invite-compact-card .invite-code-hint {
+  font-size: 0.78rem;
+  line-height: 1.3;
+}
+.invite-expiry-row {
+  display: flex;
+  justify-content: center;
+}
+.invite-actions {
+  margin-top: 0.55rem;
+}
+.invite-actions .btn {
+  min-height: 44px;
+  padding: 0.5rem 0.6rem;
+  font-size: 0.88rem;
+  white-space: nowrap;
+}
+
+.role-option {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  width: 100%;
+  padding: 0.6rem 0.7rem;
+  text-align: left;
+}
+.role-option .avatar {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.75rem;
+}
+.role-option .grow {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.05rem;
+}
+.role-option .dose-name,
+.role-option .dose-meta {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.role-option .dose-meta {
+  margin-top: 0;
+  font-size: 0.8rem;
+  line-height: 1.25;
+}
+.role-option .chip {
+  flex: none;
+}
+
 .invite-qr-card {
   display: flex;
   flex-direction: column;

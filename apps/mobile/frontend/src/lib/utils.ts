@@ -42,11 +42,11 @@ export function careRoleLabel(role: string): string {
 export function careRoleDesc(role: string): string {
 	switch (role) {
 		case 'viewer':
-			return 'Bisa melihat jadwal, riwayat, dan catatan pasien.';
+			return 'Lihat jadwal dan riwayat.';
 		case 'helper':
-			return 'Bisa mencatat dosis yang diminum.';
+			return 'Catat dosis yang diminum.';
 		case 'manager':
-			return 'Bisa mengubah jadwal dan data obat.';
+			return 'Ubah jadwal dan data obat.';
 		default:
 			return '';
 	}

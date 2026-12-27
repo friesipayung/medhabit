@@ -465,6 +465,15 @@ func (s *MedHabitService) CareAddStock(patientID, medicationID, delta, reason st
 	return a.CareAddStock(patientID, medicationID, delta, reason)
 }
 
+// ShareInvite membuka lembar berbagi sistem dengan QR, teks, dan URL undangan.
+func (s *MedHabitService) ShareInvite(text, url, imageBase64 string) (bool, error) {
+	a, err := s.ensure()
+	if err != nil {
+		return false, err
+	}
+	return a.ShareInvite(text, url, imageBase64)
+}
+
 // Version mengembalikan versi aplikasi.
 func (s *MedHabitService) Version() string { return app.Version }
 

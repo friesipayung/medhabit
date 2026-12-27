@@ -90,25 +90,33 @@
 
   function roleStepHtml() {
     var p = MHB.activePatient();
-    return '<div class="page-head"><div class="title-row"><h1>Undang akun</h1>' +
+    return '<div class="page-head invite-page-head"><div class="title-row"><h1>Undang akun pendamping</h1>' +
       MHB.helpBtn({ title: "Tentang undangan akun", label: "Info undangan akun",
         body: "Pilih izin yang paling kecil yang cukup. Peran bisa diubah atau dicabut kapan saja oleh pemilik profil." }) +
-      '</div><p class="sub">Undang akun MedHabit lain untuk membantu ' + esc(p.name) + '</p></div>' +
+      '</div><p class="sub">Bagikan kode atau QR. Berlaku 15 menit.</p></div>' +
       '<div class="card stack-sm">' +
         '<div class="pend-top"><span class="avatar">' + esc(MHB.initials(p.name)) + '</span>' +
           '<div class="grow"><div class="pend-name">' + esc(p.name) + '</div>' +
-          '<div class="pend-rel">Profil yang akan dibagikan</div></div>' +
+          '<div class="pend-rel">Pasien yang akan didampingi</div></div>' +
           '<span class="chip chip-info">' + ic("wifi") + ' Tersinkron</span></div>' +
-        '<p class="help">Penerima memakai akun MedHabit miliknya sendiri. Anda tidak perlu membagikan kata sandi.</p>' +
       '</div>' +
-      '<div class="field"><span class="label">Izin yang diberikan</span>' +
-        '<div role="group" aria-label="Pilih izin undangan">' +
+      '<div class="field"><span class="label">Pilih peran</span>' +
+        '<div role="radiogroup" aria-label="Peran pendamping">' +
           ["viewer", "helper", "manager"].map(function (r) {
-            return '<button type="button" class="option-row ' + (selectedRole === r ? "active" : "") + '" data-role="' + r + '" aria-pressed="' + (selectedRole === r) + '">' +
-              '<span class="opt-copy"><b>' + esc(MHB.roleLabel(r)) + '</b><span>' + esc(MHB.roleDesc(r)) + '</span></span>' +
-              '<span class="ic opt-check" data-ic="check"></span></button>';
+            return '<button type="button" class="card role-option ' + (selectedRole === r ? "card-primary" : "") + '" role="radio" data-role="' + r + '" aria-checked="' + (selectedRole === r) + '">' +
+              '<span class="avatar">' + ic(ROLE_ICON[r] || "shield") + '</span>' +
+              '<span class="grow"><span class="dose-name">' + esc(MHB.roleLabel(r)) + '</span>' +
+              '<span class="dose-meta">' + esc(MHB.roleDesc(r)) + '</span></span>' +
+              (selectedRole === r ? '<span class="chip chip-ok">' + ic("check") + ' Dipilih</span>' : '') +
+              '</button>';
           }).join("") +
         '</div></div>' +
+      '<p class="help">Pemilik profil bisa mengubah izin atau mencabut akses kapan saja.</p>' +
+      '<div class="field"><span class="label">Hubungan dengan pasien</span>' +
+        '<select class="select" aria-label="Hubungan dengan pasien">' +
+          '<option>Anak</option><option>Orang tua</option><option>Pasangan</option>' +
+          '<option>Saudara</option><option>Teman</option><option>Kader</option><option>Lainnya</option>' +
+        '</select></div>' +
       '<div class="notice notice-info">' + ic("qr") +
         '<div><b>Dua cara untuk terhubung</b><p>Penerima bisa scan QR atau mengetik 6 kode. Kode berlaku 15 menit dan hanya bisa dipakai satu kali.</p></div>' +
       '</div>' +
@@ -126,40 +134,26 @@
     var role = link ? link.role : selectedRole;
     var owner = (MHB.state.session && MHB.state.session.account_name) || "Sari Wulandari";
     var code = codeDisplay(sampleCode);
-    var msg = "Halo Raka, saya mengundang Anda untuk membantu mencatat obat " + p.name + " di MedHabit.\n\n" +
-      "Buka MedHabit, pilih Pendamping, lalu scan QR atau masukkan kode " + code + ".\n\n" +
-      "Kode berlaku 15 menit. Izin: " + MHB.roleLabel(role) + ". " + MHB.roleDesc(role) + "\n\n" +
-      "Anda bisa menolak undangan ini.";
+    var msg = "Halo, saya mengundang Anda menjadi pendamping " + p.name + " di MedHabit.\n\n" +
+      "Pindai QR di gambar atau masukkan kode " + code + ".\n" +
+      "Buka MedHabit, pilih Pendamping lalu Terima undangan.\n" +
+      "Berlaku sampai 14:30.";
 
-    return '<div class="page-head"><div class="title-row"><h1>Undangan siap</h1>' +
+    return '<div class="page-head invite-page-head"><div class="title-row"><h1>Undang akun pendamping</h1>' +
       MHB.helpBtn({ title: "Tentang undangan siap", label: "Info undangan siap",
         body: "Kode dan QR hanya bisa dipakai satu kali. Jika salah orang, batalkan lalu buat undangan baru." }) +
-      '</div><p class="sub">Berlaku 15 menit. Belum ada akses sampai diterima.</p></div>' +
-      '<div class="invite-qr-card">' +
+      '</div><p class="sub">Bagikan kode atau QR. Berlaku 15 menit.</p></div>' +
+      '<div class="card invite-compact-card">' +
         '<div class="invite-qr-frame"><img src="assets/qr-undangan.svg" alt="QR undangan untuk ' + esc(p.name) + '"></div>' +
-        '<div class="invite-qr-label">QR undangan. Di aplikasi nyata, QR ini berisi token sekali pakai.</div>' +
-        '<span class="invite-expiry">' + ic("clock") + ' Berlaku 15 menit</span>' +
-      '</div>' +
-      '<div class="invite-code-card">' +
         '<div class="invite-code" aria-label="Kode undangan ' + esc(code) + '">' + esc(code) + '</div>' +
-        '<div class="invite-code-hint">6 karakter, huruf dan angka. Tanda hubung boleh dilewati.</div>' +
+        '<div class="invite-code-hint">Pindai QR atau masukkan kode.</div>' +
+        '<div class="invite-expiry-row"><span class="invite-expiry">' + ic("clock") + ' Kedaluwarsa</span></div>' +
       '</div>' +
-      '<div class="card stack-sm">' +
-        '<div class="pend-top"><span class="avatar">' + esc(MHB.initials(p.name)) + '</span>' +
-          '<div class="grow"><div class="pend-name">' + esc(p.name) + '</div>' +
-          '<div class="pend-rel">Diundang oleh ' + esc(owner) + ' (Anak)</div></div>' +
-          '<span class="chip chip-warn">Belum diterima</span></div>' +
-        roleLine(role) +
-        '<p class="help">Anda bisa mengubah izin atau mencabut akses kapan saja setelah terhubung.</p>' +
-      '</div>' +
-      '<div class="stack-sm">' +
-        '<button class="btn btn-primary btn-block" type="button" data-wa>' + ic("chat") + ' Bagikan via WhatsApp</button>' +
-        '<button class="btn btn-secondary btn-block" type="button" data-copy>' + ic("copy") + ' Salin kode</button>' +
-        '<a class="btn btn-secondary btn-block" href="08-pendamping.html">Selesai</a>' +
-        '<button class="btn btn-ghost btn-block danger-link" type="button" data-cancel>Batalkan undangan</button>' +
-      '</div>' +
-      '<div class="notice notice-info">' + ic("shield") +
-        '<div><b>Jangan bagikan ke grup umum</b><p>Kode ini hanya untuk satu akun. Jika salah orang, batalkan lalu buat undangan baru.</p></div>' +
+      '<div class="btn-row invite-actions">' +
+        '<button class="btn btn-primary" type="button" data-wa>' + ic("share") + ' Bagikan</button>' +
+        '<button class="btn btn-secondary" type="button" data-copy>' + ic("copy") + ' Salin</button>' +
+        '<button class="btn btn-secondary" type="button" data-cancel>' + ic("trash") + ' Batalkan</button>' +
+        '<a class="btn btn-secondary" href="08-pendamping.html">Selesai</a>' +
       '</div>';
   }
 
@@ -183,10 +177,7 @@
       page.querySelectorAll("[data-role]").forEach(function (b) {
         b.addEventListener("click", function () {
           selectedRole = b.getAttribute("data-role");
-          page.querySelectorAll("[data-role]").forEach(function (x) {
-            x.classList.toggle("active", x === b);
-            x.setAttribute("aria-pressed", x === b ? "true" : "false");
-          });
+          render();
         });
       });
       var create = page.querySelector("[data-create]");
@@ -205,13 +196,17 @@
     var role = link ? link.role : selectedRole;
     var owner = (MHB.state.session && MHB.state.session.account_name) || "Sari Wulandari";
     var code = codeDisplay(sampleCode);
-    var msg = "Halo Raka, saya mengundang Anda untuk membantu mencatat obat " + p.name + " di MedHabit.\n\n" +
-      "Buka MedHabit, pilih Pendamping, lalu scan QR atau masukkan kode " + code + ".\n\n" +
-      "Kode berlaku 15 menit. Izin: " + MHB.roleLabel(role) + ". " + MHB.roleDesc(role) + "\n\n" +
-      "Anda bisa menolak undangan ini.";
+    var msg = "Halo, saya mengundang Anda menjadi pendamping " + p.name + " di MedHabit.\n\n" +
+      "Pindai QR di gambar atau masukkan kode " + code + ".\n" +
+      "Buka MedHabit, pilih Pendamping lalu Terima undangan.\n" +
+      "Berlaku sampai 14:30.";
 
-    var wa = page.querySelector("[data-wa]");
-    if (wa) wa.addEventListener("click", function () {
+    var share = page.querySelector("[data-wa]");
+    if (share) share.addEventListener("click", function () {
+      if (navigator.share) {
+        navigator.share({ title: "Undangan MedHabit", text: msg }).catch(function () {});
+        return;
+      }
       window.open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank", "noopener");
     });
     var copy = page.querySelector("[data-copy]");

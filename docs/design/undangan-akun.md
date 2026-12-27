@@ -49,6 +49,7 @@ mengecek obat. Akun penerima tetap memakai akunnya sendiri.
 
 Halaman **Undang akun** menampilkan profil yang akan diundang, lalu tiga pilihan peran.
 Default: **Bantu catat minum**. Pilihan disimpan di undangan, bukan di profil.
+Setiap kartu peran menampilkan ikon, judul satu baris, dan subjudul satu baris.
 
 - **Hanya melihat**: boleh melihat jadwal, riwayat, catatan, dan sisa stok. Tidak bisa mencatat.
 - **Bantu catat minum**: boleh mencatat dosis dan menambah catatan. Tidak bisa mengubah obat,
@@ -60,22 +61,27 @@ Tombol utama: **Buat undangan**.
 
 ### 3.3 Undangan siap
 
-Layar **Undangan siap** menampilkan:
+Halaman **Undang akun pendamping** dibuat compact supaya seluruh isi muat tanpa scroll:
 
-- Judul: "Undangan siap".
-- Sub: "Berlaku 15 menit. Belum ada akses sampai diterima."
-- QR undangan berukuran besar.
-- Kode 6 karakter dengan huruf besar dan tanda hubung, misalnya `K7M-2QX`.
-- Tombol **Bagikan via WhatsApp** (primer).
-- Tombol **Salin kode** (sekunder).
-- Tautan **Batalkan undangan** (bahaya, dengan konfirmasi).
-- Tombol **Selesai**.
+- Judul: "Undang akun pendamping".
+- Sub: "Bagikan kode atau QR. Berlaku 15 menit."
+- Satu kartu berisi QR 172 px, kode 6 karakter, hint "Pindai QR atau masukkan kode.",
+  dan chip masa berlaku "Kedaluwarsa".
+- Kode ditampilkan dengan huruf besar dan tanda hubung, misalnya `K7M-2QX`.
+- Tombol utama: **Bagikan**, **Salin**, **Batalkan**, dan **Selesai**.
+- **Bagikan** membuka lembar bagikan sistem dan membawa gambar QR, teks, serta URL undangan.
+  Di Android, gambar QR dikirim lewat `Intent.ACTION_SEND` dan `FileProvider`.
+- **Batalkan** meminta konfirmasi sebelum mencabut undangan.
 
-Pesan WhatsApp siap kirim:
+Pesan yang dibagikan:
 
-> Halo Raka, saya mengundang Anda untuk membantu mencatat obat Ibu Sumarni di MedHabit.
-> Buka MedHabit, pilih Pendamping, lalu scan QR atau masukkan kode K7M-2QX. Kode berlaku
-> 15 menit. Izin: Bantu catat minum. Anda bisa menolak undangan ini.
+> Halo, saya mengundang Anda menjadi pendamping Ibu Sumarni di MedHabit.
+>
+> Pindai QR di gambar atau masukkan kode K7M-2QX.
+> Buka MedHabit, pilih Pendamping lalu Terima undangan.
+> Berlaku sampai 14:30.
+
+URL undangan ikut dikirim sebagai `medhabit://invite?token=...`.
 
 Jangan menaruh kode di grup umum. Jika salah orang, batalkan lalu buat undangan baru.
 
@@ -83,7 +89,7 @@ Jangan menaruh kode di grup umum. Jika salah orang, batalkan lalu buat undangan 
 
 Halaman **Pendamping** menampilkan:
 
-- Undangan keluar yang belum diterima, dengan kode, sisa waktu, tombol bagikan, salin, dan batalkan.
+- Undangan keluar yang belum diterima, dengan kode, sisa waktu, tombol bagikan, salin, batalkan, dan selesai.
 - Pendamping yang sudah terhubung, dengan peran, tombol ubah izin, dan cabut akses.
 - Daftar pasien yang didampingi oleh akun ini.
 
@@ -195,7 +201,7 @@ Lembar **Undangan butuh akun**:
 
 - Target sentuh minimal 48 dp.
 - Kode undangan memakai font monospace minimal 24 px, jarak huruf lebar.
-- QR minimal 200 px dan selalu punya latar putih.
+- QR tampil 172 px di layar undangan siap. Gambar QR yang dibagikan memakai ukuran asli dan selalu punya latar putih.
 - Jangan hanya mengandalkan warna untuk status terhubung atau menunggu.
 - Layar kamera punya teks alternatif dan tombol tutup yang jelas.
 - Semua tombol penting punya label teks, bukan ikon saja.

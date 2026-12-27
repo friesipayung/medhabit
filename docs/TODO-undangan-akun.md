@@ -1,9 +1,9 @@
 # TODO undangan akun pasien
 
-Status: implementasi inti selesai, verifikasi perangkat belum · Tanggal: 2026-12-27
+Status: implementasi inti dan UI selesai, verifikasi perangkat belum · Tanggal: 2026-12-27
 
 Acuan: `docs/plan/07-undangan-akun.md`, `docs/design/undangan-akun.md`,
-`docs/adr/ADR-008-undangan-akun.md`
+`docs/adr/ADR-008-undangan-akun.md`, `docs/issues/mobile-invite-compact-share.md`
 
 ## Fase 0 - Spike dan keputusan teknis
 
@@ -83,8 +83,11 @@ Acuan: `docs/plan/07-undangan-akun.md`, `docs/design/undangan-akun.md`,
 - [x] Tambah halaman `routes/invite/+page.svelte`. Path aktual: `routes/care/invite/+page.svelte`.
 - [x] Tambah pemilih peran dengan default `helper`.
 - [x] Tambah layar undangan siap dengan QR dan kode 6 karakter.
-- [x] Tambah tombol **Bagikan via WhatsApp**, **Salin kode**, dan **Batalkan undangan**.
-      Berbagi memakai lembar bagikan sistem dengan cadangan salin pesan.
+- [x] Tambah tombol **Bagikan**, **Salin**, **Batalkan**, dan **Selesai**.
+      Berbagi memakai lembar bagikan sistem dan membawa QR PNG, teks, serta URL undangan.
+- [x] Padatkan layar undangan siap supaya QR, kode, hint, dan masa berlaku muat tanpa scroll.
+- [x] Tampilkan kartu peran dengan judul satu baris dan subjudul satu baris.
+- [x] Tambah bagikan native Android lewat `ShareInvite(text, url, imageBase64)` dan `FileProvider`.
 - [x] Tambah timer sisa berlaku 15 menit.
 - [x] Perbarui halaman Pendamping untuk daftar undangan keluar.
 
@@ -126,13 +129,15 @@ Acuan: `docs/plan/07-undangan-akun.md`, `docs/design/undangan-akun.md`,
 - [x] `npm run build` di `apps/mobile/frontend`
 - [x] `go build` untuk aplikasi mobile. `go build .` di `apps/mobile` sukses.
 - [x] Uji server dengan PostgreSQL nyata.
-- [ ] Uji UI di Xvfb 360 px dan teks besar.
+- [x] Uji UI 360 px lewat server mode dan browser headless. Xvfb tidak tersedia.
+- [ ] Uji teks besar.
 - [ ] Uji QR di perangkat Android nyata.
+- [ ] Uji lembar bagikan native Android di perangkat nyata.
 - [ ] Uji alur lokal, akun, dan offline.
 - [x] Perbarui `docs/design/undangan-akun.md`, `docs/plan/07-undangan-akun.md`, dan
       `docs/TODO-undangan-akun.md`.
-- [ ] Commit dan push hanya atas perintah.
-- [ ] Build APK hanya atas perintah.
+- [x] Commit dan push hanya atas perintah.
+- [x] Build APK hanya atas perintah.
 
 ## Bukti verifikasi
 
@@ -149,6 +154,13 @@ Acuan: `docs/plan/07-undangan-akun.md`, `docs/design/undangan-akun.md`,
   PostgreSQL setelah diubah manager.
 - Audit: `care.invite.created`, `care.invite.accepted`, `care.invite.rejected`,
   `care.invite.revoked`, dan `care.link.role_changed` tercatat.
+- UI 360x800: halaman undangan compact muat tanpa scroll, tombol bawah berakhir di 574 px.
+  Kartu peran setinggi 59 px dengan judul dan subjudul satu baris.
+- UI 360x800: pemilih waktu berupa dialog terpusat, pita pilihan tetap di tengah saat
+  daftar jam dan menit digulir, scroll snap aktif. Pilihan 08:00 berubah menjadi 13:25
+  setelah daftar digulir dan ringkasan ikut berubah.
+- Share: payload native membawa QR PNG 10.914 B, teks, dan URL undangan. Lembar bagikan
+  Android belum diuji di perangkat nyata.
 
 ## Definition of done
 

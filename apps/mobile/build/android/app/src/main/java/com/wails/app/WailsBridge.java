@@ -29,6 +29,7 @@ import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.net.Uri;
 import android.os.BatteryManager;
+import android.util.Base64;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
@@ -52,6 +53,7 @@ import androidx.biometric.BiometricManager;
 import androidx.biometric.BiometricPrompt;
 import androidx.core.app.NotificationCompat;
 import androidx.core.content.ContextCompat;
+import androidx.core.content.FileProvider;
 import androidx.fragment.app.FragmentActivity;
 import androidx.security.crypto.EncryptedSharedPreferences;
 import androidx.security.crypto.MasterKey;
@@ -59,6 +61,8 @@ import androidx.security.crypto.MasterKey;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.io.File;
+import java.io.FileOutputStream;
 import java.util.Locale;
 import java.util.concurrent.Executor;
 
@@ -454,6 +458,8 @@ public class WailsBridge {
                 JSONObject opts = new JSONObject(json);
                 String text = opts.optString("text", "");
                 String url = opts.optString("url", "");
+                String imageBase64 = opts.optString("imageBase64", "");
+                String imageName = opts.optString("imageName", "medhabit-share.png");
                 StringBuilder body = new StringBuilder();
                 if (!text.isEmpty()) body.append(text);
                 if (!url.isEmpty()) {
@@ -464,6 +470,28 @@ public class WailsBridge {
                 Intent send = new Intent(Intent.ACTION_SEND);
                 send.setType("text/plain");
                 send.putExtra(Intent.EXTRA_TEXT, body.toString());
+                if (!imageBase64.isEmpty()) {
+                    try {
+                        byte[] image = Base64.decode(imageBase64, Base64.DEFAULT);
+                        File dir = new File(activity.getCacheDir(), "share");
+                        if (!dir.exists()) dir.mkdirs();
+                        File file = new File(dir, imageName);
+                        try (FileOutputStream out = new FileOutputStream(file)) {
+                            out.write(image);
+                        }
+                        Uri uri = FileProvider.getUriForFile(
+                                activity,
+                                activity.getPackageName() + ".fileprovider",
+                                file
+                        );
+                        send.setType("image/png");
+                        send.putExtra(Intent.EXTRA_STREAM, uri);
+                        send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        send.setClipData(ClipData.newUri(activity.getContentResolver(), "MedHabit", uri));
+                    } catch (Exception e) {
+                        Log.e(TAG, "share image failed", e);
+                    }
+                }
                 Intent chooser = Intent.createChooser(send, null);
                 chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                 activity.startActivity(chooser);
