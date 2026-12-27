@@ -17,6 +17,15 @@
 	let error = $state('');
 	let logoutOpen = $state(false);
 	let claimOpen = $state(false);
+	const serverLabel = $derived.by(() => {
+		const url = app.boot?.serverUrl ?? '';
+		if (!url) return '';
+		try {
+			return new URL(url).host;
+		} catch {
+			return url;
+		}
+	});
 
 	onMount(() => {
 		const params = new URLSearchParams(window.location.search);
@@ -186,7 +195,7 @@
 				<button class="btn btn-primary btn-lg btn-block" type="submit" disabled={busy}>
 					{busy ? 'Memproses…' : mode === 'login' ? 'Masuk' : 'Buat akun'}
 				</button>
-				<p class="help center">Server: medhabit.fhs.my.id</p>
+				{#if serverLabel}<p class="help center">Server: {serverLabel}</p>{/if}
 			</form>
 		</section>
 	{:else}

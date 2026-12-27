@@ -28,6 +28,7 @@ type Bootstrap struct {
 	Settings  SettingsView  `json:"settings"`
 	Patients  []PatientView `json:"patients"`
 	Version   string        `json:"version"`
+	ServerURL string        `json:"serverUrl"`
 }
 
 // PatientInput adalah masukan tambah/ubah profil.

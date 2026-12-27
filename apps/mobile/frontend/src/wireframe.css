@@ -1,13 +1,6 @@
-/* ============================================================
-   MedHabit · Wireframe · App styles
-   Satu stylesheet untuk semua halaman + hub.
-   Bagian: base · util · tombol · chip · kartu · app shell ·
-           hari ini · daftar obat · form · sheet/toast · riwayat ·
-           catatan · laporan · pendamping · pasien · pengaturan · hub
-   Mobile-first 360px; target sentuh 48px; teks inti 16px.
-   ============================================================ */
+/* Gaya aplikasi MedHabit: mobile-first 360px, target sentuh 48px, teks inti 16px. */
 
-/* ---------------- Base ---------------- */
+/* Base */
 * { margin: 0; padding: 0; box-sizing: border-box; }
 html {
   font-size: calc(16px * var(--ui-scale, 1));
@@ -48,7 +41,7 @@ time { font-variant-numeric: tabular-nums; }
   overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
 }
 
-/* ---------------- Util ---------------- */
+/* Util */
 .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 .muted { color: var(--muted-foreground); }
 .small { font-size: 0.9rem; }
@@ -77,7 +70,7 @@ time { font-variant-numeric: tabular-nums; }
 .btn .ic { width: 1.15rem; height: 1.15rem; }
 .chip .ic { width: 0.95rem; height: 0.95rem; }
 
-/* ---------------- Tombol ---------------- */
+/* Tombol */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
   min-height: var(--control); padding: 0.65rem 1.05rem;
@@ -137,7 +130,7 @@ time { font-variant-numeric: tabular-nums; }
 .text-btn:hover { text-decoration: underline; }
 .danger-link { color: var(--err); }
 
-/* ---------------- Chip / badge ---------------- */
+/* Chip / badge */
 .chip {
   display: inline-flex; align-items: center; gap: 0.3rem;
   padding: 0.25rem 0.58rem; border-radius: var(--radius-pill);
@@ -163,7 +156,7 @@ time { font-variant-numeric: tabular-nums; }
   background: var(--primary);
 }
 
-/* ---------------- Kartu ---------------- */
+/* Kartu */
 .card {
   background: var(--card); color: var(--card-foreground);
   border: 1px solid var(--border); border-radius: var(--radius-xl);
@@ -203,7 +196,7 @@ time { font-variant-numeric: tabular-nums; }
 .notice b { color: inherit; }
 .notice-warn p, .notice-info p { color: var(--foreground); }
 
-/* ---------------- App shell ---------------- */
+/* App shell */
 body.wireframe { background-color: var(--muted); }
 .app {
   width: 100%; max-width: var(--wrap-user); margin: 0 auto; min-height: 100dvh;
@@ -293,7 +286,7 @@ body.wireframe { background-color: var(--muted); }
   font-size: 0.68rem; font-weight: 750; border: 2px solid var(--background);
 }
 
-/* ---------------- Hari ini ---------------- */
+/* Hari ini */
 .sync-line {
   display: flex; align-items: center; gap: 0.45rem;
   padding: 0.35rem 0.2rem; color: var(--muted-foreground);
@@ -381,7 +374,7 @@ body.wireframe { background-color: var(--muted); }
 .prn-card .prn-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.55rem; margin-top: 0.7rem; }
 .prn-card .prn-actions .btn { margin-left: auto; }
 
-/* ---------------- Daftar obat ---------------- */
+/* Daftar obat */
 .med-list { display: flex; flex-direction: column; gap: 0.6rem; }
 .med-card {
   display: flex; align-items: center; gap: 0.8rem; padding: 0.85rem;
@@ -403,7 +396,7 @@ body.wireframe { background-color: var(--muted); }
 .med-tabs { padding: 0.25rem; }
 .tabs-note { font-size: 0.83rem; color: var(--muted-foreground); line-height: 1.5; }
 
-/* ---------------- Segmented control ---------------- */
+/* Segmented control */
 .tabs-row { display: flex; align-items: center; gap: 0.35rem; }
 .tabs-row .med-tabs { flex: 1; min-width: 0; }
 .segmented {
@@ -421,7 +414,7 @@ body.wireframe { background-color: var(--muted); }
   background: var(--card); color: var(--foreground); box-shadow: none;
 }
 
-/* ---------------- Form ---------------- */
+/* Form */
 .form { display: flex; flex-direction: column; gap: 1.1rem; }
 .field { display: flex; flex-direction: column; gap: 0.35rem; }
 .label { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; font-size: 0.93rem; font-weight: 650; line-height: 1.35; }
@@ -525,7 +518,7 @@ body.wireframe { background-color: var(--muted); }
 .switch[aria-checked="true"]::after { transform: translateX(1.28rem); }
 .switch[aria-disabled="true"] { opacity: 0.55; }
 
-/* ---------------- Sheet / modal ---------------- */
+/* Sheet / modal */
 body.sheet-open { overflow: hidden; }
 .sheet-backdrop {
   position: fixed; inset: 0; z-index: 80; display: flex; align-items: flex-end; justify-content: center;
@@ -577,7 +570,7 @@ body.sheet-open { overflow: hidden; }
 .wa-preview { padding: 0.75rem; border-radius: var(--radius-lg); background: var(--muted-soft); border: 1px solid var(--border); font-size: 0.86rem; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
 .role-desc { font-size: 0.86rem; color: var(--muted-foreground); line-height: 1.5; }
 
-/* ---------------- Toast + review dock ---------------- */
+/* Toast + review dock */
 .toasts {
   position: fixed; z-index: 90; left: 50%; bottom: calc(var(--nav-h) + 0.75rem + var(--safe-bottom));
   transform: translateX(-50%); width: min(calc(100% - 2rem), calc(var(--wrap-user) - 2rem));
@@ -609,7 +602,7 @@ body.sheet-open { overflow: hidden; }
   .review-dock .ic { width: 1rem; height: 1rem; }
 }
 
-/* ---------------- Detail obat ---------------- */
+/* Detail obat */
 .detail-hero { display: flex; flex-direction: column; gap: 0.7rem; }
 .detail-head { display: flex; align-items: flex-start; gap: 0.75rem; }
 .detail-icon {
@@ -645,7 +638,7 @@ body.sheet-open { overflow: hidden; }
 .journal-row { display: flex; align-items: center; gap: 0.55rem; font-size: 0.9rem; }
 .journal-row .date { color: var(--muted-foreground); font-size: 0.82rem; min-width: 5rem; }
 
-/* ---------------- Riwayat ---------------- */
+/* Riwayat */
 .stats-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 0.8rem; }
 .stats-big { font-size: 2.8rem; font-weight: 730; letter-spacing: -0.05em; line-height: 0.95; }
 .stats-big small { font-size: 1.2rem; font-weight: 600; margin-left: 0.1rem; }
@@ -674,7 +667,7 @@ body.sheet-open { overflow: hidden; }
 .exception-row .grow span { display: block; font-size: 0.8rem; color: var(--muted-foreground); line-height: 1.4; margin-top: 0.05rem; }
 .link-btn { display: inline-flex; align-items: center; gap: 0.22rem; min-height: 44px; padding: 0 0.3rem; color: var(--primary); font-size: 0.85rem; font-weight: 650; }
 
-/* ---------------- Catatan ---------------- */
+/* Catatan */
 .note-card { display: flex; flex-direction: column; gap: 0.5rem; }
 .note-top { display: flex; align-items: center; flex-wrap: wrap; gap: 0.45rem; }
 .note-top time { color: var(--muted-foreground); font-size: 0.82rem; margin-left: auto; }
@@ -687,7 +680,7 @@ body.sheet-open { overflow: hidden; }
 .note-kind { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.2rem 0.55rem; border-radius: 99px; background: var(--kind-bg); color: var(--kind-color); font-size: 0.8rem; font-weight: 650; }
 .note-kind .ic { width: 0.85rem; height: 0.85rem; }
 
-/* ---------------- Laporan dokter ---------------- */
+/* Laporan dokter */
 .report-controls { display: flex; flex-direction: column; gap: 0.75rem; }
 .custom-range { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; align-items: end; }
 .custom-range .btn { grid-column: 1 / -1; }
@@ -749,7 +742,7 @@ body.sheet-open { overflow: hidden; }
 .share-option span { display: block; font-size: 0.81rem; color: var(--muted-foreground); margin-top: 0.05rem; }
 .share-option .chev { color: var(--muted-foreground); flex: none; }
 
-/* ---------------- Pendamping ---------------- */
+/* Pendamping */
 .pend-list { display: flex; flex-direction: column; gap: 0.55rem; }
 .pend-card { display: flex; flex-direction: column; gap: 0.55rem; }
 .pend-top { display: flex; align-items: flex-start; gap: 0.7rem; }
@@ -770,7 +763,7 @@ body.sheet-open { overflow: hidden; }
 .accept-pending { border-color: color-mix(in oklab, var(--warn) 30%, var(--border)); }
 .accept-card .btn-row { margin-top: 0.2rem; }
 
-/* ---------------- Pasien ---------------- */
+/* Pasien */
 .profile-list { display: flex; flex-direction: column; gap: 0.6rem; }
 .profile-card { display: flex; align-items: center; gap: 0.75rem; padding: 0.78rem; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--card); box-shadow: none; }
 .profile-card.active { border-color: color-mix(in oklab, var(--primary) 45%, var(--border)); background: var(--primary-soft); }
@@ -789,7 +782,7 @@ body.sheet-open { overflow: hidden; }
 .add-profile-btn { width: 100%; }
 .patient-help { font-size: 0.84rem; color: var(--muted-foreground); line-height: 1.5; }
 
-/* ---------------- Pengaturan ---------------- */
+/* Pengaturan */
 .settings-section { display: flex; flex-direction: column; gap: 0.7rem; }
 .settings-section + .settings-section { margin-top: 0.35rem; }
 .settings-heading { font-size: 0.82rem; font-weight: 750; text-transform: uppercase; letter-spacing: 0.055em; color: var(--muted-foreground); }
@@ -803,7 +796,7 @@ body.sheet-open { overflow: hidden; }
 .about-box { font-size: 0.84rem; color: var(--muted-foreground); line-height: 1.55; }
 .mode-badge { display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap; }
 
-/* ---------------- Welcome ---------------- */
+/* Welcome */
 .welcome { display: flex; flex-direction: column; min-height: 100dvh; padding: calc(1.15rem + var(--safe-top)) 1.15rem calc(1.45rem + var(--safe-bottom)); gap: 1.1rem; }
 .welcome-top { display: flex; align-items: center; justify-content: space-between; }
 .brand-lockup { display: flex; align-items: center; gap: 0.55rem; }
@@ -832,7 +825,7 @@ body.sheet-open { overflow: hidden; }
 .welcome-actions { display: flex; flex-direction: column; gap: 0.55rem; }
 .welcome-foot { font-size: 0.8rem; color: var(--muted-foreground); text-align: center; line-height: 1.5; }
 
-/* ---------------- Hub ---------------- */
+/* Hub */
 body.hub-page { background-color: var(--muted); }
 .hub-wrap { width: 100%; max-width: var(--wrap-hub); margin: 0 auto; padding: 1.35rem 1rem 3rem; display: flex; flex-direction: column; gap: 1.15rem; }
 .hub-main { display: flex; flex-direction: column; gap: 1.15rem; }
@@ -873,7 +866,7 @@ body.hub-page { background-color: var(--muted); }
 .hub-list span { color: var(--muted-foreground); font-size: 0.84rem; }
 .hub-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.55rem; padding-top: 0.35rem; font-size: 0.8rem; color: var(--muted-foreground); }
 
-/* ---------------- Footer + state preview ---------------- */
+/* Footer + state preview */
 .app-foot { padding: 0.25rem 1rem 1.25rem; font-size: 0.78rem; line-height: 1.5; color: var(--muted-foreground); }
 body:not(.no-nav-page) .app-foot { padding-bottom: calc(var(--nav-h) + 1.25rem + var(--safe-bottom)); }
 .app-foot b { font-weight: 650; }
@@ -885,12 +878,12 @@ body:not(.no-nav-page) .app-foot { padding-bottom: calc(var(--nav-h) + 1.25rem +
 .skeleton-line.w-45 { width: 45%; }
 .state-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 
-/* ---------------- Animasi ---------------- */
+/* Animasi */
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes slide-up { from { opacity: 0; transform: translateY(0.5rem); } to { opacity: 1; transform: translateY(0); } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; scroll-behavior: auto !important; } }
 
-/* ---------------- 360px tweaks ---------------- */
+/* 360px tweaks */
 @media (max-width: 380px) {
   .appbar { padding-inline: 0.65rem; gap: 0.15rem; }
   .patient-btn { gap: 0.45rem; padding-inline: 0.35rem; }
@@ -906,7 +899,7 @@ body:not(.no-nav-page) .app-foot { padding-bottom: calc(var(--nav-h) + 1.25rem +
   .form-grid-2 { grid-template-columns: 1fr; }
 }
 
-/* ---------------- Cetak ---------------- */
+/* Cetak */
 @media print {
   body { background: #fff; }
   .app, .appbar, .bottom-nav, .review-dock, .toasts, .fixed-actions, .sheet-backdrop { box-shadow: none !important; }

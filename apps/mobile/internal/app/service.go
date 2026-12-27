@@ -43,7 +43,7 @@ func (a *App) Bootstrap() (Bootstrap, error) {
 		}
 		sv.ActivePatientID = active
 	}
-	return Bootstrap{Onboarded: sv.Onboarded, Settings: sv, Patients: views, Version: Version}, nil
+	return Bootstrap{Onboarded: sv.Onboarded, Settings: sv, Patients: views, Version: Version, ServerURL: a.sess.BaseURL()}, nil
 }
 
 // Onboard menyimpan nama pengguna dan zona waktu, lalu menandai onboarding selesai.

@@ -1,10 +1,4 @@
-/* ============================================================
-   MedHabit · Wireframe · Design tokens
-   Konvensi shadcn/Tailwind v4 (token oklch, radius, focus ring).
-   Tema gelap aktif lewat [data-theme="dark"] DAN class .dark.
-   Dasar visual: tenang, kontras tinggi, ramah lansia.
-   Ukuran dasar 16px; mode "Teks besar" menaikkan --ui-scale.
-   ============================================================ */
+/* Token desain MedHabit: oklch, tema terang dan gelap lewat data-theme, skala teks lewat data-text. */
 
 :root {
   color-scheme: light;

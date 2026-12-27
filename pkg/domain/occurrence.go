@@ -57,12 +57,8 @@ func ParseOccurrenceKey(key string) (Slot, error) {
 	}, nil
 }
 
-// Occurrences generates every scheduled dose in [from, to], inclusive by local
-// calendar date, bounded by the medication start/end dates. end may be nil
-// (therapy still open). PRN schedules have no occurrences by design.
-//
-// sched.MedicationID must be set by the caller; Schedule embeds it outside the
-// JSON contract so every slot carries the id used by OccurrenceKey.
+// Occurrences lists scheduled doses in [from, to] by local date, bounded by the
+// medication start and end, and needs sched.MedicationID set by the caller.
 func Occurrences(sched Schedule, medStart time.Time, medEnd *time.Time, from, to time.Time, loc *time.Location) []Slot {
 	if loc == nil {
 		var err error
