@@ -99,7 +99,7 @@ jobs:
           chmod 600 "${{ runner.temp }}/medhabit-signing.jks"
           test -s "${{ runner.temp }}/medhabit-signing.jks"
 
-      - name: Assemble debug APK
+      - name: Assemble release APK
         env:
           ANDROID_KEYSTORE_FILE: ${{ runner.temp }}/medhabit-signing.jks
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -109,37 +109,37 @@ jobs:
           APP_VERSION_NAME: 1.0.${{ github.run_number }}
         run: |
           export PATH="$HOME/go/bin:$PATH"
-          wails3 task android:assemble:apk BIN_DIR=build
+          wails3 task android:assemble:apk:release BIN_DIR=build
 
-      - name: Verify APK (debug)
+      - name: Verify APK (release)
         run: |
           ls -lh build/medhabit.apk
           unzip -l build/medhabit.apk | grep -E 'lib/(arm64-v8a|x86_64)/libwails.so' || true
           "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/36.0.0/apksigner" verify --print-certs build/medhabit.apk
-          cp build/medhabit.apk build/medhabit-debug.apk
+          cp build/medhabit.apk build/medhabit-release.apk
 
-      - name: Upload debug APK artifact
+      - name: Upload release APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: medhabit-android-debug-apk
-          path: apps/mobile/build/medhabit-debug.apk
+          name: medhabit-android-release-apk
+          path: apps/mobile/build/medhabit-release.apk
           if-no-files-found: error
 
       - name: Publish GitHub Release (tag build)
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build
-          name: "MedHabit Android - debug build"
+          name: "MedHabit Android - release build"
           target_commitish: ${{ github.sha }}
           overwrite_files: true
           make_latest: true
           body: |
-            Debug APK MedHabit dari GitHub Actions run #${{ github.run_number }} (${{ github.sha }}).
+            Release APK MedHabit dari GitHub Actions run #${{ github.run_number }} (${{ github.sha }}).
 
             - Paket aplikasi: `com.wails.app` (nama tampilan MedHabit)
             - ABI: arm64-v8a + x86_64
-            - Mode: debug
+            - Mode: release
             - Ditandatangani dengan signing key tetap dari secrets GH Actions
             - Versi: `1.0.${{ github.run_number }}` (versionCode `${{ github.run_number }}`)
             - Update tanpa uninstall berlaku setelah APK lama di-uninstall sekali
-          files: apps/mobile/build/medhabit-debug.apk
+          files: apps/mobile/build/medhabit-release.apk
