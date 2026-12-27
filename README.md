@@ -1,6 +1,6 @@
 # MedHabit
 
-Status: **server F1–F2 + F7 console admin berjalan; app mobile Wails v3 sudah jalan di desktop (onboarding, CRUD obat, stok, catat dosis, riwayat, catatan, profil). Akun, klaim data lokal, outbox, dan sinkronisasi multi device sudah aktif. Build APK Android via GitHub Actions sudah berjalan dan menerbitkan release tag `build`; pengingat alarm belum aktif.**
+Status: **server produksi F1-F2 + F7 console admin aktif di https://medhabit.fhs.my.id. App mobile Wails v3 offline-first sudah mendukung akun, klaim data lokal, outbox, sinkronisasi multi device, profil pasien, obat, stok, dosis, riwayat, catatan, laporan dokter, dan undangan akun pendamping lewat QR atau kode 6 karakter. APK release 1.0.14 terbit lewat GitHub Actions tag `build`. Pengingat alarm lokal belum aktif dan verifikasi perangkat Android nyata untuk share sheet, QR scanner, deep link, dan teks besar belum selesai.**
 
 Rebuild dari nol `pantau-obat` (v2, Go + SvelteKit web) dengan pendekatan mobile:
 
@@ -11,18 +11,22 @@ Rebuild dari nol `pantau-obat` (v2, Go + SvelteKit web) dengan pendekatan mobile
 
 ## Mulai dari sini
 
-1. [`docs/plan/README.md`](docs/plan/README.md) - indeks rencana, keputusan, pertanyaan terbuka
-2. [`docs/plan/01-research.md`](docs/plan/01-research.md) - hasil riset + bukti (Wails v3, Android, Go, OIDC)
-3. [`docs/plan/02-architecture.md`](docs/plan/02-architecture.md) - arsitektur 2 backend / 2 frontend + sync + auth
-4. [`docs/plan/03-data-model.md`](docs/plan/03-data-model.md) - skema server, SQLite client, change log
-5. [`docs/plan/04-implementation-plan.md`](docs/plan/04-implementation-plan.md) - fase, tugas, kriteria keluar
-6. [`docs/plan/05-riset-pasar-indonesia.md`](docs/plan/05-riset-pasar-indonesia.md) - riset pasar Indonesia: kebiasaan pengobatan, caregiver, UI/UX, laporan dokter
-7. [`docs/design/prinsip-ui-ux-indonesia.md`](docs/design/prinsip-ui-ux-indonesia.md) - aturan UI/UX Indonesia
-8. [`docs/design/laporan-dokter.md`](docs/design/laporan-dokter.md) - spesifikasi laporan dokter
-9. [`docs/api/api-v3.md`](docs/api/api-v3.md) - kontrak endpoint + protokol sync
-10. [`docs/adr/`](docs/adr/) - ADR-001..007
-11. [`docs/TODO-integrasi-server.md`](docs/TODO-integrasi-server.md) - todo integrasi mobile dengan server: session, outbox, sync, klaim data lokal, verifikasi
-12. [`docs/issues/sync-e2e.md`](docs/issues/sync-e2e.md) - bukti pengujian sync mobile dan server
+- [`docs/handover/README.md`](docs/handover/README.md) - pintu masuk handover, status, operasional, release, known issues
+- [`docs/plan/README.md`](docs/plan/README.md) - indeks rencana, keputusan, pertanyaan terbuka
+- [`docs/plan/01-research.md`](docs/plan/01-research.md) - hasil riset + bukti (Wails v3, Android, Go, OIDC)
+- [`docs/plan/02-architecture.md`](docs/plan/02-architecture.md) - arsitektur 2 backend / 2 frontend + sync + auth
+- [`docs/plan/03-data-model.md`](docs/plan/03-data-model.md) - skema server, SQLite client, change log
+- [`docs/plan/04-implementation-plan.md`](docs/plan/04-implementation-plan.md) - fase, tugas, kriteria keluar
+- [`docs/plan/05-riset-pasar-indonesia.md`](docs/plan/05-riset-pasar-indonesia.md) - riset pasar Indonesia: kebiasaan pengobatan, caregiver, UI/UX, laporan dokter
+- [`docs/design/prinsip-ui-ux-indonesia.md`](docs/design/prinsip-ui-ux-indonesia.md) - aturan UI/UX Indonesia
+- [`docs/design/laporan-dokter.md`](docs/design/laporan-dokter.md) - spesifikasi laporan dokter
+- [`docs/design/undangan-akun.md`](docs/design/undangan-akun.md) - alur dan copy undangan akun pendamping
+- [`docs/api/api-v3.md`](docs/api/api-v3.md) - kontrak endpoint + protokol sync
+- [`docs/adr/`](docs/adr/) - ADR-001..008
+- [`docs/TODO-integrasi-server.md`](docs/TODO-integrasi-server.md) - todo integrasi mobile dengan server: session, outbox, sync, klaim data lokal, verifikasi
+- [`docs/TODO-undangan-akun.md`](docs/TODO-undangan-akun.md) - todo undangan akun pasien
+- [`docs/issues/sync-e2e.md`](docs/issues/sync-e2e.md) - bukti pengujian sync mobile dan server
+- [`docs/issues/mobile-invite-compact-share.md`](docs/issues/mobile-invite-compact-share.md) - bukti undangan compact, share native, dan pemilih waktu
 
 Spec produk lama (referensi requirement): `/home/friendly/Project/pantau-obat/docs/trd-v2/TRD-v2.md`.
 
@@ -67,7 +71,7 @@ go build -o ../../bin/medhabit-mobile .
 - Data lokal: `~/.local/share/medhabit/medhabit.db` (SQLite, pure Go).
 - Akun dan sinkronisasi: buka `Pengaturan` lalu `Akun`. Bisa masuk atau daftar. Data lokal yang sudah ada akan dikonfirmasi lalu diklaim ke akun. Server default `https://medhabit.fhs.my.id`, override dengan `MEDHABIT_SERVER_URL` untuk dev atau test.
 - Sinkronisasi berjalan otomatis setelah tulis (debounce 1,5 detik), saat app start, lewat tombol `Sinkronkan sekarang`, dan ticker 60 detik. Konflik rev basi memakai versi server dan tercatat di halaman Akun.
-- Build APK Android: workflow `.github/workflows/android.yml` hanya jalan untuk push tag `build` atau `workflow_dispatch` (tidak setiap commit), hasil artifact `medhabit-android-debug-apk` + GitHub Release tag `build` (`medhabit-debug.apk`). APK ditandatangani dengan key tetap dari secrets agar bisa di-update tanpa uninstall. Jalankan `./scripts/setup-android-signing.sh` sekali sebelum build. Tanpa secrets, workflow sengaja gagal. Detail: [`docs/issues/mobile-apk-icon-signing.md`](docs/issues/mobile-apk-icon-signing.md).
+- Build APK Android: workflow `.github/workflows/android.yml` hanya jalan untuk push tag `build` atau `workflow_dispatch` (tidak setiap commit), hasil artifact `medhabit-android-release-apk` + GitHub Release tag `build` (`medhabit-release.apk`). APK ditandatangani dengan key tetap dari secrets. Tanpa secrets, workflow sengaja gagal. Detail: [`docs/handover/mobile-release.md`](docs/handover/mobile-release.md) dan [`docs/issues/mobile-apk-icon-signing.md`](docs/issues/mobile-apk-icon-signing.md).
 - Pengingat alarm lokal belum aktif di versi ini.
 
 Catatan: `apps/admin/build/` dan `services/server/internal/httpapi/adminui/dist/*` (kecuali `placeholder.txt`) tidak di-commit; jalankan `./scripts/build-admin.sh` sebelum `go build`/cross-compile. Binary yang sudah dibangun membawa UI admin di dalamnya.

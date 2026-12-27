@@ -1,6 +1,6 @@
 # Rencana MedHabit - indeks
 
-Tanggal riset: 2026-12-22. Status: **rancangan, belum implementasi**.
+Tanggal riset: 2026-12-22. Status: **implementasi inti berjalan. Dokumen ini menjadi indeks rencana dan keputusan. Status handover ada di `docs/handover/README.md`.**
 Repo lama: `/home/friendly/Project/pantau-obat` @ `4f714fe` (dipakai sebagai sumber requirement).
 
 ## Ringkasan arah
@@ -24,6 +24,7 @@ Repo lama: `/home/friendly/Project/pantau-obat` @ `4f714fe` (dipakai sebagai sum
 
 | # | Dokumen | Isi |
 |---|---|---|
+| - | [../handover/README.md](../handover/README.md) | Pintu masuk handover, status, operasional, release, known issues |
 | 01 | [01-research.md](01-research.md) | Fakta terverifikasi, batasan platform, inventory spec lama, spike yang harus dilakukan |
 | 02 | [02-architecture.md](02-architecture.md) | Komponen, struktur repo, arsitektur client/server, sync, auth/OIDC, notifikasi, caregiver, admin |
 | 03 | [03-data-model.md](03-data-model.md) | Tabel server, SQLite client, change log, occurrence key, enum |
@@ -83,4 +84,5 @@ Repo lama: `/home/friendly/Project/pantau-obat` @ `4f714fe` (dipakai sebagai sum
 
 ## Yang tidak dikerjakan pada fase rencana ini
 
-Belum ada scaffold, dependensi, migrasi, atau commit. Dokumen ini murni rancangan.
+Dokumen ini awalnya ditulis sebelum scaffold. Implementasi sudah berjalan. Status terkini,
+cara build, dan known issues ada di `docs/handover/`.

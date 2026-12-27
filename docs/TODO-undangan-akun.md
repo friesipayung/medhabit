@@ -1,6 +1,7 @@
 # TODO undangan akun pasien
 
 Status: implementasi inti dan UI selesai, verifikasi perangkat belum · Tanggal: 2026-12-27
+Ringkasan handover: `docs/handover/README.md`
 
 Acuan: `docs/plan/07-undangan-akun.md`, `docs/design/undangan-akun.md`,
 `docs/adr/ADR-008-undangan-akun.md`, `docs/issues/mobile-invite-compact-share.md`

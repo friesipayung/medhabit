@@ -1,5 +1,9 @@
 # Logo APK dan update tanpa uninstall
 
+Catatan: workflow sekarang memakai `android:assemble:apk:release` dan menerbitkan
+`medhabit-release.apk`. Bagian di bawah adalah riwayat perbaikan awal saat workflow masih
+memakai debug APK. Status release terbaru ada di `docs/handover/mobile-release.md`.
+
 ## Gejala
 
 - Ikon MedHabit di menu launcher Android masih memakai ikon bawaan template Wails.

@@ -1,7 +1,8 @@
 # TODO - Integrasi mobile dengan server
 
-Tanggal: 2026-12-26. Status: core sync dan UI akun selesai, sisa caregiver, verifikasi Android,
-dan smoke produksi. Bukti pengujian ada di `docs/issues/sync-e2e.md`.
+Tanggal: 2026-12-26. Status: core sync, UI akun, dan caregiver remote via undangan sudah
+selesai. Sisa verifikasi perangkat Android dan sebagian test UI. Bukti pengujian ada di
+`docs/issues/sync-e2e.md`. Ringkasan handover ada di `docs/handover/README.md`.
 
 Tujuan: app mobile MedHabit (Wails v3 + SvelteKit) terhubung ke server produksi
 `https://medhabit.fhs.my.id`, tetap offline-first. SQLite lokal tetap sumber UI. Server dipakai
@@ -18,7 +19,7 @@ Acuan: `docs/plan/04-implementation-plan.md` Fase 3 dan Fase 6, `docs/api/api-v3
 - [x] APK Android build via GitHub Actions dengan signing key tetap.
 - [x] Mobile sudah punya session, token, outbox, sync engine, dan UI akun.
 - [x] Settings mobile menampilkan status akun dan sinkronisasi nyata.
-- [ ] Caregiver remote belum dihubungkan ke mobile.
+- [x] Caregiver remote sudah dihubungkan ke mobile lewat undangan akun pendamping.
 
 ## Batas v1
 
