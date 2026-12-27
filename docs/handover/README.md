@@ -21,10 +21,11 @@ dan PostgreSQL untuk akun, sinkronisasi, caregiver, dan console admin.
 - Mobile sudah mendukung mode lokal, akun, sinkronisasi multi device, profil pasien, obat,
   stok, dosis, riwayat, catatan, dan undangan akun pendamping lewat QR atau kode 6 karakter.
   Layar laporan dokter belum ada di aplikasi (lihat known-issues).
-- APK release terbaru adalah 1.0.14 dari commit `24e62ea`. Workflow Android
-  `52107045611` sukses. Asset `medhabit-release.apk` berukuran 49.909.945 B dengan sha256
-  `5a2b25e517740deee58cb02f327b3394fc72f033e4f407292aadc0b7775198bd`.
-- Repo `main` ada di commit `24e62ea`. Tag `build` menunjuk ke commit yang sama.
+- APK release terbaru adalah 1.0.15 dari commit `9b13e40`. Workflow Android
+  `52136915701` sukses. Asset `medhabit-release.apk` berukuran 49.909.849 B dengan sha256
+  `e4b5d7767bf37ecb7edbbb86b7a4899d27cea9eec54de5cf631e01922c625411`.
+- Tag `build` menunjuk ke commit rilis 1.0.15 (`9b13e40`); commit dokumen sesudahnya ada
+  di `main` tanpa mengubah rilis.
 - Pengingat alarm lokal belum aktif.
 - Verifikasi perangkat Android nyata untuk lembar bagikan native, QR scanner, deep link,
   dan teks besar belum selesai.

@@ -11,7 +11,7 @@ Status per 2026-12-27.
 - Service `medhabit-api` aktif. Binary produksi sha256
   `5d613a1a3fb7ed060835ebbbf3544cd6138e19ad6ec6e6bd0d57f0910bd6a67e`.
 - Migrasi goose terakhir di produksi adalah 12.
-- APK release 1.0.14 terbit dari workflow `52107045611`.
+- APK release 1.0.15 terbit dari workflow `52136915701` (commit `9b13e40`).
 - UI 360x800 halaman undangan:
   - halaman compact muat tanpa scroll.
   - kartu peran memakai judul dan subjudul dua baris.
@@ -65,7 +65,7 @@ Status per 2026-12-27.
 
 ## Langkah berikutnya yang disarankan
 
-1. Install APK 1.0.14 di perangkat Android nyata. Uji share sheet, QR scanner, deep link,
+1. Install APK 1.0.15 di perangkat Android nyata. Uji share sheet, QR scanner, deep link,
    pemilih waktu, dan teks besar. Catat hasil di `docs/issues/`.
 2. Tambah skrip deploy dan rollback server. Tambah dokumentasi backup dan restore database.
 3. Dokumentasikan topologi reverse proxy produksi.

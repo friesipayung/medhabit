@@ -1,15 +1,15 @@
 # Release Mobile Android
 
-## Status release saat handover
+## Status release terbaru
 
 | Item | Nilai |
 |---|---|
-| Versi | 1.0.14 |
-| Commit | `24e62ea` |
-| Workflow run | `52107045611` |
+| Versi | 1.0.15 |
+| Commit | `9b13e40` |
+| Workflow run | `52136915701` |
 | Asset | `medhabit-release.apk` |
-| Ukuran | 49.909.945 B |
-| Sha256 | `5a2b25e517740deee58cb02f327b3394fc72f033e4f407292aadc0b7775198bd` |
+| Ukuran | 49.909.849 B |
+| Sha256 | `e4b5d7767bf37ecb7edbbb86b7a4899d27cea9eec54de5cf631e01922c625411` |
 | URL | `https://github.com/friesipayung/medhabit/releases/download/build/medhabit-release.apk` |
 | Package | `com.wails.app` |
 | Nama tampilan | MedHabit |
