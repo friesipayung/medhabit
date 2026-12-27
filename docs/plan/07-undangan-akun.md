@@ -316,7 +316,7 @@ ditutup, data diambil ulang dari server.
 - `routes/care/invite/+page.svelte`
   - Pilih peran.
   - Undangan siap dengan QR, kode, bagikan, salin, batalkan, dan selesai.
-  - Kartu peran dengan judul dan subjudul satu baris.
+  - Kartu peran dengan judul dan subjudul satu baris, chip Dipilih di kanan atas.
 - `routes/care/accept/+page.svelte`
   - Pilihan scan QR atau masukkan kode.
   - Pratinjau undangan.

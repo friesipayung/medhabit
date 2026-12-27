@@ -87,6 +87,7 @@ Acuan: `docs/plan/07-undangan-akun.md`, `docs/design/undangan-akun.md`,
       Berbagi memakai lembar bagikan sistem dan membawa QR PNG, teks, serta URL undangan.
 - [x] Padatkan layar undangan siap supaya QR, kode, hint, dan masa berlaku muat tanpa scroll.
 - [x] Tampilkan kartu peran dengan judul satu baris dan subjudul satu baris.
+      Chip Dipilih ditempatkan di kanan atas kartu aktif.
 - [x] Tambah bagikan native Android lewat `ShareInvite(text, url, imageBase64)` dan `FileProvider`.
 - [x] Tambah timer sisa berlaku 15 menit.
 - [x] Perbarui halaman Pendamping untuk daftar undangan keluar.

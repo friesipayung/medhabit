@@ -210,6 +210,7 @@ Berlaku sampai ${new Date(invite.expiresAt).toLocaleTimeString('id-ID', { hour: 
 					<button
 						class="card role-option"
 						class:card-primary={role === r.value}
+						class:role-selected={role === r.value}
 						type="button"
 						role="radio"
 						aria-checked={role === r.value}

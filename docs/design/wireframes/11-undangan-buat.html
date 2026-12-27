@@ -103,7 +103,7 @@
       '<div class="field"><span class="label">Pilih peran</span>' +
         '<div role="radiogroup" aria-label="Peran pendamping">' +
           ["viewer", "helper", "manager"].map(function (r) {
-            return '<button type="button" class="card role-option ' + (selectedRole === r ? "card-primary" : "") + '" role="radio" data-role="' + r + '" aria-checked="' + (selectedRole === r) + '">' +
+            return '<button type="button" class="card role-option ' + (selectedRole === r ? "card-primary role-selected" : "") + '" role="radio" data-role="' + r + '" aria-checked="' + (selectedRole === r) + '">' +
               '<span class="avatar">' + ic(ROLE_ICON[r] || "shield") + '</span>' +
               '<span class="grow"><span class="dose-name">' + esc(MHB.roleLabel(r)) + '</span>' +
               '<span class="dose-meta">' + esc(MHB.roleDesc(r)) + '</span></span>' +

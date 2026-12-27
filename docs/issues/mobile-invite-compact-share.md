@@ -16,6 +16,7 @@ Tanggal: 2026-12-27
 ### Kartu peran satu baris
 
 - Setiap kartu peran menampilkan ikon, judul satu baris, dan subjudul satu baris.
+- Chip `Dipilih` berada di kanan atas kartu aktif.
 - `careRoleDesc` dipendekkan agar tidak membungkus ke baris kedua.
 - CSS memakai `white-space: nowrap` dan ellipsis sebagai jaring pengaman.
 

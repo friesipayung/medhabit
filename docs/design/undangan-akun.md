@@ -49,7 +49,8 @@ mengecek obat. Akun penerima tetap memakai akunnya sendiri.
 
 Halaman **Undang akun** menampilkan profil yang akan diundang, lalu tiga pilihan peran.
 Default: **Bantu catat minum**. Pilihan disimpan di undangan, bukan di profil.
-Setiap kartu peran menampilkan ikon, judul satu baris, dan subjudul satu baris.
+Setiap kartu peran menampilkan ikon, judul satu baris, dan subjudul satu baris. Chip
+**Dipilih** berada di kanan atas kartu yang aktif.
 
 - **Hanya melihat**: boleh melihat jadwal, riwayat, catatan, dan sisa stok. Tidak bisa mencatat.
 - **Bantu catat minum**: boleh mencatat dosis dan menambah catatan. Tidak bisa mengubah obat,

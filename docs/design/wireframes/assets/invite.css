@@ -39,14 +39,17 @@
 }
 
 .role-option {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 0.65rem;
   width: 100%;
-  padding: 0.6rem 0.7rem;
+  padding: 0.65rem 0.7rem;
   text-align: left;
 }
+.role-option.role-selected { padding-right: 5.1rem; }
 .role-option .avatar {
+  flex: none;
   width: 2.25rem;
   height: 2.25rem;
   border-radius: 0.75rem;
@@ -55,7 +58,7 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.05rem;
+  gap: 0.12rem;
 }
 .role-option .dose-name,
 .role-option .dose-meta {
@@ -64,12 +67,20 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.role-option .dose-name { line-height: 1.2; }
 .role-option .dose-meta {
   margin-top: 0;
   font-size: 0.8rem;
   line-height: 1.25;
 }
-.role-option .chip { flex: none; }
+.role-option .chip {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.55rem;
+  padding: 0.18rem 0.45rem;
+  font-size: 0.74rem;
+  line-height: 1.25;
+}
 
 .invite-qr-card {
   display: flex;
