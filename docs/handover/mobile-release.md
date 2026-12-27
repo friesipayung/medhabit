@@ -30,6 +30,9 @@ Versi diambil dari nomor run:
 - `versionName`: `1.0.${{ github.run_number }}`
 - `versionCode`: `${{ github.run_number }}`
 
+Konstanta `Version` di `apps/mobile/internal/app/core.go` mengikuti `versionName` rilis
+terakhir; naikkan nilainya bersama rilis.
+
 Langkah utama:
 
 1. Checkout.

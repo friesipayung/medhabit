@@ -19,8 +19,8 @@ dan PostgreSQL untuk akun, sinkronisasi, caregiver, dan console admin.
   `5d613a1a3fb7ed060835ebbbf3544cd6138e19ad6ec6e6bd0d57f0910bd6a67e`.
   Env ada di `/etc/medhabit/api.env`. Migrasi goose terakhir yang tercatat adalah 12.
 - Mobile sudah mendukung mode lokal, akun, sinkronisasi multi device, profil pasien, obat,
-  stok, dosis, riwayat, catatan, laporan dokter, dan undangan akun pendamping lewat QR atau
-  kode 6 karakter.
+  stok, dosis, riwayat, catatan, dan undangan akun pendamping lewat QR atau kode 6 karakter.
+  Layar laporan dokter belum ada di aplikasi (lihat known-issues).
 - APK release terbaru adalah 1.0.14 dari commit `24e62ea`. Workflow Android
   `52107045611` sukses. Asset `medhabit-release.apk` berukuran 49.909.945 B dengan sha256
   `5a2b25e517740deee58cb02f327b3394fc72f033e4f407292aadc0b7775198bd`.

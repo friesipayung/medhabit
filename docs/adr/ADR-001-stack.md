@@ -15,6 +15,10 @@ terbaru, dua backend (client + server), dua frontend (client mobile + super admi
 - Admin: SvelteKit static, di-embed di binary server.
 - Satu Go module; `pkg/domain` + `pkg/contract` dipakai bersama.
 
+Catatan 2026-12-27: yang berjalan sekarang Wails v3.1.0, Go 1.26.4, dan server memakai
+`net/http` ServeMux (bukan chi). `pkg/contract` tidak pernah dibuat, `pkg/domain` dipakai
+bersama oleh client dan server.
+
 ## Alasan
 
 - Satu bahasa untuk dua backend → domain jadwal/adherence dipakai client & server tanpa duplikasi JS.

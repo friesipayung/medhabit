@@ -3,6 +3,10 @@
 Tanggal riset: 2026-12-22. Status: **implementasi inti berjalan. Dokumen ini menjadi indeks rencana dan keputusan. Status handover ada di `docs/handover/README.md`.**
 Repo lama: `/home/friendly/Project/pantau-obat` @ `4f714fe` (dipakai sebagai sumber requirement).
 
+Catatan 2026-12-27: versi dan router aktual adalah Wails v3.1.0, Go 1.26.4, dan `net/http`
+ServeMux. Tabel di bawah adalah keputusan rencana awal; status aktual ada di
+`docs/handover/architecture.md`.
+
 ## Ringkasan arah
 
 | Area | Keputusan |

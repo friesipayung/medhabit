@@ -17,7 +17,8 @@ import (
 	"github.com/friesipayung/medhabit/pkg/domain"
 )
 
-const Version = "0.1.0"
+// Version mengikuti versionName rilis terakhir (lihat docs/handover/mobile-release.md).
+const Version = "1.0.14"
 
 // App adalah lapisan layanan yang dipanggil frontend lewat binding Wails.
 type App struct {

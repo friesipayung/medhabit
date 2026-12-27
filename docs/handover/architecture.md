@@ -9,7 +9,7 @@ Dokumen ini merangkum bentuk sistem yang berjalan. Detail keputusan ada di
 |---|---|
 | Bahasa | Go 1.26.4 |
 | Mobile | Wails v3.1.0, Svelte 5, SvelteKit SPA, SQLite `modernc.org/sqlite` |
-| Server | Go, chi v5, pgx v5, PostgreSQL 18 |
+| Server | Go, net/http ServeMux, pgx v5, PostgreSQL 18 |
 | Admin | SvelteKit static, di-embed di binary server, disajikan di `/admin` |
 | Auth | Email dan password, Argon2id, access JWT 15 menit, refresh token opaque 30 hari |
 | Sync | Outbox push, per-user `seq` pull, LWW `rev` untuk data mutable |
@@ -85,8 +85,6 @@ Dokumen ini merangkum bentuk sistem yang berjalan. Detail keputusan ada di
 | `apps/admin` | source console admin |
 | `services/server` | API Go, migrasi, dan UI admin ter-embed |
 | `pkg/domain` | aturan domain murni, dipakai client dan server |
-| `pkg/contract` | kontrak data bersama |
-| `pkg/syncproto` | tipe protokol sync |
 | `deploy` | Dockerfile, docker compose, seed katalog, contoh env |
 | `scripts` | build admin, ikon Android, setup signing |
 | `docs` | rencana, desain, API, ADR, issue, TODO, handover |

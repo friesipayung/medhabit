@@ -19,6 +19,8 @@ Status: diterima (rancangan), tergantung spike S2 · Tanggal: 2026-12-22
   - receiver notifikasi + action (`taken` → append file action, `snooze` maks 3×);
   - `BootReceiver` + `TimeChangeReceiver`;
   - manifest izin + `allowBackup=false`.
+- Catatan 2026-12-27: `allowBackup=false` sudah dipasang di manifest walau pengingat belum
+  dikerjakan, supaya data lokal dan token sesi tidak ikut backup perangkat.
 - Aksi dari notifikasi ditulis Java ke `filesDir/reminder-actions.jsonl`; Go membacanya saat
   start/resume (Go tidak hidup saat receiver jalan).
 - Go menjalankan catch-up missed deterministik setiap start/resume.

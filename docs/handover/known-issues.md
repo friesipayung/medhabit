@@ -35,6 +35,9 @@ Status per 2026-12-27.
 
 ## Belum dikerjakan atau belum terdokumentasi
 
+- Layar laporan dokter dan ekspor PDF di aplikasi mobile belum ada. Server hanya punya
+  `GET /api/v1/care/patients/{id}/report-data` untuk pendamping; spesifikasi rancangan ada
+  di `docs/design/laporan-dokter.md`.
 - Pengingat alarm lokal belum aktif.
 - Skrip deploy dan rollback server belum ada di repo.
 - Backup dan restore PostgreSQL produksi belum terdokumentasi.

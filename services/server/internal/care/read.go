@@ -3,7 +3,6 @@ package care
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"strings"
 	"time"
 
@@ -56,7 +55,7 @@ func (s *Service) loadReportData(ctx context.Context, patientID string, from, to
 	for rows.Next() {
 		var m report.Medication
 		var schedRaw []byte
-		var endDate, archivedAt *time.Time
+		var endDate *time.Time
 		var deleted *time.Time
 		var asNeeded, mustFinish, isActive bool
 		var privateNote, privateReminder, threshold string
@@ -75,7 +74,6 @@ func (s *Service) loadReportData(ctx context.Context, patientID string, from, to
 		m.StartDate = startDate
 		m.EndDate = endDate
 		m.ArchivedAt = deleted
-		_ = archivedAt
 		if deleted != nil {
 			m.Status = "archived"
 		} else if !isActive {
@@ -473,5 +471,3 @@ func (s *Service) Notes(ctx context.Context, userID, patientID, fromStr, toStr s
 	}
 	return list, nil
 }
-
-var _ = errors.Is

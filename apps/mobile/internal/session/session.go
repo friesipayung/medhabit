@@ -471,13 +471,3 @@ func (c *Client) Logout(ctx context.Context) error {
 	c.Clear()
 	return nil
 }
-
-// PasswordTokenForDebug tidak menganalisis token dan tidak mencatat isinya.
-func (c *Client) HasAccessToken() bool {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	return c.access != ""
-}
-
-// saveRefreshLocked dipakai test untuk memeriksa rotasi tanpa membaca isi token.
-func (c *Client) hasStoredRefresh() bool { return c.loadRefresh() != "" }
