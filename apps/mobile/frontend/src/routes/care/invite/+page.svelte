@@ -277,7 +277,7 @@ Berlaku sampai ${new Date(invite.expiresAt).toLocaleTimeString('id-ID', { hour: 
 			<button class="btn btn-secondary btn-block" type="button" disabled={secondsLeft <= 0} onclick={() => copy(codeDisplay, 'Kode undangan disalin.')}>
 				<Copy size={18} aria-hidden="true" /> Salin
 			</button>
-			<button class="btn btn-ghost btn-block danger-link" type="button" disabled={busy} onclick={cancel}>
+			<button class="btn btn-danger btn-block" type="button" disabled={busy} onclick={cancel}>
 				<Trash2 size={18} aria-hidden="true" /> Batalkan
 			</button>
 			<button class="btn btn-secondary btn-block" type="button" onclick={() => goto('/care')}>Selesai</button>

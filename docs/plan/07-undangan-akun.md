@@ -350,7 +350,7 @@ membuat alur buntu.
 - Peringatan: **Belum ada akses sampai diterima**.
 - Tombol bagikan: **Bagikan**.
 - Tombol salin: **Salin**.
-- Tombol batalkan: **Batalkan**.
+- Tombol batalkan: **Batalkan** dengan gaya danger, outline dan latar merah muda.
 - Tombol selesai: **Selesai**.
 - Bagikan membawa gambar QR, teks, dan URL undangan.
 - Gerbang lokal: **Undangan butuh akun**.

@@ -12,6 +12,8 @@ Tanggal: 2026-12-27
 - Hint menjadi `Pindai QR atau masukkan kode.`
 - Chip masa berlaku menjadi `Kedaluwarsa`.
 - Tombol menjadi `Bagikan`, `Salin`, `Batalkan`, dan `Selesai` dalam grid 2x2.
+- Tombol `Batalkan` memakai gaya danger dengan outline dan latar merah muda, bukan tombol
+  transparan yang menyatu dengan latar halaman.
 
 ### Kartu peran satu baris
 

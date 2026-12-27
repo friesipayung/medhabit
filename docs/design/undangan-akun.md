@@ -72,7 +72,9 @@ Halaman **Undang akun pendamping** dibuat compact supaya seluruh isi muat tanpa 
 - Tombol utama: **Bagikan**, **Salin**, **Batalkan**, dan **Selesai**.
 - **Bagikan** membuka lembar bagikan sistem dan membawa gambar QR, teks, serta URL undangan.
   Di Android, gambar QR dikirim lewat `Intent.ACTION_SEND` dan `FileProvider`.
-- **Batalkan** meminta konfirmasi sebelum mencabut undangan.
+- **Batalkan** memakai gaya danger dengan outline dan latar merah muda supaya tetap
+  terbaca dan tidak menyatu dengan latar halaman. Tombol ini meminta konfirmasi sebelum
+  mencabut undangan.
 
 Pesan yang dibagikan:
 

@@ -85,6 +85,7 @@ Acuan: `docs/plan/07-undangan-akun.md`, `docs/design/undangan-akun.md`,
 - [x] Tambah layar undangan siap dengan QR dan kode 6 karakter.
 - [x] Tambah tombol **Bagikan**, **Salin**, **Batalkan**, dan **Selesai**.
       Berbagi memakai lembar bagikan sistem dan membawa QR PNG, teks, serta URL undangan.
+      Tombol Batalkan memakai gaya danger dengan outline dan latar merah muda.
 - [x] Padatkan layar undangan siap supaya QR, kode, hint, dan masa berlaku muat tanpa scroll.
 - [x] Tampilkan kartu peran dengan judul satu baris dan subjudul satu baris.
       Chip Dipilih ditempatkan di kanan atas kartu aktif.
@@ -157,6 +158,8 @@ Acuan: `docs/plan/07-undangan-akun.md`, `docs/design/undangan-akun.md`,
   `care.invite.revoked`, dan `care.link.role_changed` tercatat.
 - UI 360x800: halaman undangan compact muat tanpa scroll, tombol bawah berakhir di 574 px.
   Kartu peran setinggi 59 px dengan judul dan subjudul satu baris.
+- UI 360x800: tombol Batalkan memakai `btn-danger`, latar merah muda dan outline merah,
+  sehingga tetap terlihat di atas latar halaman.
 - UI 360x800: pemilih waktu berupa dialog terpusat, pita pilihan tetap di tengah saat
   daftar jam dan menit digulir, scroll snap aktif. Pilihan 08:00 berubah menjadi 13:25
   setelah daftar digulir dan ringkasan ikut berubah.
