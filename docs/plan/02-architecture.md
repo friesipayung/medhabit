@@ -378,9 +378,10 @@ users(id, display_name, timezone, role, admin_scope, is_active, ...)
 - `medications.notes` dan `notes_reminder` tidak pernah masuk respons caregiver (`projection` di
   server). `patient_notes` adalah catatan yang memang untuk dibagikan.
 - Undangan: `POST /care/invites {patient_id, relation, role}` membuat `care_link` status `pending`
-  + token acak; kode 8 karakter dikembalikan ke pengundang untuk dibagikan (email ditunda; kolom
-  `invite_email` tetap ada). Di UI ada tombol "Bagikan via WhatsApp" berisi teks kode.
-- Penerima: login dengan email yang cocok atau memasukkan kode di mobile (`AcceptInvite`).
+  + token QR acak; kode 6 karakter dan token QR dikembalikan ke pengundang untuk dibagikan.
+  Keduanya berlaku 15 menit dan sekali pakai. Di UI ada tombol "Bagikan via WhatsApp" berisi teks kode.
+- Penerima: login dengan akunnya sendiri, lalu scan QR atau memasukkan 6 kode di mobile
+  (`AcceptInvite`). Undangan hanya untuk akun tersinkron.
 - Semua endpoint caregiver memverifikasi link `accepted` dan `patient_id` tiap request.
 - Dashboard caregiver di mobile: daftar pasien → ringkasan 7/30 hari → obat & status hari ini →
   timeline log → catatan → laporan. Dihitung server dengan `pkg/domain` dari data pasien yang

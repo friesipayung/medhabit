@@ -4,6 +4,8 @@
 	import '../app.css';
 
 	import { onMount } from 'svelte';
+	import { goto } from '$app/navigation';
+	import { Events } from '@wailsio/runtime';
 	import { app } from '#lib/state.svelte.ts';
 	import { theme } from '#lib/theme.svelte.ts';
 	import { handleBack } from '#lib/back.ts';
@@ -17,7 +19,22 @@
 		(window as any).__medhabitBackHandler = handleBack;
 		void app.init();
 		void app.restoreAuth();
+		const offDeepLink = Events.On('app:deeplink', (event: any) => {
+			let raw = '';
+			if (typeof event?.data === 'string') raw = event.data;
+			else if (typeof event?.data?.url === 'string') raw = event.data.url;
+			if (!raw) return;
+			try {
+				const url = new URL(raw);
+				if (url.protocol !== 'medhabit:' || url.host !== 'invite') return;
+				const token = url.searchParams.get('token');
+				if (token) void goto(`/care/accept?token=${encodeURIComponent(token)}`);
+			} catch {
+				// deep link tidak valid, abaikan
+			}
+		});
 		return () => {
+			offDeepLink();
 			if ((window as any).__medhabitBackHandler === handleBack) {
 				delete (window as any).__medhabitBackHandler;
 			}

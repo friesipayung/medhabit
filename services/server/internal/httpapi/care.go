@@ -24,6 +24,45 @@ func (s *Server) createCareInvite(w http.ResponseWriter, r *http.Request) {
 	writeData(w, http.StatusCreated, res)
 }
 
+func (s *Server) resolveCareInvite(w http.ResponseWriter, r *http.Request) {
+	var req care.InviteCredential
+	if !decodeJSON(w, r, &req) {
+		return
+	}
+	res, err := s.care.ResolveInvite(r.Context(), authFromContext(r.Context()).UserID, req)
+	if err != nil {
+		s.respondError(w, r, err)
+		return
+	}
+	writeData(w, http.StatusOK, res)
+}
+
+func (s *Server) acceptCareInviteBody(w http.ResponseWriter, r *http.Request) {
+	var req care.InviteCredential
+	if !decodeJSON(w, r, &req) {
+		return
+	}
+	res, err := s.care.AcceptInviteCredential(r.Context(), authFromContext(r.Context()).UserID, req)
+	if err != nil {
+		s.respondError(w, r, err)
+		return
+	}
+	writeData(w, http.StatusOK, res)
+}
+
+func (s *Server) rejectCareInviteBody(w http.ResponseWriter, r *http.Request) {
+	var req care.InviteCredential
+	if !decodeJSON(w, r, &req) {
+		return
+	}
+	res, err := s.care.RejectInviteCredential(r.Context(), authFromContext(r.Context()).UserID, req)
+	if err != nil {
+		s.respondError(w, r, err)
+		return
+	}
+	writeData(w, http.StatusOK, res)
+}
+
 func (s *Server) listCareInvites(w http.ResponseWriter, r *http.Request) {
 	res, err := s.care.ListInvites(r.Context(), authFromContext(r.Context()).UserID)
 	if err != nil {

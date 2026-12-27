@@ -20,7 +20,7 @@
 	import { toasts } from '#lib/toast.svelte.ts';
 	import { errMessage } from '#lib/api.ts';
 
-	type NavKey = 'today' | 'meds' | 'history' | 'notes' | '';
+	type NavKey = 'today' | 'meds' | 'history' | 'notes' | 'care' | '';
 
 	interface Props {
 		title?: string;
@@ -55,7 +55,8 @@
 		{ key: 'today', href: '/today', label: 'Hari ini', icon: House },
 		{ key: 'meds', href: '/meds', label: 'Obat', icon: Pill },
 		{ key: 'history', href: '/history', label: 'Riwayat', icon: History },
-		{ key: 'notes', href: '/notes', label: 'Catatan', icon: StickyNote }
+		{ key: 'notes', href: '/notes', label: 'Catatan', icon: StickyNote },
+		{ key: 'care', href: '/care', label: 'Pendamping', icon: Users }
 	];
 
 	let sheetOpen = $state(false);

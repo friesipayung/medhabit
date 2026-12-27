@@ -503,7 +503,7 @@
   function newCode() {
     var chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     var out = "";
-    for (var i = 0; i < 8; i++) out += chars[Math.floor(Math.random() * chars.length)];
+    for (var i = 0; i < 6; i++) out += chars[Math.floor(Math.random() * chars.length)];
     return out;
   }
 

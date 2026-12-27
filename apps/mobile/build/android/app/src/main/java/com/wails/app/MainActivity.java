@@ -27,6 +27,7 @@ import android.util.Log;
 import android.view.View;
 import android.view.WindowInsets;
 import android.webkit.ConsoleMessage;
+import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebChromeClient.FileChooserParams;
@@ -79,11 +80,15 @@ public class MainActivity extends AppCompatActivity {
     private static final int PHOTO_CAPTURE_REQUEST = 7002;
     private static final int VIDEO_CAPTURE_REQUEST = 7003;
     private static final int CAMERA_PERMISSION_REQUEST = 7010;
+    private static final int WEBVIEW_PERMISSION_REQUEST = 7011;
 
     // In-flight callback for an HTML <input type="file"> chooser opened by the
     // WebView's WebChromeClient (null when idle).
     private static final int WEBVIEW_FILE_CHOOSER_REQUEST = 7004;
     private ValueCallback<Uri[]> webViewFileChooserCallback;
+    private PermissionRequest pendingWebPermissionRequest;
+    private String pendingDeepLink;
+    private boolean pageReady;
     private File pendingCaptureFile;
     private boolean pendingCaptureIsVideo;
 
@@ -124,8 +129,41 @@ public class MainActivity extends AppCompatActivity {
         installSafeAreaInsets();
         installBackHandler();
 
+        // Simpan deep link dari intent peluncuran. Event dikirim setelah halaman siap.
+        handleDeepLinkIntent(getIntent());
+
         // Load the application
         loadApplication();
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleDeepLinkIntent(intent);
+    }
+
+    private void handleDeepLinkIntent(Intent intent) {
+        if (intent == null) return;
+        Uri data = intent.getData();
+        if (data == null || !"medhabit".equals(data.getScheme())) return;
+        String url = data.toString();
+        if (bridge == null || !pageReady) {
+            pendingDeepLink = url;
+            return;
+        }
+        emitDeepLink(url);
+    }
+
+    private void emitDeepLink(String url) {
+        if (bridge == null) return;
+        try {
+            JSONObject payload = new JSONObject();
+            payload.put("url", url);
+            bridge.emitEvent("app:deeplink", payload.toString());
+        } catch (Exception e) {
+            if (DEBUG) Log.d(TAG, "Deep link emit failed: " + e.getMessage());
+        }
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -242,10 +280,17 @@ public class MainActivity extends AppCompatActivity {
                 super.onPageFinished(view, url);
                 if (DEBUG) Log.d(TAG, "Page loaded: " + url);
                 bridge.onPageFinished(url);
+                pageReady = true;
                 // Now that JS listeners are mounted, push a snapshot of the
                 // current battery / network / theme so the UI starts populated.
                 emitSystemSnapshot();
                 pushSafeAreaInsets();
+                if (pendingDeepLink != null) {
+                    final String urlToSend = pendingDeepLink;
+                    pendingDeepLink = null;
+                    // Beri waktu Svelte menyelesaikan hidrasi dan memasang listener.
+                    webView.postDelayed(() -> emitDeepLink(urlToSend), 700);
+                }
             }
         });
 
@@ -255,10 +300,8 @@ public class MainActivity extends AppCompatActivity {
         // A WebChromeClient is required for HTML <input type="file"> elements to
         // work; without onShowFileChooser the WebView silently ignores clicks on
         // file inputs. It also forwards JS console messages to logcat for
-        // debugging. Note: in-page permission prompts (geolocation, getUserMedia)
-        // require an onPermissionRequest override which is not provided here;
-        // those requests will be denied by the default implementation until a
-        // scoped permissions handler is added.
+        // debugging. onPermissionRequest grants camera access to getUserMedia
+        // after the Android runtime permission is approved.
         webView.setWebChromeClient(new WebChromeClient() {
             @Override
             public boolean onConsoleMessage(ConsoleMessage msg) {
@@ -267,6 +310,21 @@ public class MainActivity extends AppCompatActivity {
                             + " (" + msg.sourceId() + ":" + msg.lineNumber() + ")");
                 }
                 return true;
+            }
+
+            @Override
+            public void onPermissionRequest(final PermissionRequest request) {
+                runOnUiThread(() -> {
+                    if (checkSelfPermission("android.permission.CAMERA") == PackageManager.PERMISSION_GRANTED) {
+                        request.grant(request.getResources());
+                        return;
+                    }
+                    if (pendingWebPermissionRequest != null) {
+                        pendingWebPermissionRequest.deny();
+                    }
+                    pendingWebPermissionRequest = request;
+                    requestPermissions(new String[]{"android.permission.CAMERA"}, WEBVIEW_PERMISSION_REQUEST);
+                });
             }
 
             @Override
@@ -338,6 +396,18 @@ public class MainActivity extends AppCompatActivity {
                 launchCameraCapture(pendingCaptureIsVideo);
             } else {
                 bridge.emitEvent("common:capture", "{\"error\":\"camera permission denied\"}");
+            }
+            return;
+        }
+        if (requestCode == WEBVIEW_PERMISSION_REQUEST) {
+            PermissionRequest pending = pendingWebPermissionRequest;
+            pendingWebPermissionRequest = null;
+            if (pending != null) {
+                if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                    pending.grant(pending.getResources());
+                } else {
+                    pending.deny();
+                }
             }
             return;
         }

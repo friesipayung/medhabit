@@ -26,6 +26,47 @@ export function relationLabel(relation: string): string {
 	}
 }
 
+export function careRoleLabel(role: string): string {
+	switch (role) {
+		case 'viewer':
+			return 'Hanya melihat';
+		case 'helper':
+			return 'Bantu catat minum';
+		case 'manager':
+			return 'Kelola jadwal obat';
+		default:
+			return 'Pendamping';
+	}
+}
+
+export function careRoleDesc(role: string): string {
+	switch (role) {
+		case 'viewer':
+			return 'Bisa melihat jadwal, riwayat, dan catatan pasien.';
+		case 'helper':
+			return 'Bisa mencatat dosis yang diminum.';
+		case 'manager':
+			return 'Bisa mengubah jadwal dan data obat.';
+		default:
+			return '';
+	}
+}
+
+export function careLinkStatusLabel(status: string): string {
+	switch (status) {
+		case 'pending':
+			return 'Menunggu diterima';
+		case 'accepted':
+			return 'Aktif';
+		case 'rejected':
+			return 'Ditolak';
+		case 'revoked':
+			return 'Dicabut';
+		default:
+			return status;
+	}
+}
+
 export function patientSub(p: { isSelf: boolean; relation: string } | null | undefined): string {
 	if (!p) return '';
 	if (p.isSelf || p.relation === 'self') return 'Profil saya';

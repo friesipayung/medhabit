@@ -17,6 +17,7 @@ type Config struct {
 	PublicURL         string
 	DatabaseURL       string
 	JWTSecret         string
+	InvitePepper      string
 	RunMigrations     bool
 	ShutdownTimeout   time.Duration
 	RateLimitLogin    int
@@ -34,6 +35,7 @@ func Load() (Config, error) {
 		PublicURL:       strings.TrimRight(os.Getenv("APP_PUBLIC_URL"), "/"),
 		DatabaseURL:     os.Getenv("DATABASE_URL"),
 		JWTSecret:       os.Getenv("JWT_SECRET"),
+		InvitePepper:    os.Getenv("MEDHABIT_INVITE_PEPPER"),
 		RunMigrations:   envBool("RUN_MIGRATIONS", false),
 		ShutdownTimeout: 10 * time.Second,
 	}
@@ -58,6 +60,12 @@ func Load() (Config, error) {
 	}
 	if len(cfg.JWTSecret) < 32 {
 		return Config{}, errors.New("JWT_SECRET minimal 32 karakter")
+	}
+	if cfg.InvitePepper == "" {
+		return Config{}, errors.New("MEDHABIT_INVITE_PEPPER wajib diisi")
+	}
+	if len(cfg.InvitePepper) < 32 {
+		return Config{}, errors.New("MEDHABIT_INVITE_PEPPER minimal 32 byte")
 	}
 	if _, err := strconv.Atoi(cfg.Port); err != nil {
 		return Config{}, fmt.Errorf("APP_PORT tidak valid: %w", err)

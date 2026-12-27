@@ -348,6 +348,123 @@ func (s *MedHabitService) DeleteNote(id string) error {
 	return a.DeleteNote(id)
 }
 
+// CareInviteCreate membuat undangan akun untuk pasien.
+func (s *MedHabitService) CareInviteCreate(patientID, role, relation, email string) (app.CareInviteCreated, error) {
+	a, err := s.ensure()
+	if err != nil {
+		return app.CareInviteCreated{}, err
+	}
+	return a.CareInviteCreate(patientID, role, relation, email)
+}
+
+// CareInviteResolve membaca undangan tanpa menerimanya.
+func (s *MedHabitService) CareInviteResolve(code, token string) (app.CareInvitePreview, error) {
+	a, err := s.ensure()
+	if err != nil {
+		return app.CareInvitePreview{}, err
+	}
+	return a.CareInviteResolve(code, token)
+}
+
+// CareInviteAccept menerima undangan.
+func (s *MedHabitService) CareInviteAccept(code, token string) (app.CareLinkView, error) {
+	a, err := s.ensure()
+	if err != nil {
+		return app.CareLinkView{}, err
+	}
+	return a.CareInviteAccept(code, token)
+}
+
+// CareInviteReject menolak undangan.
+func (s *MedHabitService) CareInviteReject(code, token string) (app.CareLinkView, error) {
+	a, err := s.ensure()
+	if err != nil {
+		return app.CareLinkView{}, err
+	}
+	return a.CareInviteReject(code, token)
+}
+
+// CareLinks mengembalikan tautan dan undangan milik akun.
+func (s *MedHabitService) CareLinks() ([]app.CareLinkView, error) {
+	a, err := s.ensure()
+	if err != nil {
+		return nil, err
+	}
+	return a.CareLinks()
+}
+
+// CareRevokeLink mencabut tautan atau membatalkan undangan pending.
+func (s *MedHabitService) CareRevokeLink(linkID string) error {
+	a, err := s.ensure()
+	if err != nil {
+		return err
+	}
+	return a.CareRevokeLink(linkID)
+}
+
+// CareUpdateLinkRole mengubah izin tautan.
+func (s *MedHabitService) CareUpdateLinkRole(linkID, role string) (app.CareLinkView, error) {
+	a, err := s.ensure()
+	if err != nil {
+		return app.CareLinkView{}, err
+	}
+	return a.CareUpdateLinkRole(linkID, role)
+}
+
+// CarePatients mengembalikan pasien yang dapat diakses akun.
+func (s *MedHabitService) CarePatients() ([]app.CarePatientView, error) {
+	a, err := s.ensure()
+	if err != nil {
+		return nil, err
+	}
+	return a.CarePatients()
+}
+
+// CareOverview mengembalikan ringkasan kepatuhan pasien.
+func (s *MedHabitService) CareOverview(patientID, rangeStr string) (app.CareOverviewView, error) {
+	a, err := s.ensure()
+	if err != nil {
+		return app.CareOverviewView{}, err
+	}
+	return a.CareOverview(patientID, rangeStr)
+}
+
+// CarePatientDetail mengumpulkan data halaman pendamping.
+func (s *MedHabitService) CarePatientDetail(patientID string) (app.CarePatientDetail, error) {
+	a, err := s.ensure()
+	if err != nil {
+		return app.CarePatientDetail{}, err
+	}
+	return a.CarePatientDetail(patientID)
+}
+
+// CareRecordDose mencatat satu dosis sebagai diminum.
+func (s *MedHabitService) CareRecordDose(patientID, medicationID, timeID, slotDate string, hour, minute int) (app.CareTodayView, error) {
+	a, err := s.ensure()
+	if err != nil {
+		return app.CareTodayView{}, err
+	}
+	return a.CareRecordDose(patientID, medicationID, timeID, slotDate, hour, minute)
+}
+
+// CareUpdateMedication mengubah data obat untuk pendamping dengan peran manager.
+func (s *MedHabitService) CareUpdateMedication(patientID, medicationID, name, doseValue, doseUnit, timesCSV string, active bool) error {
+	a, err := s.ensure()
+	if err != nil {
+		return err
+	}
+	return a.CareUpdateMedication(patientID, medicationID, name, doseValue, doseUnit, timesCSV, active)
+}
+
+// CareAddStock menambah stok obat untuk pendamping dengan peran manager.
+func (s *MedHabitService) CareAddStock(patientID, medicationID, delta, reason string) error {
+	a, err := s.ensure()
+	if err != nil {
+		return err
+	}
+	return a.CareAddStock(patientID, medicationID, delta, reason)
+}
+
 // Version mengembalikan versi aplikasi.
 func (s *MedHabitService) Version() string { return app.Version }
 

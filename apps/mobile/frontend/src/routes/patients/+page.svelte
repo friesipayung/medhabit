@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { UserPlus, Pencil, Trash2, X, Check, Users } from '@lucide/svelte';
+	import { UserPlus, Pencil, Trash2, X, Check, Users, CloudOff } from '@lucide/svelte';
+	import { goto } from '$app/navigation';
 	import AppShell from '#lib/components/AppShell.svelte';
 	import { app } from '#lib/state.svelte.ts';
 	import { Service, errMessage, type PatientView, type PatientInput } from '#lib/api.ts';
@@ -102,6 +103,15 @@
 		<p class="sub">Satu profil untuk diri sendiri, ditambah profil keluarga yang Anda rawat.</p>
 	</div>
 
+	{#if !app.authenticated}
+		<div class="notice notice-info">
+			<CloudOff size={18} aria-hidden="true" class="ic" />
+			<div>
+				<p><b>Mode lokal.</b> Profil di perangkat ini belum tersinkron. Undang akun pendamping butuh akun MedHabit yang tersinkron.</p>
+			</div>
+		</div>
+	{/if}
+
 	<div class="med-list">
 		{#each app.patients as p (p.id)}
 			<div class="card" class:card-primary={p.id === app.activePatientId}>
@@ -136,8 +146,11 @@
 		{/each}
 	</div>
 
-	<button class="btn btn-primary btn-block" type="button" onclick={openNew}>
-		<UserPlus size={19} aria-hidden="true" /> Tambah profil pasien
+	<button class="btn btn-primary btn-block" type="button" onclick={() => goto('/care')}>
+		<Users size={19} aria-hidden="true" /> Undang akun pendamping
+	</button>
+	<button class="btn btn-secondary btn-block" type="button" onclick={openNew}>
+		<UserPlus size={19} aria-hidden="true" /> Tambah profil tanpa akun
 	</button>
 </AppShell>
 

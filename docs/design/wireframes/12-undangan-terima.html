@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="id" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Terima undangan · MedHabit</title>
+<script>(function(){try{var t=localStorage.getItem('medhabit.theme');if(t){document.documentElement.dataset.theme=t;document.documentElement.classList.toggle('dark',t==='dark');}}catch(e){}})();</script>
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/app.css">
+<link rel="stylesheet" href="assets/invite.css">
+</head>
+<body class="wireframe no-nav-page">
+<div class="app">
+  <header class="appbar" id="appbar"></header>
+  <main class="page no-nav" id="page"></main>
+  <footer class="app-foot"><b>Data contoh untuk wireframe.</b> Nama dan angka fiktif.</footer>
+</div>
+
+<script src="assets/icons.js"></script>
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+<script>
+(function () {
+  "use strict";
+  var page = document.getElementById("page");
+  var ROLE_ICON = { viewer: "eye", helper: "square-pen", manager: "settings" };
+  var view = "entry";
+  var codeValue = "";
+  var previewInvite = null;
+  var errorText = "";
+  var sampleCode = "K7M2QX";
+
+  function ic(name) { return '<span class="ic" data-ic="' + name + '"></span>'; }
+  function esc(s) { return MHB.esc(s); }
+  function normalize(raw) {
+    return String(raw || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
+  }
+  function codeDisplay(code) {
+    var c = normalize(code);
+    return c.length === 6 ? c.slice(0, 3) + "-" + c.slice(3) : c;
+  }
+  function formatInput(raw) {
+    var c = normalize(raw);
+    return c.length > 3 ? c.slice(0, 3) + "-" + c.slice(3) : c;
+  }
+  function roleLine(role) {
+    return '<div class="invite-role-line">' + ic(ROLE_ICON[role] || "shield") +
+      '<span><b>' + esc(MHB.roleLabel(role)) + '</b>. ' + esc(MHB.roleDesc(role)) + '</span></div>';
+  }
+
+  function gateHtml() {
+    return '<div class="page-head"><div class="title-row"><h1>Terima undangan</h1>' +
+      MHB.helpBtn({ title: "Tentang undangan akun", label: "Info undangan akun",
+        body: "Undangan akun memerlukan sinkronisasi ke server. Penerima tetap memakai akun MedHabit miliknya sendiri." }) +
+      '</div><p class="sub">Masuk dulu untuk menerima akses</p></div>' +
+      '<div class="invite-gate">' +
+        '<span class="invite-gate-icon">' + ic("wifi") + '</span>' +
+        '<h2>Undangan butuh akun</h2>' +
+        '<p>Undangan akun memerlukan sinkronisasi. Masuk ke akun agar undangan bisa diterima. Tanpa akun, kamu tetap bisa menambah profil lokal.</p>' +
+      '</div>' +
+      '<div class="stack-sm" style="margin-top:.8rem">' +
+        '<button class="btn btn-primary btn-block" type="button" data-login>' + ic("user") + ' Masuk ke akun contoh</button>' +
+        '<a class="btn btn-secondary btn-block" href="09-pasien.html">' + ic("user") + ' Tambah profil tanpa akun</a>' +
+        '<a class="btn btn-ghost btn-block" href="08-pendamping.html">Kembali</a>' +
+      '</div>' +
+      '<div class="notice notice-info" style="margin-top:.8rem">' + ic("shield") +
+        '<div><b>Data tetap aman</b><p>Mode lokal tidak bisa membuat atau menerima undangan. Ini disengaja agar akses hanya diberikan lewat akun yang bisa diverifikasi server.</p></div>' +
+      '</div>';
+  }
+
+  function sampleInvite() {
+    var p = MHB.getPatient("p-sumarni") || MHB.activePatient();
+    return {
+      id: "in-inv-demo",
+      patient_id: p.id,
+      name: p.name,
+      relation: "Anak",
+      owner_name: "Sari Wulandari",
+      owner_relation: "Anak",
+      role: "helper",
+      status: "pending",
+      code: sampleCode,
+      invited_at: MHB.today
+    };
+  }
+
+  function findInvite(raw) {
+    var code = normalize(raw);
+    if (code === "EXP123") return { expired: true };
+    if (code.length !== 6) return null;
+
+    var incoming = (MHB.state.incomingInvites || []).find(function (x) {
+      return normalize(x.code) === code && x.status === "pending";
+    });
+    if (incoming) return { invite: incoming };
+
+    var link = (MHB.state.links || []).find(function (x) {
+      return normalize(x.code) === code && x.status === "pending";
+    });
+    if (link) {
+      return {
+        invite: {
+          id: link.id,
+          patient_id: link.patient_id,
+          name: link.name || (MHB.getPatient(link.patient_id) || {}).name || "Pasien",
+          relation: link.relation || "Anak",
+          owner_name: link.owner_name || (MHB.state.session && MHB.state.session.account_name) || "Pemilik profil",
+          owner_relation: link.owner_relation || "Anak",
+          role: link.role || "helper",
+          status: "pending",
+          code: link.code,
+          invited_at: link.invited_at || MHB.today
+        }
+      };
+    }
+
+    if (code === sampleCode) return { invite: sampleInvite() };
+    return null;
+  }
+
+  function entryHtml() {
+    return '<div class="page-head"><div class="title-row"><h1>Terima undangan</h1>' +
+      MHB.helpBtn({ title: "Tentang menerima undangan", label: "Info menerima undangan",
+        body: "Anda bisa memilih scan QR atau mengetik 6 kode. Sebelum menerima, Anda melihat nama pasien, pengundang, dan izinnya." }) +
+      '</div><p class="sub">Scan QR atau masukkan 6 kode dari pemilik profil</p></div>' +
+      '<div class="stack-sm">' +
+        '<button class="btn btn-primary btn-block" type="button" data-scan>' + ic("qr") + ' Scan QR</button>' +
+        '<button class="btn btn-secondary btn-block" type="button" data-code>' + ic("key") + ' Masukkan kode</button>' +
+      '</div>' +
+      '<div class="notice notice-info" style="margin-top:.8rem">' + ic("clock") +
+        '<div><b>Kode berlaku 15 menit</b><p>Kode dan QR hanya bisa dipakai satu kali. Minta kode baru jika sudah kedaluwarsa.</p></div>' +
+      '</div>' +
+      '<div class="notice notice-info">' + ic("shield") +
+        '<div><b>Lihat izin sebelum menerima</b><p>Anda akan melihat nama pasien, nama pengundang, dan peran yang diberikan. Tidak ada akses sebelum Anda menekan Terima undangan.</p></div>' +
+      '</div>';
+  }
+
+  function codeHtml() {
+    return '<div class="page-head"><div class="title-row"><h1>Masukkan kode</h1>' +
+      MHB.helpBtn({ title: "Tentang kode undangan", label: "Info kode undangan",
+        body: "Kode terdiri dari 6 karakter huruf dan angka. Tanda hubung boleh diketik atau dilewati." }) +
+      '</div><p class="sub">Kode ada di layar undangan pemilik profil</p></div>' +
+      '<div class="card stack-sm">' +
+        '<div class="field"><label class="label" for="inviteCode">Kode undangan</label>' +
+          '<div class="code-entry"><input id="inviteCode" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="7" placeholder="K7M-2QX" value="' + esc(formatInput(codeValue)) + '" aria-describedby="inviteCodeHelp"></div>' +
+          '<p class="field-error" id="inviteCodeErr"' + (errorText ? '' : ' hidden') + '>' + esc(errorText || "Kode tidak ditemukan. Periksa lagi atau minta kode baru.") + '</p>' +
+          '<p class="help" id="inviteCodeHelp">6 karakter, huruf dan angka. Tanda hubung boleh dilewati.</p></div>' +
+        '<button class="btn btn-primary btn-block" type="button" data-continue>Lanjut</button>' +
+        '<button class="btn btn-secondary btn-block" type="button" data-scan>' + ic("qr") + ' Scan QR</button>' +
+        '<button class="btn btn-ghost btn-block" type="button" data-back>Kembali</button>' +
+      '</div>' +
+      '<p class="help">Kode contoh untuk wireframe: <b>K7M-2QX</b>. Coba juga <b>EXP-123</b> untuk melihat kode kedaluwarsa.</p>';
+  }
+
+  function scanHtml() {
+    return '<div class="page-head"><div class="title-row"><h1>Scan QR</h1>' +
+      MHB.helpBtn({ title: "Tentang scan QR", label: "Info scan QR",
+        body: "Arahkan kamera ke QR undangan. Jika kamera tidak tersedia, pilih gambar dari galeri atau masukkan kode." }) +
+      '</div><p class="sub">Arahkan kamera ke QR undangan</p></div>' +
+      '<div class="scan-stage">' +
+        '<div class="scan-frame"><span class="scan-line"></span></div>' +
+        '<div class="scan-hint">Arahkan kamera ke QR undangan</div>' +
+      '</div>' +
+      '<div class="stack-sm" style="margin-top:.8rem">' +
+        '<button class="btn btn-primary btn-block" type="button" data-simulate>' + ic("qr") + ' Simulasi scan QR</button>' +
+        '<button class="btn btn-secondary btn-block" type="button" data-gallery>' + ic("camera") + ' Pilih dari galeri</button>' +
+        '<button class="btn btn-secondary btn-block" type="button" data-code>' + ic("key") + ' Masukkan kode</button>' +
+        '<button class="btn btn-ghost btn-block" type="button" data-back>Kembali</button>' +
+      '</div>' +
+      '<div class="notice notice-info" style="margin-top:.8rem">' + ic("info") +
+        '<div><b>Izin kamera</b><p>Jika kamera ditolak, gunakan Masukkan kode. Jangan biarkan undangan menjadi buntu.</p></div>' +
+      '</div>';
+  }
+
+  function previewHtml() {
+    var inv = previewInvite;
+    var role = inv.role || "helper";
+    return '<div class="page-head"><div class="title-row"><h1>Undangan untuk Anda</h1>' +
+      MHB.helpBtn({ title: "Tentang pratinjau undangan", label: "Info pratinjau undangan",
+        body: "Periksa nama pasien, pengundang, dan izin. Tekan Terima undangan hanya jika semuanya sesuai." }) +
+      '</div><p class="sub">Periksa dulu sebelum terhubung</p></div>' +
+      '<div class="card stack-sm">' +
+        '<div class="pend-top"><span class="avatar">' + esc(MHB.initials(inv.name)) + '</span>' +
+          '<div class="grow"><div class="pend-name">' + esc(inv.name) + '</div>' +
+          '<div class="pend-rel">Anda diundang untuk membantu</div></div></div>' +
+        '<div class="invite-preview">' +
+          '<div class="invite-preview-row"><span class="k">Pasien</span><span class="v">' + esc(inv.name) + '</span></div>' +
+          '<div class="invite-preview-row"><span class="k">Diundang oleh</span><span class="v">' + esc(inv.owner_name) + ' (' + esc(inv.owner_relation || "Anak") + ')</span></div>' +
+          '<div class="invite-preview-row"><span class="k">Hubungan Anda</span><span class="v">' + esc(inv.relation || "Anak") + '</span></div>' +
+          '<div class="invite-preview-row"><span class="k">Peran</span><span class="v">' + esc(MHB.roleLabel(role)) + '</span></div>' +
+        '</div>' +
+        roleLine(role) +
+      '</div>' +
+      '<div class="notice notice-info">' + ic("eye") +
+        '<div><b>Yang bisa Anda lakukan</b><p>Melihat jadwal dan riwayat, mencatat minum, melihat sisa stok, dan menambah catatan. Anda tidak bisa mengubah obat atau mengundang orang lain.</p></div>' +
+      '</div>' +
+      '<div class="stack-sm">' +
+        '<button class="btn btn-primary btn-block" type="button" data-accept>' + ic("check") + ' Terima undangan</button>' +
+        '<button class="btn btn-secondary btn-block" type="button" data-reject>Tolak</button>' +
+        '<button class="btn btn-ghost btn-block" type="button" data-back>Kembali</button>' +
+      '</div>';
+  }
+
+  function successHtml() {
+    var inv = previewInvite || sampleInvite();
+    return '<div class="page-head"><div class="title-row"><h1>Terhubung</h1></div>' +
+      '<p class="sub">Akses sudah aktif</p></div>' +
+      '<div class="card stack-sm">' +
+        '<span class="success-mark">' + ic("check") + '</span>' +
+        '<h2 style="text-align:center">' + esc(inv.name) + ' sekarang ada di daftar Saya mendampingi</h2>' +
+        '<p class="help" style="text-align:center">Anda bisa melihat dosis hari ini, sisa stok, dan catatan yang dibagikan.</p>' +
+      '</div>' +
+      '<div class="stack-sm" style="margin-top:.8rem">' +
+        '<a class="btn btn-primary btn-block" href="13-pendamping.html">' + ic("eye") + ' Buka ringkasan</a>' +
+        '<a class="btn btn-secondary btn-block" href="08-pendamping.html">Selesai</a>' +
+      '</div>';
+  }
+
+  function rejectedHtml() {
+    var inv = previewInvite || sampleInvite();
+    return '<div class="page-head"><div class="title-row"><h1>Undangan ditolak</h1></div>' +
+      '<p class="sub">Tidak ada akses yang diberikan</p></div>' +
+      '<div class="card stack-sm">' +
+        '<span class="success-mark" style="background:var(--muted);color:var(--muted-foreground)">' + ic("x") + '</span>' +
+        '<h2 style="text-align:center">' + esc(inv.name) + ' tidak ditambahkan</h2>' +
+        '<p class="help" style="text-align:center">Pemilik profil bisa mengirim undangan baru kapan saja.</p>' +
+      '</div>' +
+      '<div class="stack-sm" style="margin-top:.8rem">' +
+        '<a class="btn btn-primary btn-block" href="08-pendamping.html">Kembali</a>' +
+      '</div>';
+  }
+
+  function render() {
+    if (MHB.state.session.mode !== "account") {
+      page.innerHTML = gateHtml();
+      MHB.hydrateIcons(page);
+      var login = page.querySelector("[data-login]");
+      if (login) login.addEventListener("click", function () {
+        MHB.setMode("account");
+        MHB.toast("ok", "Mode akun contoh", "Undangan akun sekarang bisa diterima.");
+        render();
+      });
+      return;
+    }
+
+    if (view === "code") page.innerHTML = codeHtml();
+    else if (view === "scan") page.innerHTML = scanHtml();
+    else if (view === "preview") page.innerHTML = previewHtml();
+    else if (view === "success") page.innerHTML = successHtml();
+    else if (view === "rejected") page.innerHTML = rejectedHtml();
+    else page.innerHTML = entryHtml();
+
+    MHB.hydrateIcons(page);
+
+    var scanBtns = page.querySelectorAll("[data-scan]");
+    scanBtns.forEach(function (b) {
+      b.addEventListener("click", function () {
+        errorText = "";
+        view = "scan";
+        render();
+      });
+    });
+    var codeBtns = page.querySelectorAll("[data-code]");
+    codeBtns.forEach(function (b) {
+      b.addEventListener("click", function () {
+        errorText = "";
+        view = "code";
+        render();
+      });
+    });
+    var backBtns = page.querySelectorAll("[data-back]");
+    backBtns.forEach(function (b) {
+      b.addEventListener("click", function () {
+        errorText = "";
+        view = "entry";
+        render();
+      });
+    });
+    var simulate = page.querySelector("[data-simulate]");
+    if (simulate) simulate.addEventListener("click", function () {
+      codeValue = sampleCode;
+      resolveCode(sampleCode);
+    });
+    var gallery = page.querySelector("[data-gallery]");
+    if (gallery) gallery.addEventListener("click", function () {
+      MHB.toast("info", "Di aplikasi nyata", "Gambar dari galeri akan dibaca sebagai QR undangan.");
+    });
+
+    if (view === "code") {
+      var input = page.querySelector("#inviteCode");
+      var err = page.querySelector("#inviteCodeErr");
+      if (input) {
+        input.addEventListener("input", function () {
+          var formatted = formatInput(input.value);
+          input.value = formatted;
+          codeValue = normalize(formatted);
+          if (err) err.hidden = true;
+        });
+        input.addEventListener("keydown", function (e) {
+          if (e.key === "Enter") {
+            codeValue = normalize(input.value);
+            resolveCode(codeValue);
+          }
+        });
+        setTimeout(function () { input.focus(); }, 40);
+      }
+      var cont = page.querySelector("[data-continue]");
+      if (cont) cont.addEventListener("click", function () {
+        codeValue = normalize(input ? input.value : codeValue);
+        resolveCode(codeValue);
+      });
+    }
+
+    var accept = page.querySelector("[data-accept]");
+    if (accept) accept.addEventListener("click", acceptInvite);
+    var reject = page.querySelector("[data-reject]");
+    if (reject) reject.addEventListener("click", rejectInvite);
+  }
+
+  function resolveCode(raw) {
+    var code = normalize(raw);
+    if (code.length !== 6) {
+      errorText = "Kode perlu 6 karakter. Periksa lagi.";
+      view = "code";
+      render();
+      return;
+    }
+    var found = findInvite(code);
+    if (!found) {
+      errorText = "Kode tidak ditemukan. Periksa lagi atau minta kode baru.";
+      view = "code";
+      render();
+      return;
+    }
+    if (found.expired) {
+      errorText = "Kode sudah kedaluwarsa. Minta kode baru ke pemilik profil.";
+      view = "code";
+      render();
+      return;
+    }
+    previewInvite = found.invite;
+    errorText = "";
+    view = "preview";
+    render();
+  }
+
+  function acceptInvite() {
+    var inv = previewInvite || sampleInvite();
+    var incoming = MHB.state.incoming || [];
+    var existing = incoming.find(function (x) {
+      return x.name === inv.name && x.status === "accepted";
+    });
+    if (existing) {
+      MHB.toast("info", "Sudah terhubung", inv.name + " sudah ada di daftar Saya mendampingi.");
+      view = "success";
+      render();
+      return;
+    }
+
+    MHB.state.incomingInvites = (MHB.state.incomingInvites || []).filter(function (x) {
+      return normalize(x.code) !== normalize(inv.code);
+    });
+    MHB.state.links = (MHB.state.links || []).filter(function (x) {
+      return normalize(x.code) !== normalize(inv.code);
+    });
+    MHB.state.incoming = incoming.concat([{
+      id: "inc-" + normalize(inv.code).toLowerCase(),
+      patient_id: inv.patient_id,
+      name: inv.name,
+      relation: inv.relation || "Anak",
+      owner_name: inv.owner_name,
+      owner_relation: inv.owner_relation || "Anak",
+      role: inv.role || "helper",
+      status: "accepted",
+      today_taken: 1,
+      today_total: 3,
+      missed_7: 1,
+      med_names: ["Metformin 500 mg", "Simvastatin 20 mg", "Furosemide 40 mg"],
+      low_stock: 1,
+      accepted_at: MHB.today
+    }]);
+    MHB.state.sync.pending = (MHB.state.sync.pending || 0) + 1;
+    MHB.saveState();
+    MHB.emit();
+    MHB.toast("ok", "Undangan diterima", inv.name + " sekarang ada di daftar Saya mendampingi.");
+    view = "success";
+    render();
+  }
+
+  function rejectInvite() {
+    var inv = previewInvite || sampleInvite();
+    MHB.state.incomingInvites = (MHB.state.incomingInvites || []).filter(function (x) {
+      return normalize(x.code) !== normalize(inv.code);
+    });
+    MHB.state.links = (MHB.state.links || []).filter(function (x) {
+      return normalize(x.code) !== normalize(inv.code);
+    });
+    MHB.state.sync.pending = (MHB.state.sync.pending || 0) + 1;
+    MHB.saveState();
+    MHB.emit();
+    MHB.toast("info", "Undangan ditolak", inv.name + " tidak ditambahkan.");
+    view = "rejected";
+    render();
+  }
+
+  MHB.appbar({ back: "08-pendamping.html", title: "Terima undangan", sub: "Scan QR atau 6 kode" });
+  render();
+  MHB.onChange(render);
+})();
+</script>
+</body>
+</html>

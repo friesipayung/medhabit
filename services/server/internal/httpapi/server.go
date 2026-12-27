@@ -40,6 +40,9 @@ type Server struct {
 	registerLimiter *ratelimit.Limiter
 	apiLimiter      *ratelimit.Limiter
 	syncLimiter     *ratelimit.Limiter
+	inviteCreate    *ratelimit.Limiter
+	inviteAttempt   *ratelimit.Limiter
+	inviteAttemptIP *ratelimit.Limiter
 }
 
 // New membuat handler API baru.
@@ -52,13 +55,16 @@ func New(pool *pgxpool.Pool, cfg config.Config, logger *slog.Logger) *Server {
 		auth:            auth.NewService(pool, cfg.JWTSecret),
 		patients:        patients.NewService(pool),
 		sync:            syncengine.NewService(pool),
-		care:            care.NewService(pool),
+		care:            care.NewService(pool, cfg.InvitePepper),
 		admin:           admin.NewService(pool),
 		catalog:         catalog.NewService(pool),
 		loginLimiter:    ratelimit.New(cfg.RateLimitLogin, time.Minute),
 		registerLimiter: ratelimit.New(cfg.RateLimitRegister, time.Hour),
 		apiLimiter:      ratelimit.New(cfg.RateLimitAPI, time.Minute),
 		syncLimiter:     ratelimit.New(cfg.RateLimitSync, time.Minute),
+		inviteCreate:    ratelimit.New(5, time.Minute),
+		inviteAttempt:   ratelimit.New(10, time.Minute),
+		inviteAttemptIP: ratelimit.New(30, time.Minute),
 	}
 	s.routes()
 	return s
@@ -100,10 +106,13 @@ func (s *Server) routes() {
 	s.mux.Handle("POST /api/v1/sync/push", s.requireAuth(s.limitSync(http.HandlerFunc(s.syncPush))))
 	s.mux.Handle("GET /api/v1/sync/pull", s.requireAuth(s.limitSync(http.HandlerFunc(s.syncPull))))
 
-	s.mux.Handle("POST /api/v1/care/invites", s.requireAuth(http.HandlerFunc(s.createCareInvite)))
+	s.mux.Handle("POST /api/v1/care/invites", s.requireAuth(s.limitInviteCreate(http.HandlerFunc(s.createCareInvite))))
 	s.mux.Handle("GET /api/v1/care/invites", s.requireAuth(http.HandlerFunc(s.listCareInvites)))
-	s.mux.Handle("POST /api/v1/care/invites/{code}/accept", s.requireAuth(http.HandlerFunc(s.acceptCareInvite)))
-	s.mux.Handle("POST /api/v1/care/invites/{code}/reject", s.requireAuth(http.HandlerFunc(s.rejectCareInvite)))
+	s.mux.Handle("POST /api/v1/care/invites/resolve", s.requireAuth(s.limitInviteAttempt(http.HandlerFunc(s.resolveCareInvite))))
+	s.mux.Handle("POST /api/v1/care/invites/accept", s.requireAuth(s.limitInviteAttempt(http.HandlerFunc(s.acceptCareInviteBody))))
+	s.mux.Handle("POST /api/v1/care/invites/reject", s.requireAuth(s.limitInviteAttempt(http.HandlerFunc(s.rejectCareInviteBody))))
+	s.mux.Handle("POST /api/v1/care/invites/{code}/accept", s.requireAuth(s.limitInviteAttempt(http.HandlerFunc(s.acceptCareInvite))))
+	s.mux.Handle("POST /api/v1/care/invites/{code}/reject", s.requireAuth(s.limitInviteAttempt(http.HandlerFunc(s.rejectCareInvite))))
 	s.mux.Handle("GET /api/v1/care/links", s.requireAuth(http.HandlerFunc(s.listCareLinks)))
 	s.mux.Handle("PATCH /api/v1/care/links/{id}", s.requireAuth(http.HandlerFunc(s.updateCareLink)))
 	s.mux.Handle("DELETE /api/v1/care/links/{id}", s.requireAuth(http.HandlerFunc(s.revokeCareLink)))
@@ -225,6 +234,27 @@ func (s *Server) limitSync(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if !s.syncLimiter.Allow(authFromContext(r.Context()).UserID) {
 			writeError(w, apperr.RateLimited("terlalu banyak sinkronisasi. Coba lagi sebentar"))
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+func (s *Server) limitInviteCreate(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !s.inviteCreate.Allow(authFromContext(r.Context()).UserID) {
+			writeError(w, apperr.RateLimited("terlalu banyak undangan dibuat. Coba lagi sebentar"))
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+func (s *Server) limitInviteAttempt(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !s.inviteAttempt.Allow(authFromContext(r.Context()).UserID) ||
+			!s.inviteAttemptIP.Allow(clientIP(r)) {
+			writeError(w, apperr.RateLimited("terlalu banyak percobaan undangan. Coba lagi sebentar"))
 			return
 		}
 		next.ServeHTTP(w, r)

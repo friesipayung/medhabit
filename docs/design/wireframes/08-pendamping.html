@@ -30,21 +30,25 @@
   function esc(s) { return MHB.esc(s); }
   function roleIcon(role) { return ROLE_ICON[role] || "shield"; }
   function roleLine(role) { return '<div class="pend-role">' + ic(roleIcon(role)) + '<span><b>' + esc(MHB.roleLabel(role)) + '</b>: ' + esc(MHB.roleDesc(role)) + '</span></div>'; }
+  function codeDisplay(code) {
+    var c = String(code || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+    return c.length === 6 ? c.slice(0, 3) + "-" + c.slice(3) : c;
+  }
   function dateText(date) { return date === MHB.today ? "Hari ini" : MHB.formatDateShort(date); }
 
   function inviteMessage(link, patient) {
     return "Halo " + link.name + ", saya mengundang Anda sebagai pendamping obat untuk " + patient.name + " di MedHabit.\n\n" +
-      "Buka MedHabit → Pendamping → \"Saya mendampingi\", lalu masukkan kode: " + link.code + "\n\n" +
+      "Buka MedHabit → Pendamping → \"Saya mendampingi\", lalu masukkan kode: " + codeDisplay(link.code) + "\n\n" +
       "Izin yang Anda dapat: " + MHB.roleLabel(link.role) + ". " + MHB.roleDesc(link.role) + "\n\n" +
-      "Anda bisa menolak undangan ini. Kode hanya bisa dipakai satu kali.";
+      "Kode berlaku 15 menit dan hanya bisa dipakai satu kali. Anda bisa menolak undangan ini.";
   }
 
   function openCodeSheet(link, patient, isNew) {
     var msg = inviteMessage(link, patient);
     MHB.sheet({
       title: isNew ? "Undangan siap dikirim" : "Kirim kode undangan",
-      sub: isNew ? "Kode ini hanya untuk " + link.name + ". Belum ada akses sampai diterima." : "Kirim pesan siap pakai lewat WhatsApp. Kode baru berlaku setelah diterima.",
-      body: '<div class="code-box stack"><div class="code-value">' + esc(link.code) + '</div><div class="code-exp">Kode undangan 8 karakter · berlaku sampai diterima</div></div>' +
+      sub: isNew ? "Kode ini hanya untuk " + link.name + ". Belum ada akses sampai diterima." : "Kirim pesan siap pakai lewat WhatsApp. Kode berlaku 15 menit.",
+      body: '<div class="code-box stack"><div class="code-value">' + esc(codeDisplay(link.code)) + '</div><div class="code-exp">Kode undangan 6 karakter · berlaku 15 menit</div></div>' +
         '<div class="wa-preview">' + esc(msg) + '</div>' +
         '<p class="help">Jangan dibagikan ke grup umum. Bila salah orang, batalkan lalu buat baru.</p>',
       actions: '<button class="btn btn-primary btn-block" type="button" data-wa>' + ic("chat") + ' Bagikan via WhatsApp</button>' +
@@ -160,8 +164,8 @@
         '<span class="chip ' + (pending ? "chip-warn" : "chip-ok") + '">' + (pending ? "Belum diterima" : "Terhubung") + '</span></div>' +
       roleLine(link.role);
     if (pending) {
-      html += '<div class="code-box stack"><div class="code-value">' + esc(link.code) + '</div>' +
-        '<div class="code-exp">Kode undangan 8 karakter · berlaku sampai diterima</div>' +
+      html += '<div class="code-box stack"><div class="code-value">' + esc(codeDisplay(link.code)) + '</div>' +
+        '<div class="code-exp">Kode undangan 6 karakter · berlaku 15 menit</div>' +
         '<div class="stack-sm" style="margin-top:.65rem">' +
           '<button class="btn btn-primary btn-block btn-sm" type="button" data-share-code="' + esc(link.id) + '">' + ic("chat") + ' Bagikan via WhatsApp</button>' +
           '<button class="btn btn-secondary btn-block btn-sm" type="button" data-copy-code="' + esc(link.id) + '">' + ic("copy") + ' Salin kode</button>' +
@@ -264,6 +268,8 @@
       html += '<div class="notice notice-warn">' + ic("wifi") + '<div><b>Mode lokal: belum tersambung</b><p>Undangan dan sinkronisasi aktif setelah Anda masuk ke akun. Isi halaman ini contoh.</p></div></div>';
     }
 
+    html += '<a class="btn btn-secondary btn-block" href="12-undangan-terima.html">' + ic("qr") + ' Terima undangan dengan QR atau kode</a>';
+
     if (invites.length) {
       html += '<section class="stack-sm"><div class="section-head"><h2>Undangan untuk Anda</h2><span class="count">' + invites.length + ' menunggu</span></div>' +
         invites.map(inviteCard).join("") + '</section>';
@@ -275,7 +281,7 @@
     } else {
       html += '<div class="pend-list">' + links.map(function (l) { return linkCard(l, p); }).join("") + '</div>';
     }
-    html += '<button class="btn btn-secondary btn-block" type="button" id="inviteBtn">' + ic("plus") + ' Undang pendamping</button></section>';
+    html += '<a class="btn btn-primary btn-block" href="11-undangan-buat.html">' + ic("user-plus") + ' Undang akun pendamping</a></section>';
 
     if (incoming.length) {
       html += '<section class="stack-sm"><div class="section-head"><h2>Saya mendampingi</h2><span class="count">' + incoming.length + ' pasien</span></div>' +

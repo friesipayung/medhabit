@@ -384,10 +384,6 @@ func (s *Service) ApplyMedication(ctx context.Context, userID, patientID, medID,
 	}
 	fields["patient_id"] = json.RawMessage(`"` + patientID + `"`)
 	delete(fields, "base_rev")
-	payload, err := json.Marshal(fields)
-	if err != nil {
-		return nil, apperr.Validation("payload medication tidak valid")
-	}
 	if medID == "" {
 		if baseRev != 0 {
 			return nil, apperr.Validation("base_rev harus 0 untuk membuat obat")
@@ -395,6 +391,26 @@ func (s *Service) ApplyMedication(ctx context.Context, userID, patientID, medID,
 		medID = domain.NewID()
 	} else if _, err := uuid.Parse(medID); err != nil {
 		return nil, apperr.Validation("medication id harus UUID")
+	}
+	if medID != "" && baseRev > 0 {
+		// Catatan pribadi obat tidak pernah dikirim ke caregiver. Pertahankan
+		// nilai lama agar perubahan jadwal oleh manager tidak menghapusnya.
+		var notes, notesReminder string
+		err := s.pool.QueryRow(ctx, `SELECT notes, notes_reminder FROM medications
+			WHERE id = $1 AND patient_id = $2 AND deleted_at IS NULL`, medID, patientID).
+			Scan(&notes, &notesReminder)
+		if err == nil {
+			if raw, err := json.Marshal(notes); err == nil {
+				fields["notes"] = raw
+			}
+			if raw, err := json.Marshal(notesReminder); err == nil {
+				fields["notes_reminder"] = raw
+			}
+		}
+	}
+	payload, err := json.Marshal(fields)
+	if err != nil {
+		return nil, apperr.Validation("payload medication tidak valid")
 	}
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {

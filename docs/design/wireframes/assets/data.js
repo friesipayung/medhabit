@@ -255,17 +255,17 @@
       links: [
         {
           id: "link-1", patient_id: "p-sumarni", name: "Andi", relation: "Saudara",
-          role: "helper", status: "accepted", code: "AGL2N8KD",
+          role: "helper", status: "accepted", code: "AGL2N8",
           invited_at: "2026-12-10", accepted_at: "2026-12-11"
         },
         {
           id: "link-2", patient_id: "p-sumarni", name: "Dewi", relation: "Kader",
-          role: "viewer", status: "accepted", code: "DEW5M2PJ",
+          role: "viewer", status: "accepted", code: "DEW5M2",
           invited_at: "2026-12-12", accepted_at: "2026-12-13"
         },
         {
           id: "link-3", patient_id: "p-sumarni", name: "Rina", relation: "Teman",
-          role: "viewer", status: "pending", code: "RIN4T7KP",
+          role: "viewer", status: "pending", code: "RIN4T7",
           invited_at: "2026-12-21", accepted_at: null
         }
       ],
@@ -282,7 +282,7 @@
         {
           id: "in-inv-1", patient_id: "ext-tini", name: "Ibu Tini", relation: "Orang tua",
           owner_name: "Budi", owner_relation: "Anak", role: "helper", status: "pending",
-          code: "TINI8H4Q", invited_at: "2026-12-22"
+          code: "TINI8H", invited_at: "2026-12-22"
         }
       ],
       settings: {

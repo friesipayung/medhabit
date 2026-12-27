@@ -1,5 +1,6 @@
 @import './tokens.css';
 @import './wireframe.css';
+@import './invite.css';
 
 :root {
 	--nav-h: 68px;
@@ -47,6 +48,7 @@ body {
 
 .bottom-nav {
 	max-width: 520px;
+	grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 
 @media (min-width: 800px) {

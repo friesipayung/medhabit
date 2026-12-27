@@ -68,7 +68,7 @@
       '<span class="chip ' + (session.mode === "account" ? "chip-ok" : "chip-warn") + '">' + (session.mode === "account" ? "Mode akun" : "Mode lokal") + '</span></div>' +
       '<div class="card stack-sm">' +
         '<div class="row-start">' + ic("database") + '<div class="grow"><b>' + (session.mode === "account" ? esc(session.account_name || "Akun") + ' · ' + esc(session.account_email || "") : "Data tersimpan di perangkat ini") + '</b>' +
-          '<p class="help">' + (session.mode === "account" ? "Perubahan dicadangkan ke akun dan bisa dipulihkan setelah masuk di perangkat lain." : "Buat akun untuk cadangan dan undangan. Tanpa akun, semua catatan tetap bekerja.") + '</p></div></div>' +
+          '<p class="help">' + (session.mode === "account" ? "Perubahan dicadangkan ke akun dan bisa dipulihkan setelah masuk di perangkat lain." : "Buat akun untuk cadangan dan undangan akun. Tanpa akun, semua catatan tetap bekerja.") + '</p></div></div>' +
         '<div class="row row-wrap"><span class="chip ' + (sync.state === "online" ? "chip-ok" : "chip-warn") + '">' + ic(sync.state === "online" ? "wifi" : "wifi") + ' ' + (sync.state === "online" ? "Tersambung" : "Offline") + '</span>' +
           '<span class="chip ' + (sync.pending ? "chip-info" : "chip-muted") + '">' + ic("refresh") + ' ' + (sync.pending ? sync.pending + ' perubahan menunggu' : "Semua perubahan terkirim") + '</span>' +
           '<span class="help">Terakhir: ' + esc(syncTime(sync.last_sync)) + '</span></div>' +

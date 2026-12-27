@@ -110,6 +110,16 @@
 				</span>
 				<ChevronRight size={19} aria-hidden="true" />
 			</a>
+			<a class="setting-row" href="/care">
+				<span class="setting-main">
+					<Users size={21} aria-hidden="true" />
+					<span class="setting-copy">
+						<b>Pendamping</b>
+						<span>Undang akun dan dampingi pasien yang terhubung.</span>
+					</span>
+				</span>
+				<ChevronRight size={19} aria-hidden="true" />
+			</a>
 			<div class="setting-row" style="flex-direction:column;align-items:stretch;gap:0.35rem">
 				<span class="setting-main">
 					<Clock size={21} aria-hidden="true" />

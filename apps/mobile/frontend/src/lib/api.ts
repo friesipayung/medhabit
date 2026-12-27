@@ -25,7 +25,18 @@ export type {
 	HistoryDoseView,
 	HistoryLogView,
 	NoteView,
-	NoteInput
+	NoteInput,
+	CareInviteCreated,
+	CareInvitePreview,
+	CareLinkView,
+	CarePatientView,
+	CareOverviewView,
+	CareTodayView,
+	CareDoseSlotView,
+	CareMedicationView,
+	CareStockView,
+	CareNoteView,
+	CarePatientDetail
 } from '../../bindings/github.com/friesipayung/medhabit/apps/mobile/internal/app/models';
 
 export type { State as AuthState } from '../../bindings/github.com/friesipayung/medhabit/apps/mobile/internal/session/models';

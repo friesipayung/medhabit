@@ -174,10 +174,12 @@ payload}`. `entity_id` = user id; server memaksa id = user id.
 
 | Method | Path | Izin | Isi |
 |---|---|---|---|
-| POST | `/care/invites` | akun pengelola pasien | `{patient_id, email?, relation, role}` → `{id, code, expires_at}` |
-| GET | `/care/invites` | semua | undangan keluar (pasien) + masuk (calon caregiver) |
-| POST | `/care/invites/{code}/accept` | calon caregiver | → link accepted |
-| POST | `/care/invites/{code}/reject` | calon caregiver | → rejected |
+| POST | `/care/invites` | akun pengelola pasien | `{patient_id, email?, relation, role}` → `{id, code, qr_payload, expires_at}` |
+| GET | `/care/invites` | semua | undangan keluar (pasien) yang masih pending |
+| POST | `/care/invites/resolve` | calon caregiver | `{code}` atau `{token}` → pratinjau undangan |
+| POST | `/care/invites/accept` | calon caregiver | `{code}` atau `{token}` → link accepted |
+| POST | `/care/invites/reject` | calon caregiver | `{code}` atau `{token}` → rejected |
+| POST | `/care/invites/{code}/accept` | calon caregiver | alias lama, tetap didukung satu rilis |
 | GET | `/care/links` | semua | links milik/terkait user |
 | PATCH | `/care/links/{id}` | akun pengelola pasien | `{role}` (viewer/helper/manager) |
 | DELETE | `/care/links/{id}` | akun pengelola pasien | revoke |
@@ -201,8 +203,10 @@ tidak membocorkan keberadaan pasien). `medications.notes` dan `notes_reminder` p
 dikembalikan ke caregiver pada endpoint `/care/patients/{id}/medications` dan tidak masuk
 report-data (projection). `patient_notes` boleh dibaca semua role; hanya helper/manager yang boleh
 menulis. Akun pengelola profil terkelola tidak memerlukan `care_links` untuk mengakses pasiennya
-sendiri. Undangan menghasilkan kode 8 karakter yang dibagikan manual (mis. WhatsApp); email
-opsional dan ditunda di v1.
+sendiri. Undangan menghasilkan kode 6 karakter dan token QR yang dibagikan manual (mis.
+WhatsApp). Keduanya berlaku 15 menit dan sekali pakai. `resolve`, `accept`, dan `reject` dibatasi
+10 percobaan per menit per pengguna dan 30 percobaan per menit per IP. `create` dibatasi 5
+undangan per menit per pengguna. Jika `email` diisi, akun penerima harus memakai email yang sama.
 
 ## 5. Katalog
 

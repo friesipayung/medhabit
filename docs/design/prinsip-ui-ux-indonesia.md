@@ -16,7 +16,8 @@ yang sama, tetapi kepadatan desktop boleh lebih tinggi.
 4. **Keluarga adalah bagian dari alur.** Profil pasien terkelola dan undangan pendamping
    sederajat dengan fitur pengingat, bukan menu tersembunyi.
 5. **Bekerja tanpa internet dan tanpa akun.** Mode lokal penuh; sync dan caregiver menunggu
-   saat online. Jangan blokir tombol karena jaringan.
+   saat online. Jangan blokir tombol karena jaringan. Pengecualian: undangan akun memang butuh
+   akun tersinkron. Tombol tetap terlihat dan menjelaskan syaratnya, bukan disembunyikan.
 6. **Eksplisit sebelum berbagi.** Laporan dokter hanya dibuat setelah pengguna menekan tombol;
    tidak ada unggah/berbagi otomatis.
 
@@ -99,10 +100,15 @@ yang sama, tetapi kepadatan desktop boleh lebih tinggi.
   jumlah terlewat 7 hari, tombol **Catat minum** (helper ke atas).
 - Detail pasien: ringkasan 7/30 hari (angka + kalimat), dosis hari ini, riwayat terlewat,
   catatan, laporan.
-- Undangan: tampilkan kode 8 karakter + tombol **Bagikan via WhatsApp** (teks siap kirim);
-  tidak wajib email. Sebelum menerima, jelaskan izin yang akan diberikan.
+- Undangan akun: tampilkan QR dan 6 kode di layar yang sama, berlaku 15 menit, sekali pakai.
+  Tombol **Bagikan via WhatsApp** memakai teks siap kirim. Sebelum menerima, jelaskan izin
+  yang akan diberikan.
+- Aksi utama di Profil pasien adalah **Undang akun pendamping**. Tambah profil tanpa akun
+  tetap ada sebagai opsi sekunder.
 - Izin ditampilkan sebagai kalimat, mis. "Bantu catat minum - boleh mencatat dosis, tidak bisa
   mengubah obat."
+- Mode lokal tidak bisa membuat atau menerima undangan. Tombol tetap terlihat dan membuka
+  penjelasan yang mengarah ke masuk akun.
 
 ## 5. Aksesibilitas (lansia & layar kecil)
 
@@ -139,6 +145,9 @@ Folder `docs/design/wireframes/`; viewport 360 px; interaktif; review user sebel
 8. `08-pendamping.html` - undangan, kode, izin, daftar pasien.
 9. `09-pasien.html` - kelolas profil (diri + terkelola).
 10. `10-pengaturan.html` - teks besar, notifikasi, sync, mode lokal.
+11. `11-undangan-buat.html` - pilih peran, QR, 6 kode, bagikan, batalkan.
+12. `12-undangan-terima.html` - scan QR, masukkan kode, pratinjau, terima, tolak.
+13. `13-pendamping.html` - Saya mendampingi, progres, stok, catat minum, ringkasan.
 
 ## 8. Anti-pola yang dilarang
 

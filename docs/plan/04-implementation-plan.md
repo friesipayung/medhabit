@@ -158,7 +158,7 @@ catat perubahan di docs. `applicationId` tetap `com.wails.app`.
 
 ### 2d - Caregiver
 
-- `care_links` per `patient_id` (profil diri atau terkelola): invite + kode 8 karakter;
+- `care_links` per `patient_id` (profil diri atau terkelola): invite + kode 6 karakter atau QR;
   accept/reject/revoke; update role; daftar tautan. Akun pengelola profil terkelola otomatis
   caregiver tanpa link.
 - Endpoint pasien: list patients, overview 7/30 hari (pakai `pkg/domain`), medications, logs,

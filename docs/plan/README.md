@@ -30,10 +30,12 @@ Repo lama: `/home/friendly/Project/pantau-obat` @ `4f714fe` (dipakai sebagai sum
 | 04 | [04-implementation-plan.md](04-implementation-plan.md) | Fase 0–8 (termasuk 4B laporan dokter), tugas, file, verifikasi |
 | 05 | [05-riset-pasar-indonesia.md](05-riset-pasar-indonesia.md) | Riset pasar Indonesia: kebiasaan pengobatan, caregiver, UI/UX, laporan dokter |
 | 06 | [06-form-obat-multistep.md](06-form-obat-multistep.md) | Form obat multi-step, draft per langkah, dan state back Android |
+| 07 | [07-undangan-akun.md](07-undangan-akun.md) | Undangan lintas akun: 6 kode, QR, peran, server, mobile, dan fase |
 | - | [../design/prinsip-ui-ux-indonesia.md](../design/prinsip-ui-ux-indonesia.md) | Aturan UI/UX Indonesia yang mengikat wireframe/implementasi |
+| - | [../design/undangan-akun.md](../design/undangan-akun.md) | Alur, copy, dan aturan UX undangan akun pendamping |
 | - | [../design/laporan-dokter.md](../design/laporan-dokter.md) | Spesifikasi isi, data, privasi, dan ekspor laporan dokter |
 | - | [../api/api-v3.md](../api/api-v3.md) | Endpoint + bentuk payload sync |
-| - | [../adr/](../adr/) | ADR-001 stack, 002 sync, 003 auth/OIDC, 004 reminder Android, 005 jadwal agregat, 006 profil pasien, 007 laporan dokter |
+| - | [../adr/](../adr/) | ADR-001 stack, 002 sync, 003 auth/OIDC, 004 reminder Android, 005 jadwal agregat, 006 profil pasien, 007 laporan dokter, 008 undangan akun |
 | - | [../TODO-integrasi-server.md](../TODO-integrasi-server.md) | TODO integrasi mobile dengan server: session, outbox, sync, klaim data lokal, verifikasi |
 | - | [../issues/sync-e2e.md](../issues/sync-e2e.md) | Bukti pengujian sync mobile dan server |
 
@@ -60,7 +62,10 @@ Repo lama: `/home/friendly/Project/pantau-obat` @ `4f714fe` (dipakai sebagai sum
 11. **Laporan dokter** = PDF A4 lokal dari `pkg/domain/report`; preview + aksi eksplisit; PDF
     dibagikan lewat share sheet; tidak ada integrasi SATUSEHAT/FHIR di v1. (ADR-007)
 12. **UI/UX Indonesia**: teks besar, bahasa lokal, mode lokal tanpa akun, status tidak hanya
-    warna; undangan caregiver lewat kode yang dibagikan via WhatsApp. (prinsip UI/UX)
+    warna. Undangan caregiver memakai 6 kode atau QR, berlaku 15 menit, dan dibagikan manual.
+    (prinsip UI/UX)
+13. **Undangan akun hanya untuk akun tersinkron.** Pemilik profil mengundang akun MedHabit lain
+    lewat QR atau 6 kode. Tambah profil tanpa akun tetap ada sebagai opsi sekunder. (ADR-008)
 
 ## Pertanyaan terbuka (tidak memblokir Fase 0–1)
 
@@ -70,7 +75,7 @@ Repo lama: `/home/friendly/Project/pantau-obat` @ `4f714fe` (dipakai sebagai sum
 | Q2 | Apakah v1 wajib mode tanpa akun (local-only)? | Ya, murah karena sync sudah idempotent |
 | Q3 | Preset katalog v1: dibundel statis atau server? | Server (admin kurasi), client cache read-only |
 | Q4 | Foto resep (v2 punya) masuk v1? | Tunda v1.1 (butuh storage + izin kamera) |
-| Q5 | Email caregiver/password reset di v1? | Tunda; invite pakai kode/link yang dibagikan manual |
+| Q5 | Email caregiver/password reset di v1? | Tunda. Undangan akun memakai QR atau 6 kode yang dibagikan manual, tanpa email wajib |
 | Q6 | Server push (FCM) / ringkasan harian? | Tunda v0.2; tidak menghalangi reminder lokal |
 | Q7 | Target Android minimum | minSdk 26, targetSdk 36 (Play 2026); verifikasi template v3.0.0 |
 | Q8 | Mode Ramadan (jadwal alternatif sementara sahur/berbuka) masuk v1? | Tunda v1.1; v1 cukup edit jadwal manual; jangan auto-ubah dosis |

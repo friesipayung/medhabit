@@ -115,11 +115,16 @@
     });
     var html = '<div class="page-head"><div class="title-row"><h1>Profil pasien</h1>' +
       MHB.helpBtn({ title: "Tentang profil pasien", label: "Info profil pasien",
-        body: "Pilih profil aktif lewat tombol di header. Profil diri tidak bisa dihapus.\n\nPasien lansia atau anak bisa dirawat bersama pendamping. Undangan dan izin diatur di halaman Pendamping setelah Anda masuk ke akun." }) +
+        body: "Pilih profil aktif lewat tombol di header. Profil diri tidak bisa dihapus.\n\nUndang akun MedHabit lain untuk membantu profil ini. Mereka tetap memakai akun sendiri. Tambah profil tanpa akun tetap tersedia sebagai opsi sekunder." }) +
       '</div><p class="sub">Satu profil untuk tiap orang. Obat, catatan, dan riwayat dipisah.</p></div>' +
+      (MHB.state.session.mode === "account"
+        ? '<div class="notice notice-info">' + ic("wifi") + '<div><b>Profil tersinkron</b><p>Undang akun MedHabit lain untuk membantu profil ini. Mereka tetap memakai akun sendiri.</p></div></div>'
+        : '<div class="notice notice-warn">' + ic("wifi") + '<div><b>Mode lokal</b><p>Undangan akun aktif setelah masuk. Tambah profil tanpa akun tetap bisa.</p></div></div>') +
       '<div class="stack-sm"><div class="section-head"><h2>Diri dan keluarga</h2><span class="count">' + patients.length + ' profil</span></div>' +
       '<div class="profile-list">' + patients.map(card).join("") + '</div>' +
-      '<button class="btn btn-primary btn-block" type="button" id="addProfileBtn">' + ic("user") + ' Tambah profil</button></div>';
+      '<button class="btn btn-primary btn-block" type="button" id="inviteAccountBtn">' + ic("user-plus") + ' Undang akun pendamping</button>' +
+      '<button class="btn btn-secondary btn-block" type="button" id="addProfileBtn">' + ic("user") + ' Tambah profil tanpa akun</button>' +
+      '<p class="help">Undangan akun memerlukan sinkronisasi. Profil tanpa akun tetap bisa dipakai di perangkat ini.</p></div>';
 
     page.innerHTML = html;
     MHB.hydrateIcons(page);
@@ -153,6 +158,9 @@
       });
     });
     document.getElementById("addProfileBtn").addEventListener("click", function () { openPatientSheet(null); });
+    document.getElementById("inviteAccountBtn").addEventListener("click", function () {
+      window.location.href = "11-undangan-buat.html";
+    });
   }
 
   MHB.appbar({ back: "02-hari-ini.html", title: "Profil pasien", sub: "Diri dan yang Anda rawat" });

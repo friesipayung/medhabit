@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="id" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pendamping · MedHabit</title>
+<script>(function(){try{var t=localStorage.getItem('medhabit.theme');if(t){document.documentElement.dataset.theme=t;document.documentElement.classList.toggle('dark',t==='dark');}}catch(e){}})();</script>
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/app.css">
+<link rel="stylesheet" href="assets/invite.css">
+</head>
+<body class="wireframe no-nav-page">
+<div class="app">
+  <header class="appbar" id="appbar"></header>
+  <main class="page no-nav" id="page"></main>
+  <footer class="app-foot"><b>Data contoh untuk wireframe.</b> Nama dan angka fiktif.</footer>
+</div>
+
+<script src="assets/icons.js"></script>
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+<script>
+(function () {
+  "use strict";
+  var page = document.getElementById("page");
+  var ROLE_ICON = { viewer: "eye", helper: "square-pen", manager: "settings" };
+
+  function ic(name) { return '<span class="ic" data-ic="' + name + '"></span>'; }
+  function esc(s) { return MHB.esc(s); }
+  function roleLine(role) {
+    return '<div class="invite-role-line">' + ic(ROLE_ICON[role] || "shield") +
+      '<span><b>' + esc(MHB.roleLabel(role)) + '</b>. ' + esc(MHB.roleDesc(role)) + '</span></div>';
+  }
+  function canRecord(inv) { return inv.role === "helper" || inv.role === "manager"; }
+  function patients() {
+    return (MHB.state.incoming || []).filter(function (x) { return x.status === "accepted"; });
+  }
+
+  function card(inv) {
+    var total = inv.today_total || 0;
+    var taken = inv.today_taken || 0;
+    var low = inv.low_stock || 0;
+    var record = canRecord(inv);
+    var complete = total > 0 && taken >= total;
+    return '<article class="card pend-card">' +
+      '<div class="pend-top"><span class="avatar">' + esc(MHB.initials(inv.name)) + '</span>' +
+        '<div class="grow"><div class="pend-name">' + esc(inv.name) + '</div>' +
+        '<div class="pend-rel">' + esc(inv.relation || "Keluarga") + ' · Diundang oleh ' + esc(inv.owner_name) + ' (' + esc(inv.owner_relation || "Anak") + ')</div></div>' +
+        '<span class="chip chip-muted">' + esc(MHB.roleLabel(inv.role)) + '</span></div>' +
+      roleLine(inv.role) +
+      '<div class="row row-wrap">' +
+        '<span class="chip chip-info">' + ic("pill") + (total ? taken + ' dari ' + total + ' diminum hari ini' : 'Belum ada dosis hari ini') + '</span>' +
+        (inv.missed_7 ? '<span class="chip chip-warn">' + ic("clock-alert") + inv.missed_7 + ' terlewat 7 hari</span>' : '<span class="chip chip-ok">' + ic("check") + ' Tidak ada terlewat 7 hari</span>') +
+        (low ? '<span class="chip chip-warn">' + ic("pill-bottle") + low + ' perlu isi ulang</span>' : '') +
+      '</div>' +
+      '<div class="pend-rel">' + esc((inv.med_names || []).join(", ") || "Belum ada obat.") + '</div>' +
+      '<div class="btn-row">' +
+        (record ? (complete ? '<button class="btn btn-secondary btn-sm" type="button" disabled>' + ic("check") + ' Dosis hari ini lengkap</button>' : '<button class="btn btn-primary btn-sm" type="button" data-record="' + esc(inv.id) + '">' + ic("check") + ' Catat minum</button>') : '') +
+        '<button class="btn btn-secondary btn-sm" type="button" data-summary="' + esc(inv.id) + '">' + ic("eye") + ' Lihat ringkasan</button>' +
+      '</div>' +
+    '</article>';
+  }
+
+  function render() {
+    var list = patients();
+    var html = '<div class="page-head"><div class="title-row"><h1>Saya mendampingi</h1>' +
+      MHB.helpBtn({ title: "Tentang Saya mendampingi", label: "Info Saya mendampingi",
+        body: "Pasien di sini dibagikan lewat undangan akun. Peran menentukan aksi yang bisa Anda lakukan. Pemilik profil bisa mengubah izin atau mencabut akses kapan saja." }) +
+      '</div><p class="sub">Pasien yang dibagikan ke akun Anda</p></div>' +
+      '<div class="notice notice-info">' + ic("wifi") +
+        '<div><b>Data dari server</b><p>Data pasien yang didampingi membutuhkan internet. Perubahan yang belum terkirim akan dicoba lagi setelah tersambung.</p></div>' +
+      '</div>';
+
+    if (!list.length) {
+      html += '<div class="card empty-state">' + ic("users") +
+        '<p>Belum ada pasien yang Anda dampingi. Terima undangan dari pemilik profil untuk mulai membantu.</p>' +
+        '<a class="btn btn-primary btn-block" href="12-undangan-terima.html">' + ic("qr") + ' Terima undangan</a>' +
+        '<a class="btn btn-secondary btn-block" href="08-pendamping.html">Kembali ke Pendamping</a>' +
+      '</div>';
+    } else {
+      html += '<section class="stack-sm"><div class="section-head"><h2>Pasien</h2><span class="count">' + list.length + ' pasien</span></div>' +
+        '<div class="pend-list">' + list.map(card).join("") + '</div></section>';
+    }
+
+    html += '<div class="privacy-note">' + ic("shield") +
+      '<span>Catatan pribadi obat tidak pernah dikirim ke pendamping, termasuk yang membantu mencatat.</span></div>';
+
+    page.innerHTML = html;
+    MHB.hydrateIcons(page);
+
+    page.querySelectorAll("[data-record]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var inv = list.find(function (x) { return x.id === b.getAttribute("data-record"); });
+        if (inv) confirmRecord(inv);
+      });
+    });
+    page.querySelectorAll("[data-summary]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var inv = list.find(function (x) { return x.id === b.getAttribute("data-summary"); });
+        if (inv) openSummary(inv);
+      });
+    });
+  }
+
+  function confirmRecord(inv) {
+    if (!canRecord(inv)) {
+      MHB.toast("info", "Hanya melihat", "Peran Anda tidak bisa mencatat dosis.");
+      return;
+    }
+    var total = inv.today_total || 0;
+    var taken = inv.today_taken || 0;
+    if (!total || taken >= total) {
+      MHB.toast("info", "Dosis sudah lengkap", inv.name + " sudah mencatat " + taken + " dari " + total + " dosis hari ini.");
+      return;
+    }
+    MHB.confirmSheet({
+      title: "Catat minum untuk " + inv.name + "?",
+      sub: "Dosis hari ini akan menjadi " + (taken + 1) + " dari " + total + ".",
+      confirmText: "Catat minum"
+    }, function () {
+      inv.today_taken = taken + 1;
+      MHB.state.sync.pending = (MHB.state.sync.pending || 0) + 1;
+      MHB.saveState();
+      MHB.emit();
+      MHB.toast("ok", "Dosis tercatat", inv.name + ": " + inv.today_taken + " dari " + total + " diminum hari ini.");
+    });
+  }
+
+  function openSummary(inv) {
+    var total = inv.today_total || 0;
+    var taken = inv.today_taken || 0;
+    var record = canRecord(inv) && total > taken;
+    var sh = MHB.sheet({
+      title: "Ringkasan " + inv.name,
+      sub: inv.relation + " · didampingi oleh " + inv.owner_name + " (" + inv.owner_relation + ")",
+      body: roleLine(inv.role) +
+        '<div class="care-summary-grid">' +
+          '<div class="care-summary-tile"><b>' + (total ? taken + ' dari ' + total : '-') + '</b><span>diminum hari ini</span></div>' +
+          '<div class="care-summary-tile"><b>' + (inv.missed_7 || 0) + '</b><span>terlewat 7 hari</span></div>' +
+          '<div class="care-summary-tile"><b>' + (inv.low_stock || 0) + '</b><span>obat perlu isi ulang</span></div>' +
+          '<div class="care-summary-tile"><b>' + (inv.med_names || []).length + '</b><span>obat aktif</span></div>' +
+        '</div>' +
+        '<div class="field"><span class="label">Dosis hari ini</span><div class="stack-sm">' +
+          '<div class="care-med-row"><span><span class="name">Metformin 500 mg</span><span class="meta">08:00 · sesudah sarapan</span></span><span class="chip chip-ok">Diminum</span></div>' +
+          '<div class="care-med-row"><span><span class="name">Furosemide 40 mg</span><span class="meta">12:00 · sesudah makan siang</span></span><span class="chip chip-warn">Terlewat</span></div>' +
+          '<div class="care-med-row"><span><span class="name">Simvastatin 20 mg</span><span class="meta">20:00 · sesudah makan malam</span></span><span class="chip chip-muted">Belum jatuh tempo</span></div>' +
+        '</div></div>' +
+        '<div class="field"><span class="label">Sisa obat</span><div class="stack-sm">' +
+          '<div class="care-stock-row"><span><span class="name">Metformin 500 mg</span><span class="meta">Sisa 8 tablet · cukup 4 hari</span></span><span class="chip chip-ok">Aman</span></div>' +
+          '<div class="care-stock-row low"><span><span class="name">Simvastatin 20 mg</span><span class="meta">Sisa 3 tablet · perlu isi ulang</span></span><span class="chip chip-warn">Menipis</span></div>' +
+          '<div class="care-stock-row"><span><span class="name">Furosemide 40 mg</span><span class="meta">Sisa 5 tablet · cukup 2 hari</span></span><span class="chip chip-ok">Aman</span></div>' +
+        '</div></div>' +
+        '<div class="notice notice-info">' + ic("shield") +
+          '<div><b>Catatan pasien</b><p>Keluhan dan efek samping yang dibagikan tampil di sini. Catatan pribadi obat tidak pernah ikut.</p></div>' +
+        '</div>',
+      actions: (record ? '<button class="btn btn-primary btn-block" type="button" data-record-now>' + ic("check") + ' Catat minum</button>' : '') +
+        (inv.role === "manager" ? '<button class="btn btn-secondary btn-block" type="button" data-manage>' + ic("settings") + ' Kelola obat</button>' : '') +
+        '<button class="btn btn-secondary btn-block" type="button" data-close>Tutup</button>',
+      onMount: function (el, close) {
+        var rec = el.querySelector("[data-record-now]");
+        if (rec) rec.addEventListener("click", function () {
+          close();
+          confirmRecord(inv);
+        });
+        var manage = el.querySelector("[data-manage]");
+        if (manage) manage.addEventListener("click", function () {
+          close();
+          MHB.toast("info", "Di aplikasi nyata", "Halaman kelola obat dibuka untuk peran manager.");
+        });
+        var closeBtn = el.querySelector("[data-close]");
+        if (closeBtn) closeBtn.addEventListener("click", close);
+      }
+    });
+    MHB.hydrateIcons(sh.el);
+  }
+
+  MHB.appbar({ back: "08-pendamping.html", title: "Pendamping", sub: "Saya mendampingi" });
+  render();
+  MHB.onChange(render);
+})();
+</script>
+</body>
+</html>

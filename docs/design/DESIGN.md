@@ -29,7 +29,7 @@ Design Read: aplikasi pendamping obat untuk keluarga Indonesia (lansia, anak, pe
 ## Tipografi
 
 - Sans: Inter. Alasan: x-height tinggi dan bentuk angka jelas untuk mata 45 tahun ke atas; satu keluarga font untuk semua copy.
-- Mono: JetBrains Mono hanya untuk jam, tanggal pendek, dan kode undangan. Alasan: digit tabular mencegah jam bergeser dan kode 8 karakter mudah dibaca satu per satu. Bukan untuk judul besar atau hiasan terminal.
+- Mono: JetBrains Mono hanya untuk jam, tanggal pendek, dan kode undangan. Alasan: digit tabular mencegah jam bergeser dan kode 6 karakter mudah dibaca satu per satu. Bukan untuk judul besar atau hiasan terminal.
 - Skala: body 1rem, judul halaman 1.5rem, label 0.93rem, bantuan 0.83rem. `--ui-scale` mengikuti saklar Teks besar.
 - Tidak ada huruf kapital dengan letter-spacing lebar untuk label dekoratif.
 
