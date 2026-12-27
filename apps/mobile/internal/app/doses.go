@@ -430,9 +430,11 @@ func (a *App) History(patientID string, days int) (HistoryView, error) {
 		return HistoryView{}, err
 	}
 	names := make(map[string]string, len(meds))
+	doseTexts := make(map[string]string, len(meds))
 	var allSlots []domain.Slot
 	for _, m := range meds {
 		names[m.ID] = m.Name
+		doseTexts[m.ID] = doseText(m.DoseValue, m.DoseUnit)
 		dm, err := a.medicationDomain(m)
 		if err != nil {
 			return HistoryView{}, err
@@ -457,12 +459,18 @@ func (a *App) History(patientID string, days int) (HistoryView, error) {
 		Patient: patientView(patient), From: fromStr, To: toStr, Days: days,
 		Summary: adherenceView(sum),
 	}
+	itemsByDay := historyTimelineItems(allSlots, logRows, names, doseTexts, loc, now)
 	for _, d := range daily {
 		parsed, _ := time.Parse(domain.DateLayout, d.Date)
+		items := itemsByDay[d.Date]
+		if items == nil {
+			items = []HistoryDoseView{}
+		}
 		view.Daily = append(view.Daily, DayAdherenceView{
 			Date: d.Date, Weekday: weekdayID(parsed), Scheduled: d.ScheduledDoses,
 			Taken: d.TakenDoses, Late: d.LateDoses, Skipped: d.SkippedDoses,
 			Missed: d.MissedDoses, Pending: d.PendingDoses, Percent: roundPercent(d.Ratio),
+			Items: items,
 		})
 	}
 	for _, m := range byMed {

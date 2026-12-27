@@ -22,6 +22,7 @@ export type {
 	DayAdherenceView,
 	MedAdherenceView,
 	HistoryView,
+	HistoryDoseView,
 	HistoryLogView,
 	NoteView,
 	NoteInput

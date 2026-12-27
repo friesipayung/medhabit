@@ -212,17 +212,31 @@ type AdherenceView struct {
 	Percent   int    `json:"percent"`
 }
 
+// HistoryDoseView adalah satu dosis pada timeline riwayat harian.
+type HistoryDoseView struct {
+	MedicationID string `json:"medicationId"`
+	Name         string `json:"name"`
+	DoseText     string `json:"doseText"`
+	Time         string `json:"time"`
+	Status       string `json:"status"`
+	TakenTime    string `json:"takenTime"`
+	Reason       string `json:"reason"`
+	Note         string `json:"note"`
+	PRN          bool   `json:"prn"`
+}
+
 // DayAdherenceView adalah kepatuhan per hari.
 type DayAdherenceView struct {
-	Date      string `json:"date"`
-	Weekday   string `json:"weekday"`
-	Scheduled int    `json:"scheduled"`
-	Taken     int    `json:"taken"`
-	Late      int    `json:"late"`
-	Skipped   int    `json:"skipped"`
-	Missed    int    `json:"missed"`
-	Pending   int    `json:"pending"`
-	Percent   int    `json:"percent"`
+	Date      string            `json:"date"`
+	Weekday   string            `json:"weekday"`
+	Scheduled int               `json:"scheduled"`
+	Taken     int               `json:"taken"`
+	Late      int               `json:"late"`
+	Skipped   int               `json:"skipped"`
+	Missed    int               `json:"missed"`
+	Pending   int               `json:"pending"`
+	Percent   int               `json:"percent"`
+	Items     []HistoryDoseView `json:"items"`
 }
 
 // MedAdherenceView adalah kepatuhan per obat.
