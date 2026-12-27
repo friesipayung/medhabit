@@ -4,7 +4,8 @@
 - Audit: `anti-slop/audit-001-2026-12-27.md`
 - Nomor yang dikerjakan: 1, 2, 3, 4, 5, 6 (semua)
 - Mode: AFTER, lalu pemilik memerintahkan "Go implement"
-- Belum di-commit (tidak ada perintah commit)
+- Di-commit 2026-12-27: `388afcd` dan `9b13e40`, pushed ke `main`, APK rilis 1.0.15 dari
+  tag `build` di `9b13e40` (workflow 52136915701)
 
 ## Hasil per temuan
 
@@ -107,4 +108,4 @@ dan `audit2@medhabit.test`.
 - Fitur laporan dokter dan ekspor PDF belum ada di aplikasi mobile (dicatat di known-issues).
 - Observasi lama tidak diubah: border input admin rasio 1.48 (R-25 hanya mengatur teks),
   server mode tanpa fallback SPA.
-- Tidak ada commit atau push.
+- Sudah di-commit dan di-push; rilis 1.0.15 ada di tag `build`.
